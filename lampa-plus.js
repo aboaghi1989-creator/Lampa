@@ -1,5 +1,5 @@
 /*!
- * Lampa Plus v2.1
+ * Lampa Plus v2.2
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings → Extensions → Add plugin → paste this file's URL.
  */
@@ -9,7 +9,7 @@
     if (window.lampa_plus_ready) return;
     window.lampa_plus_ready = true;
 
-    var VERSION = '2.1';
+    var VERSION = '2.2';
     var COMPONENT = 'lampa_plus';
 
     var THEMES = {
@@ -76,10 +76,11 @@
             lp_trailer_mode:     { ru: 'Кнопка «Трейлер»', en: 'Trailer button' },
             lp_trailer_descr:    { ru: 'Полный трейлер со звуком одним нажатием', en: 'Full trailer with sound in one press' },
             lp_trailer_default:  { ru: 'Выключена', en: 'Off' },
+            lp_trailer_clean:    { ru: 'Чистый плеер (без YouTube)', en: 'Clean player (no YouTube UI)' },
             lp_trailer_inner:    { ru: 'Встроенный плеер', en: 'Built-in player' },
             lp_trailer_youtube:  { ru: 'Приложение YouTube', en: 'YouTube app' },
             lp_trailer_lang:     { ru: 'Язык трейлера', en: 'Trailer language' },
-            lp_lang_auto:        { ru: 'Мой язык, потом английский', en: 'My language, then English' },
+            lp_lang_auto:        { ru: 'Язык Lampa, потом английский', en: 'Lampa language, then English' },
             lp_lang_ru:          { ru: 'Русский', en: 'Russian' },
             lp_lang_en:          { ru: 'Английский', en: 'English' },
             lp_rating_colors:    { ru: 'Цветные рейтинги', en: 'Coloured ratings' },
@@ -128,6 +129,15 @@
         /* While the trailer plays, hide the card's still backdrop so the video shows through */
         'body.lp-bgt-playing .full-start__background{opacity:0!important;transition:opacity 1.2s ease!important}',
         'body.lp-bgt-playing .background{opacity:0!important}',
+
+        /* Clean trailer player: black screen + spinner until the video really plays, then fade in */
+        '.lp-tp{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9999;background:#000;overflow:hidden}',
+        '.lp-tp iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;pointer-events:none;opacity:0;transition:opacity .5s ease}',
+        '.lp-tp.lp-tp--on iframe{opacity:1}',
+        '.lp-tp.lp-tp--on .lp-tp__spin{display:none}',
+        '.lp-tp.lp-tp--closing{opacity:0;transition:opacity .3s ease}',
+        '.lp-tp__spin{position:absolute;left:50%;top:50%;width:3em;height:3em;margin:-1.5em 0 0 -1.5em;border-radius:50%;border:.3em solid rgba(255,255,255,.2);border-top-color:#fff;animation:lp-spin 0.9s linear infinite}',
+        '@keyframes lp-spin{to{transform:rotate(360deg)}}',
 
         /* Hide reactions */
         'body.lp-no-reactions .full-start-new__reactions{display:none!important}',
@@ -192,6 +202,40 @@
 
     /* ───────────────────────── trailer picking ───────────────────────── */
 
+    // The language trailers should be in: Lampa's own interface language unless set otherwise
+    function wantedLang() {
+        var pref = field('lp_trailer_lang');
+        if (pref && pref !== 'auto') return pref;
+        return Lampa.Storage.get('language', '') || field('tmdb_lang') || 'ru';
+    }
+
+    function hasLang(videos, lang) {
+        var list = (videos && videos.results) || [];
+        for (var i = 0; i < list.length; i++) if (list[i] && list[i].iso_639_1 === lang && list[i].key) return true;
+        return false;
+    }
+
+    // Make sure we have trailers in the wanted language: ask TMDB directly if Lampa didn't load them
+    function withLangTrailers(videos, object, done) {
+        var lang = wantedLang();
+        var id = object && (object.id || (object.card && object.card.id));
+        var method = object && (object.method || (object.card && object.card.name ? 'tv' : 'movie'));
+
+        if (hasLang(videos, lang) || !id || !method || !Lampa.TMDB || !Lampa.Reguest) return done(videos);
+
+        try {
+            var url = Lampa.TMDB.api(method + '/' + id + '/videos?api_key=' + Lampa.TMDB.key() + '&language=' + lang);
+            var net = new Lampa.Reguest();
+            net.timeout(8000);
+            net.silent(url, function (json) {
+                var extra = (json && json.results) || [];
+                dbg(extra.length ? 'found ' + extra.length + ' trailer(s) in ' + lang : 'no ' + lang + ' trailer on TMDB, using English');
+                var base = (videos && videos.results) || [];
+                done({ results: extra.concat(base) });
+            }, function () { done(videos); });
+        } catch (err) { done(videos); }
+    }
+
     function pickTrailer(videos) {
         var list = (videos && videos.results) ? videos.results.slice() : [];
 
@@ -200,8 +244,7 @@
         });
         if (!list.length) return null;
 
-        var pref = field('lp_trailer_lang');
-        var mine = pref === 'auto' ? (field('tmdb_lang') || 'ru') : pref;
+        var mine = wantedLang();
         var order = [mine, 'en'];
 
         function score(v) {
@@ -291,6 +334,7 @@
 
         onMessage: function (event) {
             var msg = event.data;
+            if (msg && TP.bridgeId && msg.bridgeId === TP.bridgeId) return TP.onMessage(msg);
             if (!msg || !BG.bridgeId || msg.bridgeId !== BG.bridgeId) return;
 
             if (msg.type === 'bridgeReady') { BG.bridgeSeen = true; dbg('YouTube player page loaded'); }
@@ -342,12 +386,114 @@
         }
     };
 
+    /* ───────────────────────── clean full-screen trailer player ───────────────────────── */
+
+    var TP = {
+        el: null, frame: null, bridgeId: '', prev: '', video: null, time: 0, paused: false, fail: null, keep: null,
+
+        open: function (video) {
+            this.close(true);
+            this.video = video;
+            this.time = 0;
+            this.paused = false;
+
+            try { this.prev = Lampa.Controller.enabled().name; } catch (e) { this.prev = 'full_start'; }
+
+            this.bridgeId = 'lptp_' + Math.random().toString(36).slice(2);
+            var bridge = (Lampa.Manifest && Lampa.Manifest.github_lampa) || 'https://yumata.github.io/lampa/';
+
+            var el = document.createElement('div');
+            el.className = 'lp-tp';
+            el.innerHTML = '<div class="lp-tp__spin"></div>';
+
+            var frame = document.createElement('iframe');
+            frame.setAttribute('allow', 'autoplay; encrypted-media');
+            frame.setAttribute('tabindex', '-1');
+            frame.src = bridge + 'youtube.html?bridgeId=' + this.bridgeId + '&videoId=' + encodeURIComponent(video.key) +
+                '&autoplay=1&controls=0&mute=0&start=0';
+            el.appendChild(frame);
+            document.body.appendChild(el);
+
+            this.el = el;
+            this.frame = frame;
+
+            var self = this;
+            Lampa.Controller.add('lp_trailer', {
+                invisible: true,
+                toggle: function () {},
+                enter: function () { self.post(self.paused ? 'play' : 'pause'); self.paused = !self.paused; },
+                right: function () { self.post('seekTo', { time: self.time + 10 }); },
+                left: function () { self.post('seekTo', { time: Math.max(0, self.time - 10) }); },
+                up: function () {},
+                down: function () {},
+                gone: function () { self.close(true); },
+                back: function () { self.close(); }
+            });
+            Lampa.Controller.toggle('lp_trailer');
+
+            // Keep the screensaver away while watching
+            this.keep = setInterval(function () {
+                try { if (Lampa.Screensaver && Lampa.Screensaver.resetTimer) Lampa.Screensaver.resetTimer(); } catch (e) {}
+            }, 5000);
+
+            // If it never starts, fall back to the YouTube app on Android
+            this.fail = setTimeout(function () { self.fallback('did not start'); }, 20000);
+        },
+
+        onMessage: function (msg) {
+            if (msg.type === 'time' && msg.data) this.time = msg.data.currentTime || 0;
+            if (msg.type === 'stateChange') {
+                var state = msg.data ? msg.data.state : -1;
+                if (state === 1 && this.el) { clearTimeout(this.fail); this.el.classList.add('lp-tp--on'); this.paused = false; }
+                if (state === 0) this.close();
+            }
+            if (msg.type === 'error') this.fallback('YouTube error ' + (msg.data ? msg.data.error : ''));
+        },
+
+        fallback: function (why) {
+            var video = this.video;
+            dbg('trailer player: ' + why);
+            this.close();
+            if (video && Lampa.Platform.is('android')) Lampa.Android.openYoutube(video.key);
+        },
+
+        post: function (type, data) {
+            try {
+                if (this.frame && this.frame.contentWindow) this.frame.contentWindow.postMessage({ bridgeId: this.bridgeId, type: type, data: data || {} }, '*');
+            } catch (e) {}
+        },
+
+        close: function (silent) {
+            clearTimeout(this.fail);
+            clearInterval(this.keep);
+            if (!this.el) return;
+
+            this.post('destroy');
+            var el = this.el;
+            el.classList.remove('lp-tp--on');
+            el.classList.add('lp-tp--closing');
+            setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 350);
+
+            this.el = null;
+            this.frame = null;
+            this.bridgeId = '';
+
+            if (!silent) {
+                try { Lampa.Controller.toggle(this.prev || 'full_start'); } catch (e) {}
+                // Bring the background trailer back on the card
+                if (BG.owner && BG.video) setTimeout(function () { BG.start(BG.video, BG.owner); }, 600);
+            }
+        }
+    };
+
     /* ───────────────────────── trailer button ───────────────────────── */
 
     function playTrailer(video) {
         BG.stop();
 
         var mode = field('lp_trailer_mode');
+
+        if (mode === 'clean') { TP.open(video); return; }
 
         if (mode === 'youtube' && Lampa.Platform.is('android') && video.youtube !== false) {
             Lampa.Android.openYoutube(video.key);
@@ -403,7 +549,10 @@
 
     function processCard(root, videos, object, how) {
         if (object) object.lp_done = true;
+        withLangTrailers(videos, object, function (all) { processCardWith(root, all, object, how); });
+    }
 
+    function processCardWith(root, videos, object, how) {
         var video = pickTrailer(videos);
         dbg('card opened (' + how + '), ' + (video ? 'trailer: yes' : 'no trailer for this title'));
 
@@ -523,8 +672,8 @@
 
         param('lp_bg_sound', 'trigger', false, 'lp_bg_sound');
 
-        param('lp_trailer_mode', 'select', 'youtube', 'lp_trailer_mode', 'lp_trailer_descr', {
-            'default': t('lp_trailer_default'), inner: t('lp_trailer_inner'), youtube: t('lp_trailer_youtube')
+        param('lp_trailer_mode', 'select', 'clean', 'lp_trailer_mode', 'lp_trailer_descr', {
+            clean: t('lp_trailer_clean'), youtube: t('lp_trailer_youtube'), inner: t('lp_trailer_inner'), 'default': t('lp_trailer_default')
         }, function () {
             var m = field('lp_trailer_mode');
             if (m === 'youtube' || m === 'inner') Lampa.Storage.set('player_launch_trailers', m);
@@ -537,7 +686,7 @@
         param('lp_turbo', 'trigger', false, 'lp_turbo', 'lp_turbo_descr', null, function () { setTurbo(bool(field('lp_turbo'))); });
         param('lp_rating_colors', 'trigger', true, 'lp_rating_colors', 'lp_rating_descr');
         param('lp_hide_reactions', 'trigger', false, 'lp_hide_reactions', 'lp_hide_reactions_d', null, applyTheme);
-        param('lp_debug', 'trigger', true, 'lp_debug', 'lp_debug_descr');
+        param('lp_debug', 'trigger', false, 'lp_debug', 'lp_debug_descr');
     }
 
     /* ───────────────────────── start ───────────────────────── */
@@ -561,6 +710,7 @@
 
         // Say hello once per version, so it's clear the plugin loaded
         if (Lampa.Storage.get('lp_version', '') !== VERSION) {
+            if (Lampa.Storage.get('lp_trailer_mode', '') === 'youtube') Lampa.Storage.set('lp_trailer_mode', 'clean');
             Lampa.Storage.set('lp_version', VERSION);
             setTimeout(function () { Lampa.Noty.show(t('lp_loaded')); }, 1500);
         }
