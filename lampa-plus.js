@@ -1,5 +1,5 @@
 /*!
- * Lampa Plus v2.4
+ * Lampa Plus v2.5
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings → Extensions → Add plugin → paste this file's URL.
  */
@@ -9,7 +9,7 @@
     if (window.lampa_plus_ready) return;
     window.lampa_plus_ready = true;
 
-    var VERSION = '2.4';
+    var VERSION = '2.5';
     var COMPONENT = 'lampa_plus';
 
     var THEMES = {
@@ -222,42 +222,87 @@
         return { id: id, method: method };
     }
 
-    // Ask TMDB for trailers in the given languages (one request per language), merged
+    var TMDB_KEY = '4ef0d7355d9ffb5151e987764708ce96';
+
+    function getJSON(url, ok, fail) {
+        try {
+            if (Lampa.Reguest) {
+                var net = new Lampa.Reguest();
+                if (net.timeout) net.timeout(8000);
+                net.silent(url, ok, fail);
+                return;
+            }
+        } catch (e) {}
+        try {
+            var x = new XMLHttpRequest();
+            x.open('GET', url, true);
+            x.timeout = 8000;
+            x.onload = function () { try { ok(JSON.parse(x.responseText)); } catch (e) { fail(); } };
+            x.onerror = x.ontimeout = function () { fail(); };
+            x.send();
+        } catch (e) { fail(); }
+    }
+
+    // Ask TMDB for trailers in one language: first through Lampa's own relay, then directly
+    function fetchLang(ids, lang, stats, done) {
+        var key = (Lampa.TMDB && Lampa.TMDB.key) ? Lampa.TMDB.key() : TMDB_KEY;
+        var path = ids.method + '/' + ids.id + '/videos?api_key=' + key + '&language=' + lang;
+        var direct = 'https://api.themoviedb.org/3/' + path;
+        var relay = (Lampa.TMDB && Lampa.TMDB.api) ? Lampa.TMDB.api(path) : direct;
+
+        function tryDirect(why) {
+            if (relay === direct) { stats.push(lang + ':' + why); return done([]); }
+            getJSON(direct, function (json) {
+                var r = (json && json.results) || [];
+                stats.push(lang + ':' + r.length + '(direct)');
+                done(r);
+            }, function () { stats.push(lang + ':fail'); done([]); });
+        }
+
+        getJSON(relay, function (json) {
+            var r = (json && json.results) || [];
+            if (r.length) { stats.push(lang + ':' + r.length); done(r); }
+            else tryDirect('0');
+        }, function () { tryDirect('err'); });
+    }
+
+    // Trailers in several languages, merged
     function fetchVideos(object, langs, done) {
         var ids = cardIds(object);
         var out = [];
+        var stats = [];
         var left = langs.length;
 
-        if (!ids.id || !Lampa.TMDB || !Lampa.Reguest) { dbg('cannot ask TMDB (id ' + ids.id + ')'); return done({ results: [] }); }
-
-        function finish() { if (--left <= 0) done({ results: out }); }
+        if (!ids.id) { dbg('no card id'); return done({ results: [] }, ['no id']); }
 
         langs.forEach(function (lang) {
-            try {
-                var url = Lampa.TMDB.api(ids.method + '/' + ids.id + '/videos?api_key=' + Lampa.TMDB.key() + '&language=' + lang);
-                var net = new Lampa.Reguest();
-                if (net.timeout) net.timeout(8000);
-                net.silent(url, function (json) {
-                    out = out.concat((json && json.results) || []);
-                    finish();
-                }, function () { dbg('TMDB request failed (' + lang + ')'); finish(); });
-            } catch (err) { dbg('TMDB error: ' + err.message); finish(); }
+            fetchLang(ids, lang, stats, function (r) {
+                out = out.concat(r);
+                if (--left <= 0) done({ results: out }, stats);
+            });
         });
     }
 
     // Make sure we have trailers in the wanted language: ask TMDB directly if Lampa didn't load them
     function withLangTrailers(videos, object, done) {
         var lang = wantedLang();
+        var base = (videos && videos.results) || (Array.isArray(videos) ? videos : []);
+        var info = 'Lampa list:' + base.length;
 
-        if (hasLang(videos, lang)) return done(videos);
+        if (hasLang({ results: base }, lang)) return done({ results: base }, info);
 
-        var langs = videos && videos.results && videos.results.length ? [lang] : (lang === 'en' ? ['en'] : [lang, 'en']);
+        var langs = base.length ? [lang] : (lang === 'en' ? ['en'] : [lang, 'en']);
 
-        fetchVideos(object, langs, function (json) {
+        fetchVideos(object, langs, function (json, stats) {
             var extra = json.results || [];
-            dbg(hasLang(json, lang) ? 'found trailer in ' + lang : 'no ' + lang + ' trailer on TMDB, using English');
-            var base = (videos && videos.results) || [];
-            done({ results: extra.concat(base) });
+            var all = extra.concat(base);
+            if (!all.length && langs.indexOf('en') < 0) {
+                // Nothing at all yet: also ask for English
+                return fetchVideos(object, ['en'], function (json2, stats2) {
+                    done({ results: json2.results || [] }, info + ', TMDB ' + stats.concat(stats2).join(' '));
+                });
+            }
+            done({ results: all }, info + ', TMDB ' + stats.join(' '));
         });
     }
 
@@ -565,8 +610,12 @@
             var el = $(this);
             var val = parseFloat((el.children().first().text() || '').replace(',', '.'));
             el.removeClass('lp-good lp-mid lp-bad');
+            var num = el.children().first()[0];
+            if (num) num.style.removeProperty('color');
             if (isNaN(val) || val <= 0) return;
-            el.addClass(val >= 7 ? 'lp-good' : val >= 5.5 ? 'lp-mid' : 'lp-bad');
+            var cls = val >= 7 ? 'lp-good' : val >= 5.5 ? 'lp-mid' : 'lp-bad';
+            el.addClass(cls);
+            if (num) num.style.setProperty('color', cls === 'lp-good' ? '#4ade80' : cls === 'lp-mid' ? '#facc15' : '#f87171', 'important');
         });
     }
 
@@ -574,13 +623,15 @@
 
     function processCard(root, videos, object, how) {
         if (object) object.lp_done = true;
-        withLangTrailers(videos, object, function (all) { processCardWith(root, all, object, how); });
+        withLangTrailers(videos, object, function (all, info) { processCardWith(root, all, object, how, info); });
     }
 
-    function processCardWith(root, videos, object, how) {
+    function processCardWith(root, videos, object, how, info) {
         if (root && !root.find) root = $(root);
         var video = pickTrailer(videos);
-        dbg('card opened (' + how + '), ' + (video ? 'trailer: yes' : 'no trailer for this title'));
+        var ids = cardIds(object);
+        dbg('card ' + ids.method + '/' + ids.id + ' (' + how + ') | ' + (info || '') + ' | ' +
+            (video ? 'playing ' + (video.iso_639_1 || '?') + ' trailer' : 'no trailer found'));
 
         safe('trailer button', addTrailerButton)(root, video);
 
