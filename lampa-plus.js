@@ -1,5 +1,5 @@
 /*!
- * Lampa Plus v2.0
+ * Lampa Plus v2.1
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings → Extensions → Add plugin → paste this file's URL.
  */
@@ -9,7 +9,7 @@
     if (window.lampa_plus_ready) return;
     window.lampa_plus_ready = true;
 
-    var VERSION = '2.0';
+    var VERSION = '2.1';
     var COMPONENT = 'lampa_plus';
 
     var THEMES = {
@@ -40,6 +40,12 @@
                 try { Lampa.Noty.show('Lampa Plus: ' + name + ' — ' + (err && err.message ? err.message : err)); } catch (e) {}
             }
         };
+    }
+
+    function dbg(msg) {
+        if (!bool(field('lp_debug'))) return;
+        console.log('Lampa Plus', msg);
+        try { Lampa.Noty.show('LP: ' + msg); } catch (e) {}
     }
 
     /* ───────────────────────── text ───────────────────────── */
@@ -80,6 +86,8 @@
             lp_rating_descr:     { ru: 'Зелёный — хорошо, жёлтый — средне, красный — слабо', en: 'Green = good, yellow = average, red = weak' },
             lp_hide_reactions:   { ru: 'Скрыть реакции', en: 'Hide reactions' },
             lp_hide_reactions_d: { ru: 'Убирает строку с эмодзи на карточке', en: 'Removes the emoji reaction row on cards' },
+            lp_debug:            { ru: 'Диагностика', en: 'Diagnostics' },
+            lp_debug_descr:      { ru: 'Показывает сообщения о каждом шаге трейлера', en: 'Shows a message at each trailer step, to find problems' },
             lp_btn_trailer:      { ru: 'Трейлер', en: 'Trailer' },
             lp_loaded:           { ru: 'Lampa Plus ' + VERSION + ' включён', en: 'Lampa Plus ' + VERSION + ' is on' }
         });
@@ -233,6 +241,7 @@
             var delay = parseInt(field('lp_bg_delay'), 10);
             if (isNaN(delay)) delay = 1;
 
+            dbg('trailer found (' + (video.iso_639_1 || '?') + '), starting in ' + delay + 's');
             this.timer = setTimeout(function () { self.load(); }, delay * 1000);
         },
 
@@ -269,26 +278,35 @@
             this.layer = layer;
             this.frame = frame;
 
+            dbg('loading video...');
+            this.bridgeSeen = false;
+
             // If YouTube never starts, give up quietly and keep the normal backdrop
             var self = this;
-            this.fail = setTimeout(function () { self.stop(); }, 25000);
+            this.fail = setTimeout(function () {
+                dbg(self.bridgeSeen ? 'video did not start in 25s (YouTube slow or blocked)' : 'YouTube player page did not load');
+                self.stop();
+            }, 25000);
         }),
 
         onMessage: function (event) {
             var msg = event.data;
             if (!msg || !BG.bridgeId || msg.bridgeId !== BG.bridgeId) return;
 
+            if (msg.type === 'bridgeReady') { BG.bridgeSeen = true; dbg('YouTube player page loaded'); }
+            if (msg.type === 'ready') { BG.bridgeSeen = true; dbg('YouTube ready'); }
             if (msg.type === 'stateChange') {
                 var state = msg.data ? msg.data.state : -1;
-                if (state === 1) BG.show();
+                if (state === 1) { if (!BG.shown) dbg('playing OK'); BG.show(); }
                 if (state === 0) BG.stop();
             }
-            if (msg.type === 'error') BG.stop();
+            if (msg.type === 'error') { dbg('YouTube error ' + (msg.data ? msg.data.error : '') + ' (101/150 = owner blocks embedding, 152/153 = YouTube blocked the player)'); BG.stop(); }
         },
 
         show: function () {
             if (!this.layer) return;
             clearTimeout(this.fail);
+            this.shown = true;
             this.layer.classList.add('lp-bgt--on');
             document.body.classList.add('lp-bgt-playing');
         },
@@ -314,6 +332,7 @@
             this.layer = null;
             this.frame = null;
             this.bridgeId = '';
+            this.shown = false;
         },
 
         clear: function () {
@@ -382,11 +401,11 @@
 
     /* ───────────────────────── card handling ───────────────────────── */
 
-    var onFull = safe('card', function (e) {
-        if (!e || e.type !== 'complite') return;
+    function processCard(root, videos, object, how) {
+        if (object) object.lp_done = true;
 
-        var root = (e.object && e.object.activity && e.object.activity.render) ? e.object.activity.render() : e.body;
-        var video = pickTrailer(e.data && e.data.videos);
+        var video = pickTrailer(videos);
+        dbg('card opened (' + how + '), ' + (video ? 'trailer: yes' : 'no trailer for this title'));
 
         safe('trailer button', addTrailerButton)(root, video);
 
@@ -394,8 +413,41 @@
         setTimeout(function () { colourRatings(root); }, 1500);
         setTimeout(function () { colourRatings(root); }, 4000);
 
-        BG.start(video, e.object);
+        BG.start(video, object);
+    }
+
+    var onFull = safe('card', function (e) {
+        if (!e || e.type !== 'complite') return;
+        if (e.object && e.object.lp_done) return;
+
+        var root = (e.object && e.object.activity && e.object.activity.render) ? e.object.activity.render() : e.body;
+        processCard(root, e.data && e.data.videos, e.object, 'event');
     });
+
+    // Backup path: if Lampa's card event never reached us, find the card on screen and fetch trailers ourselves
+    function fallback(object, tries) {
+        if (!object || object.lp_done) return;
+        if (Lampa.Activity && Lampa.Activity.active && Lampa.Activity.active() !== object) return;
+
+        var root = object.activity && object.activity.render ? object.activity.render() : null;
+        var ready = root && root.find('.full-start-new__buttons, .full-start__buttons').length;
+
+        if (!ready) {
+            if (tries < 8) setTimeout(function () { fallback(object, tries + 1); }, 1000);
+            return;
+        }
+
+        var id = object.id || (object.card && object.card.id);
+        var method = object.method || (object.card && object.card.name ? 'tv' : 'movie');
+        var src = Lampa.Api && Lampa.Api.sources && Lampa.Api.sources.tmdb;
+
+        if (!id || !src || !src.videos) { dbg('backup: cannot read this card'); return; }
+
+        src.videos({ method: method, id: id }, safe('backup', function (json) {
+            if (object.lp_done) return;
+            processCard(root, json, object, 'backup');
+        }), function () { dbg('backup: trailer list failed to load'); });
+    }
 
     var onActivity = safe('activity', function (e) {
         if (!e) return;
@@ -410,6 +462,11 @@
             if (e.type === 'start' && BG.owner === e.object && BG.video && !BG.layer) BG.start(BG.video, BG.owner);
             // A new card is about to load: make sure we run before other plugins
             if (e.type === 'create') putFirst();
+            // Backup check a few seconds after a card appears
+            if (e.type === 'start' && !(e.object && e.object.lp_done)) {
+                var obj = e.object;
+                setTimeout(function () { fallback(obj, 0); }, 3500);
+            }
         } else if (e.type === 'start') {
             BG.stop();
         }
@@ -480,6 +537,7 @@
         param('lp_turbo', 'trigger', false, 'lp_turbo', 'lp_turbo_descr', null, function () { setTurbo(bool(field('lp_turbo'))); });
         param('lp_rating_colors', 'trigger', true, 'lp_rating_colors', 'lp_rating_descr');
         param('lp_hide_reactions', 'trigger', false, 'lp_hide_reactions', 'lp_hide_reactions_d', null, applyTheme);
+        param('lp_debug', 'trigger', true, 'lp_debug', 'lp_debug_descr');
     }
 
     /* ───────────────────────── start ───────────────────────── */
