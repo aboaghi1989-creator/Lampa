@@ -1,5 +1,5 @@
 /*!
- * Lampa Plus v2.8
+ * Lampa Plus v2.9
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -9,7 +9,7 @@
     if (window.lampa_plus_ready) return;
     window.lampa_plus_ready = true;
 
-    var VERSION = '2.8';
+    var VERSION = '2.9';
     var COMPONENT = 'lampa_plus';
 
     var THEMES = {
@@ -131,10 +131,7 @@
         '.lp-bgt{position:fixed;left:0;top:0;right:0;bottom:0;z-index:1;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1.2s ease;background:#000}',
         '.lp-bgt.lp-bgt--on{opacity:1}',
         /* The background player is made small and scaled up, so YouTube sends a lighter video (much less work for the TV) */
-        '.lp-bgt iframe{position:absolute;left:50%;top:50%;transform-origin:50% 50%;border:0;pointer-events:none}',
-        'body.lp-q-low .lp-bgt iframe{width:25.0000vw;height:14.0625vw;min-width:44.4450vh;min-height:25.0000vh;transform:translate(-50%,-50%) scale(4.80)}',
-        'body.lp-q-medium .lp-bgt iframe{width:33.3333vw;height:18.7500vw;min-width:59.2600vh;min-height:33.3333vh;transform:translate(-50%,-50%) scale(3.60)}',
-        'body.lp-q-high .lp-bgt iframe{width:50.0000vw;height:28.1250vw;min-width:88.8900vh;min-height:50.0000vh;transform:translate(-50%,-50%) scale(2.40)}',
+        '.lp-bgt iframe{position:absolute;left:50%;top:50%;width:100vw;height:56.25vw;min-width:177.78vh;min-height:100vh;transform:translate(-50%,-50%) scale(1.2);border:0;pointer-events:none}',
         '.lp-bgt.lp-bgt--away{opacity:0!important;transition:opacity .3s ease}',
         '.lp-bgt__shade{position:absolute;left:0;top:0;right:0;bottom:0;background:' +
             'linear-gradient(90deg,rgba(0,0,0,0.85) 0%,rgba(0,0,0,0.55) 40%,rgba(0,0,0,0.15) 75%,rgba(0,0,0,0) 100%),' +
@@ -147,7 +144,7 @@
 
         /* Clean trailer player: black screen + spinner until the video really plays, then fade in */
         '.lp-tp{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9999;background:#000;overflow:hidden}',
-        '.lp-tp iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;pointer-events:none;opacity:0;transition:opacity .5s ease}',
+        '.lp-tp iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;pointer-events:none;opacity:0;transition:opacity .5s ease;transform:scale(1.12)}',
         '.lp-tp.lp-tp--on iframe{opacity:1}',
         '.lp-tp.lp-tp--on .lp-tp__spin{display:none}',
         '.lp-tp.lp-tp--closing{opacity:0;transition:opacity .3s ease}',
@@ -157,7 +154,7 @@
         /* Background player promoted to full screen */
         '.lp-bgt.lp-full{z-index:9999;opacity:1;transition:none}',
         '.lp-bgt.lp-full .lp-bgt__dim,.lp-bgt.lp-full .lp-bgt__shade{opacity:0!important;transition:opacity .4s ease}',
-        'body .lp-bgt.lp-full iframe{width:100vw;height:56.25vw;min-width:177.78vh;min-height:100vh;transform:translate(-50%,-50%) scale(1);opacity:0;transition:opacity .4s ease}',
+        'body .lp-bgt.lp-full iframe{width:100vw;height:56.25vw;min-width:177.78vh;min-height:100vh;transform:translate(-50%,-50%) scale(1.12);opacity:0;transition:opacity .4s ease}',
         '.lp-bgt.lp-full.lp-full--on iframe{opacity:1}',
         '.lp-bgt.lp-full.lp-full--on .lp-tp__spin{display:none}',
         '.lp-bgt.lp-tp--closing{opacity:0;transition:opacity .3s ease}',
@@ -204,10 +201,7 @@
         }
 
         body.classList.toggle('lp-no-reactions', bool(field('lp_hide_reactions')));
-        var q = field('lp_bg_quality');
-        if (q !== 'low' && q !== 'high') q = 'medium';
-        body.classList.remove('lp-q-low', 'lp-q-medium', 'lp-q-high');
-        body.classList.add('lp-q-' + q);
+
         body.classList.toggle('lp-turbo', bool(field('lp_turbo')));
     }
 
@@ -483,6 +477,107 @@
 
     /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 cinema mode: hide the card while the trailer plays \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
+    /* ---------- YouTube player: direct embed at the TV's real size (YouTube starts light and steps up in quality).
+       Falls back to Lampa's bridge if the direct player does not work on this device. ---------- */
+
+    var YT = {
+        direct: true,
+
+        canDirect: function () {
+            var o = window.location && window.location.origin;
+            return this.direct && o && o.indexOf('http') === 0;
+        },
+
+        // Build the player frame. opts: { muted: bool }
+        make: function (key, id, opts) {
+            var frame = document.createElement('iframe');
+            frame.setAttribute('allow', 'autoplay; encrypted-media');
+            frame.setAttribute('tabindex', '-1');
+            frame.setAttribute('aria-hidden', 'true');
+            frame.setAttribute('data-lpid', id);
+
+            if (this.canDirect()) {
+                frame.setAttribute('data-direct', '1');
+                frame.src = 'https://www.youtube.com/embed/' + encodeURIComponent(key) +
+                    '?enablejsapi=1&autoplay=1&mute=' + (opts.muted ? 1 : 0) +
+                    '&controls=0&disablekb=1&fs=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1&cc_load_policy=0' +
+                    '&origin=' + encodeURIComponent(window.location.origin);
+                frame.onload = function () { YT.listen(frame, id, 0); };
+            } else {
+                var bridge = (Lampa.Manifest && Lampa.Manifest.github_lampa) || 'https://yumata.github.io/lampa/';
+                frame.src = bridge + 'youtube.html?bridgeId=' + id + '&videoId=' + encodeURIComponent(key) +
+                    '&autoplay=0&controls=0&mute=0&start=0';
+            }
+            return frame;
+        },
+
+        // Ask the YouTube player to report its state to us
+        listen: function (frame, id, n) {
+            if (!frame.contentWindow || frame.getAttribute('data-heard') || n > 20) return;
+            try { frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: id, channel: 'widget' }), '*'); } catch (e) {}
+            setTimeout(function () { YT.listen(frame, id, n + 1); }, 400);
+        },
+
+        cmd: function (frame, id, func, args) {
+            try { frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [], id: id, channel: 'widget' }), '*'); } catch (e) {}
+        },
+
+        // Same commands for both kinds of player
+        send: function (frame, id, type, data) {
+            if (!frame || !frame.contentWindow) return;
+            data = data || {};
+            if (frame.getAttribute('data-direct') === '1') {
+                if (type === 'play') this.cmd(frame, id, 'playVideo');
+                else if (type === 'pause') this.cmd(frame, id, 'pauseVideo');
+                else if (type === 'seekTo') this.cmd(frame, id, 'seekTo', [data.time || 0, true]);
+                else if (type === 'setVolume') {
+                    if (!data.volume) this.cmd(frame, id, 'mute');
+                    else { this.cmd(frame, id, 'unMute'); this.cmd(frame, id, 'setVolume', [data.volume]); }
+                }
+                else if (type === 'destroy') this.cmd(frame, id, 'stopVideo');
+            } else {
+                try { frame.contentWindow.postMessage({ bridgeId: id, type: type, data: data }, '*'); } catch (e) {}
+            }
+        },
+
+        // Turn YouTube's own messages into the same simple messages the bridge sends
+        onMessage: function (event) {
+            if (typeof event.data !== 'string' || String(event.origin).indexOf('youtube') < 0) return;
+            var msg;
+            try { msg = JSON.parse(event.data); } catch (e) { return; }
+            if (!msg || !msg.event) return;
+
+            var frames = document.querySelectorAll('iframe[data-lpid]');
+            var frame = null;
+            for (var i = 0; i < frames.length; i++) if (frames[i].contentWindow === event.source) frame = frames[i];
+            if (!frame) return;
+
+            var id = frame.getAttribute('data-lpid');
+            frame.setAttribute('data-heard', '1');
+
+            function out(type, data) { BG.onMessage({ data: { bridgeId: id, type: type, data: data || {} } }); }
+
+            if (msg.event === 'onReady') out('ready');
+            else if (msg.event === 'onStateChange') { frame.lpState = msg.info; out('stateChange', { state: msg.info }); }
+            else if (msg.event === 'onError') out('error', { error: msg.info });
+            else if ((msg.event === 'infoDelivery' || msg.event === 'initialDelivery') && msg.info) {
+                if (typeof msg.info.currentTime === 'number') out('time', { currentTime: msg.info.currentTime });
+                if (typeof msg.info.playerState === 'number' && msg.info.playerState !== frame.lpState) {
+                    frame.lpState = msg.info.playerState;
+                    out('stateChange', { state: msg.info.playerState });
+                }
+            }
+        },
+
+        // The direct player didn't answer or was refused: use Lampa's bridge from now on
+        giveUp: function (why) {
+            if (!this.direct) return false;
+            this.direct = false;
+            dbg('direct YouTube player failed (' + why + '), using Lampa bridge');
+            return true;
+        }
+    };
+
     var IDLE = {
         timer: null, hidden: false,
 
@@ -574,6 +669,8 @@
         video: null, owner: null,
 
         start: function (video, owner) {
+            // Already waiting to start this same trailer: nothing to do
+            if (this.pending && this.video === video && this.owner === owner) return;
             this.stop();
             if (!bool(field('lp_bg_trailer')) || !video) return;
 
@@ -585,14 +682,13 @@
             if (isNaN(delay)) delay = 1;
 
             dbg('trailer found (' + (video.iso_639_1 || '?') + '), starting in ' + delay + 's');
-            this.timer = setTimeout(function () { self.load(); }, delay * 1000);
+            this.pending = true;
+            this.timer = setTimeout(function () { self.pending = false; self.load(); }, delay * 1000);
         },
 
         load: safe('background trailer', function () {
             var video = this.video;
             if (!video) return;
-
-            var bridge = (Lampa.Manifest && Lampa.Manifest.github_lampa) || 'https://yumata.github.io/lampa/';
 
             this.bridgeId = 'lpbg_' + Math.random().toString(36).slice(2);
 
@@ -603,12 +699,8 @@
             layer.className = 'lp-bgt';
             layer.innerHTML = '<div class="lp-bgt__dim" style="opacity:' + dim + '"></div><div class="lp-bgt__shade"></div>';
 
-            var frame = document.createElement('iframe');
-            frame.setAttribute('allow', 'autoplay; encrypted-media');
-            frame.setAttribute('tabindex', '-1');
-            frame.setAttribute('aria-hidden', 'true');
-            frame.src = bridge + 'youtube.html?bridgeId=' + this.bridgeId + '&videoId=' + encodeURIComponent(video.key) +
-                '&autoplay=0&controls=0&mute=0&start=0';
+            var frame = YT.make(video.key, this.bridgeId, { muted: true });
+            this.direct = frame.getAttribute('data-direct') === '1';
 
             layer.insertBefore(frame, layer.firstChild);
 
@@ -623,8 +715,19 @@
             dbg('loading video...');
             this.bridgeSeen = false;
 
-            // If YouTube never starts, give up quietly and keep the normal backdrop
             var self = this;
+
+            // Direct player silent for 8 seconds: switch to Lampa's bridge and try again
+            if (this.direct) {
+                this.check = setTimeout(function () {
+                    if (self.frame === frame && !frame.getAttribute('data-heard') && YT.giveUp('no answer')) {
+                        var v = self.video, o = self.owner;
+                        self.stop(); self.video = v; self.owner = o; self.load();
+                    }
+                }, 8000);
+            }
+
+            // If YouTube never starts, give up quietly and keep the normal backdrop
             this.fail = setTimeout(function () {
                 dbg(self.bridgeSeen ? 'video did not start in 25s (YouTube slow or blocked)' : 'YouTube player page did not load');
                 self.stop();
@@ -648,6 +751,11 @@
                 if (state === 1) { if (!BG.shown) dbg('playing OK'); BG.show(); }
                 // Loop the background trailer instead of stopping
                 if (state === 0) { BG.post('seekTo', { time: 0 }); BG.post('play'); }
+            }
+            if (msg.type === 'error' && BG.direct && (msg.data && (msg.data.error == 152 || msg.data.error == 153 || msg.data.error == 2 || msg.data.error == 5)) && YT.giveUp('error ' + msg.data.error)) {
+                var vv = BG.video, oo = BG.owner;
+                BG.stop(); BG.video = vv; BG.owner = oo; BG.load();
+                return;
             }
             if (msg.type === 'error') {
                 var code = msg.data ? msg.data.error : '';
@@ -673,16 +781,13 @@
             document.body.classList.add('lp-bgt-playing');
         },
 
-        post: function (type, data) {
-            try {
-                if (this.frame && this.frame.contentWindow) this.frame.contentWindow.postMessage({ bridgeId: this.bridgeId, type: type, data: data || {} }, '*');
-            } catch (e) {}
-        },
+        post: function (type, data) { YT.send(this.frame, this.bridgeId, type, data); },
 
         // Hand the running player to the full-screen trailer (instant start, no second download)
         detach: function () {
             clearTimeout(this.timer);
             clearTimeout(this.fail);
+            clearTimeout(this.check);
             var got = { layer: this.layer, frame: this.frame, bridgeId: this.bridgeId, shown: this.shown };
             this.layer = null; this.frame = null; this.bridgeId = ''; this.shown = false;
             return got;
@@ -697,8 +802,10 @@
         },
 
         stop: function () {
+            this.pending = false;
             clearTimeout(this.timer);
             clearTimeout(this.fail);
+            clearTimeout(this.check);
             IDLE.wake(true);
             document.body.classList.remove('lp-bgt-playing');
 
@@ -765,17 +872,13 @@
             BG.stop();
 
             this.bridgeId = 'lptp_' + Math.random().toString(36).slice(2);
-            var bridge = (Lampa.Manifest && Lampa.Manifest.github_lampa) || 'https://yumata.github.io/lampa/';
 
             var el = document.createElement('div');
             el.className = 'lp-tp';
             el.innerHTML = '<div class="lp-tp__spin"></div>';
 
-            var frame = document.createElement('iframe');
-            frame.setAttribute('allow', 'autoplay; encrypted-media');
-            frame.setAttribute('tabindex', '-1');
-            frame.src = bridge + 'youtube.html?bridgeId=' + this.bridgeId + '&videoId=' + encodeURIComponent(video.key) +
-                '&autoplay=1&controls=0&mute=0&start=0';
+            var frame = YT.make(video.key, this.bridgeId, { muted: false });
+            if (frame.getAttribute('data-direct') !== '1') frame.src = frame.src.replace('autoplay=0', 'autoplay=1');
             el.appendChild(frame);
             document.body.appendChild(el);
 
@@ -812,6 +915,7 @@
         },
 
         onMessage: function (msg) {
+            if (msg.type === 'ready' && !this.promoted) { this.post('setVolume', { volume: 100 }); this.post('play'); }
             if (msg.type === 'time' && msg.data) this.time = msg.data.currentTime || 0;
             if (msg.type === 'stateChange') {
                 var state = msg.data ? msg.data.state : -1;
@@ -828,11 +932,7 @@
             if (video && Lampa.Platform.is('android')) Lampa.Android.openYoutube(video.key);
         },
 
-        post: function (type, data) {
-            try {
-                if (this.frame && this.frame.contentWindow) this.frame.contentWindow.postMessage({ bridgeId: this.bridgeId, type: type, data: data || {} }, '*');
-            } catch (e) {}
-        },
+        post: function (type, data) { YT.send(this.frame, this.bridgeId, type, data); },
 
         close: function (silent, ended) {
             clearTimeout(this.fail);
@@ -1098,9 +1198,6 @@
 
         param('lp_bg_sound', 'trigger', false, 'lp_bg_sound');
 
-        param('lp_bg_quality', 'select', 'medium', 'lp_bg_quality', 'lp_bg_quality_d', {
-            low: t('lp_q_low'), medium: t('lp_q_medium'), high: t('lp_q_high')
-        }, applyTheme);
 
         param('lp_idle', 'select', '6', 'lp_idle', 'lp_idle_d', {
             '0': t('lp_off'), '4': '4 ' + t('lp_sec'), '6': '6 ' + t('lp_sec'), '10': '10 ' + t('lp_sec'), '15': '15 ' + t('lp_sec')
@@ -1140,6 +1237,7 @@
         setTimeout(putFirst, 3000);
         setTimeout(putFirst, 10000);
         window.addEventListener('message', BG.onMessage);
+        window.addEventListener('message', YT.onMessage);
         window.addEventListener('keydown', IDLE.onInput, true);
         window.addEventListener('keyup', IDLE.onKeyUp, true);
         window.addEventListener('mousemove', IDLE.onInput, true);
