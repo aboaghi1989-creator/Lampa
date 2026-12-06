@@ -1,5 +1,5 @@
 /*!
- * Lampa Plus v2.2
+ * Lampa Plus v2.3
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings → Extensions → Add plugin → paste this file's URL.
  */
@@ -9,7 +9,7 @@
     if (window.lampa_plus_ready) return;
     window.lampa_plus_ready = true;
 
-    var VERSION = '2.2';
+    var VERSION = '2.3';
     var COMPONENT = 'lampa_plus';
 
     var THEMES = {
@@ -653,7 +653,7 @@
     }
 
     function addSettings() {
-        Lampa.SettingsApi.addComponent({ component: COMPONENT, name: t('lp_title'), icon: ICON, before: 'interface' });
+        Lampa.SettingsApi.addComponent({ component: COMPONENT, name: t('lp_title') + ' ' + VERSION, icon: ICON, before: 'interface' });
 
         param('lp_theme', 'select', 'violet', 'lp_theme', 'lp_theme_descr', {
             off: t('lp_theme_off'), violet: t('lp_theme_violet'), crimson: t('lp_theme_crimson'),
