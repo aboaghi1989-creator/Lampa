@@ -1,7 +1,7 @@
 /*!
- * Lampa Plus v2.5
+ * Lampa Plus v2.7
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
- * Install: Settings → Extensions → Add plugin → paste this file's URL.
+ * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
 (function () {
     'use strict';
@@ -9,7 +9,7 @@
     if (window.lampa_plus_ready) return;
     window.lampa_plus_ready = true;
 
-    var VERSION = '2.5';
+    var VERSION = '2.7';
     var COMPONENT = 'lampa_plus';
 
     var THEMES = {
@@ -26,7 +26,7 @@
     // Built-in Lampa settings that Turbo mode switches off (and restores later)
     var TURBO_KEYS = ['animation', 'advanced_animation', 'glass_style'];
 
-    /* ───────────────────────── helpers ───────────────────────── */
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 helpers \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
     function field(name) { return Lampa.Storage.field(name); }
     function t(key) { return Lampa.Lang.translate(key); }
@@ -37,7 +37,7 @@
             try { return fn.apply(this, arguments); }
             catch (err) {
                 console.error('Lampa Plus', name, err);
-                try { Lampa.Noty.show('Lampa Plus: ' + name + ' — ' + (err && err.message ? err.message : err)); } catch (e) {}
+                try { Lampa.Noty.show('Lampa Plus: ' + name + ' \u2014 ' + (err && err.message ? err.message : err)); } catch (e) {}
             }
         };
     }
@@ -48,53 +48,58 @@
         try { Lampa.Noty.show('LP: ' + msg); } catch (e) {}
     }
 
-    /* ───────────────────────── text ───────────────────────── */
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 text \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
     function addLang() {
         Lampa.Lang.add({
             lp_title:            { ru: 'Lampa Plus', en: 'Lampa Plus' },
-            lp_theme:            { ru: 'Цветовая тема', en: 'Colour theme' },
-            lp_theme_descr:      { ru: 'Цвет выделения кнопок, карточек и меню', en: 'Highlight colour for buttons, cards and menus' },
-            lp_theme_off:        { ru: 'Стандартная', en: 'Lampa default' },
-            lp_theme_violet:     { ru: 'Фиолетовая', en: 'Violet' },
-            lp_theme_crimson:    { ru: 'Красная', en: 'Crimson' },
-            lp_theme_ocean:      { ru: 'Океан', en: 'Ocean' },
-            lp_theme_emerald:    { ru: 'Изумруд', en: 'Emerald' },
-            lp_theme_gold:       { ru: 'Золото', en: 'Gold' },
-            lp_turbo:            { ru: 'Турбо-режим', en: 'Turbo mode' },
-            lp_turbo_descr:      { ru: 'Отключает анимации и размытие — интерфейс работает быстрее', en: 'Turns off animations and blur so the app feels faster' },
-            lp_bg:               { ru: 'Трейлер на фоне', en: 'Background trailer' },
-            lp_bg_descr:         { ru: 'Тихий затемнённый трейлер за карточкой, плавно появляется', en: 'A muted, darkened trailer plays behind the card and fades in smoothly' },
-            lp_bg_dim:           { ru: 'Затемнение фона', en: 'Background darkness' },
-            lp_dim_light:        { ru: 'Лёгкое', en: 'Light' },
-            lp_dim_medium:       { ru: 'Среднее', en: 'Medium' },
-            lp_dim_strong:       { ru: 'Сильное', en: 'Strong' },
-            lp_bg_delay:         { ru: 'Задержка запуска', en: 'Start delay' },
-            lp_bg_delay_descr:   { ru: 'Пауза перед загрузкой, чтобы листать без тормозов', en: 'Wait before loading, so browsing stays smooth' },
-            lp_bg_sound:         { ru: 'Звук фонового трейлера', en: 'Background trailer sound' },
-            lp_sec:              { ru: 'сек', en: 's' },
-            lp_trailer_mode:     { ru: 'Кнопка «Трейлер»', en: 'Trailer button' },
-            lp_trailer_descr:    { ru: 'Полный трейлер со звуком одним нажатием', en: 'Full trailer with sound in one press' },
-            lp_trailer_default:  { ru: 'Выключена', en: 'Off' },
-            lp_trailer_clean:    { ru: 'Чистый плеер (без YouTube)', en: 'Clean player (no YouTube UI)' },
-            lp_trailer_inner:    { ru: 'Встроенный плеер', en: 'Built-in player' },
-            lp_trailer_youtube:  { ru: 'Приложение YouTube', en: 'YouTube app' },
-            lp_trailer_lang:     { ru: 'Язык трейлера', en: 'Trailer language' },
-            lp_lang_auto:        { ru: 'Язык Lampa, потом английский', en: 'Lampa language, then English' },
-            lp_lang_ru:          { ru: 'Русский', en: 'Russian' },
-            lp_lang_en:          { ru: 'Английский', en: 'English' },
-            lp_rating_colors:    { ru: 'Цветные рейтинги', en: 'Coloured ratings' },
-            lp_rating_descr:     { ru: 'Зелёный — хорошо, жёлтый — средне, красный — слабо', en: 'Green = good, yellow = average, red = weak' },
-            lp_hide_reactions:   { ru: 'Скрыть реакции', en: 'Hide reactions' },
-            lp_hide_reactions_d: { ru: 'Убирает строку с эмодзи на карточке', en: 'Removes the emoji reaction row on cards' },
-            lp_debug:            { ru: 'Диагностика', en: 'Diagnostics' },
-            lp_debug_descr:      { ru: 'Показывает сообщения о каждом шаге трейлера', en: 'Shows a message at each trailer step, to find problems' },
-            lp_btn_trailer:      { ru: 'Трейлер', en: 'Trailer' },
-            lp_loaded:           { ru: 'Lampa Plus ' + VERSION + ' включён', en: 'Lampa Plus ' + VERSION + ' is on' }
+            lp_theme:            { ru: '\u0426\u0432\u0435\u0442\u043e\u0432\u0430\u044f \u0442\u0435\u043c\u0430', en: 'Colour theme' },
+            lp_theme_descr:      { ru: '\u0426\u0432\u0435\u0442 \u0432\u044b\u0434\u0435\u043b\u0435\u043d\u0438\u044f \u043a\u043d\u043e\u043f\u043e\u043a, \u043a\u0430\u0440\u0442\u043e\u0447\u0435\u043a \u0438 \u043c\u0435\u043d\u044e', en: 'Highlight colour for buttons, cards and menus' },
+            lp_theme_off:        { ru: '\u0421\u0442\u0430\u043d\u0434\u0430\u0440\u0442\u043d\u0430\u044f', en: 'Lampa default' },
+            lp_theme_violet:     { ru: '\u0424\u0438\u043e\u043b\u0435\u0442\u043e\u0432\u0430\u044f', en: 'Violet' },
+            lp_theme_crimson:    { ru: '\u041a\u0440\u0430\u0441\u043d\u0430\u044f', en: 'Crimson' },
+            lp_theme_ocean:      { ru: '\u041e\u043a\u0435\u0430\u043d', en: 'Ocean' },
+            lp_theme_emerald:    { ru: '\u0418\u0437\u0443\u043c\u0440\u0443\u0434', en: 'Emerald' },
+            lp_theme_gold:       { ru: '\u0417\u043e\u043b\u043e\u0442\u043e', en: 'Gold' },
+            lp_turbo:            { ru: '\u0422\u0443\u0440\u0431\u043e-\u0440\u0435\u0436\u0438\u043c', en: 'Turbo mode' },
+            lp_turbo_descr:      { ru: '\u041e\u0442\u043a\u043b\u044e\u0447\u0430\u0435\u0442 \u0430\u043d\u0438\u043c\u0430\u0446\u0438\u0438 \u0438 \u0440\u0430\u0437\u043c\u044b\u0442\u0438\u0435 \u2014 \u0438\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441 \u0440\u0430\u0431\u043e\u0442\u0430\u0435\u0442 \u0431\u044b\u0441\u0442\u0440\u0435\u0435', en: 'Turns off animations and blur so the app feels faster' },
+            lp_bg:               { ru: '\u0422\u0440\u0435\u0439\u043b\u0435\u0440 \u043d\u0430 \u0444\u043e\u043d\u0435', en: 'Background trailer' },
+            lp_bg_descr:         { ru: '\u0422\u0438\u0445\u0438\u0439 \u0437\u0430\u0442\u0435\u043c\u043d\u0451\u043d\u043d\u044b\u0439 \u0442\u0440\u0435\u0439\u043b\u0435\u0440 \u0437\u0430 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u043e\u0439, \u043f\u043b\u0430\u0432\u043d\u043e \u043f\u043e\u044f\u0432\u043b\u044f\u0435\u0442\u0441\u044f', en: 'A muted, darkened trailer plays behind the card and fades in smoothly' },
+            lp_bg_dim:           { ru: '\u0417\u0430\u0442\u0435\u043c\u043d\u0435\u043d\u0438\u0435 \u0444\u043e\u043d\u0430', en: 'Background darkness' },
+            lp_dim_light:        { ru: '\u041b\u0451\u0433\u043a\u043e\u0435', en: 'Light' },
+            lp_dim_medium:       { ru: '\u0421\u0440\u0435\u0434\u043d\u0435\u0435', en: 'Medium' },
+            lp_dim_strong:       { ru: '\u0421\u0438\u043b\u044c\u043d\u043e\u0435', en: 'Strong' },
+            lp_bg_delay:         { ru: '\u0417\u0430\u0434\u0435\u0440\u0436\u043a\u0430 \u0437\u0430\u043f\u0443\u0441\u043a\u0430', en: 'Start delay' },
+            lp_bg_delay_descr:   { ru: '\u041f\u0430\u0443\u0437\u0430 \u043f\u0435\u0440\u0435\u0434 \u0437\u0430\u0433\u0440\u0443\u0437\u043a\u043e\u0439, \u0447\u0442\u043e\u0431\u044b \u043b\u0438\u0441\u0442\u0430\u0442\u044c \u0431\u0435\u0437 \u0442\u043e\u0440\u043c\u043e\u0437\u043e\u0432', en: 'Wait before loading, so browsing stays smooth' },
+            lp_bg_sound:         { ru: '\u0417\u0432\u0443\u043a \u0444\u043e\u043d\u043e\u0432\u043e\u0433\u043e \u0442\u0440\u0435\u0439\u043b\u0435\u0440\u0430', en: 'Background trailer sound' },
+            lp_sec:              { ru: '\u0441\u0435\u043a', en: 's' },
+            lp_trailer_mode:     { ru: '\u041a\u043d\u043e\u043f\u043a\u0430 \u00ab\u0422\u0440\u0435\u0439\u043b\u0435\u0440\u00bb', en: 'Trailer button' },
+            lp_trailer_descr:    { ru: '\u041f\u043e\u043b\u043d\u044b\u0439 \u0442\u0440\u0435\u0439\u043b\u0435\u0440 \u0441\u043e \u0437\u0432\u0443\u043a\u043e\u043c \u043e\u0434\u043d\u0438\u043c \u043d\u0430\u0436\u0430\u0442\u0438\u0435\u043c', en: 'Full trailer with sound in one press' },
+            lp_trailer_default:  { ru: '\u0412\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u0430', en: 'Off' },
+            lp_trailer_clean:    { ru: '\u0427\u0438\u0441\u0442\u044b\u0439 \u043f\u043b\u0435\u0435\u0440 (\u0431\u0435\u0437 YouTube)', en: 'Clean player (no YouTube UI)' },
+            lp_trailer_inner:    { ru: '\u0412\u0441\u0442\u0440\u043e\u0435\u043d\u043d\u044b\u0439 \u043f\u043b\u0435\u0435\u0440', en: 'Built-in player' },
+            lp_trailer_youtube:  { ru: '\u041f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 YouTube', en: 'YouTube app' },
+            lp_trailer_lang:     { ru: '\u042f\u0437\u044b\u043a \u0442\u0440\u0435\u0439\u043b\u0435\u0440\u0430', en: 'Trailer language' },
+            lp_lang_auto:        { ru: '\u042f\u0437\u044b\u043a Lampa, \u043f\u043e\u0442\u043e\u043c \u0430\u043d\u0433\u043b\u0438\u0439\u0441\u043a\u0438\u0439', en: 'Lampa language, then English' },
+            lp_lang_ru:          { ru: '\u0420\u0443\u0441\u0441\u043a\u0438\u0439', en: 'Russian' },
+            lp_lang_en:          { ru: '\u0410\u043d\u0433\u043b\u0438\u0439\u0441\u043a\u0438\u0439', en: 'English' },
+            lp_rating_colors:    { ru: '\u0426\u0432\u0435\u0442\u043d\u044b\u0435 \u0440\u0435\u0439\u0442\u0438\u043d\u0433\u0438', en: 'Coloured ratings' },
+            lp_rating_descr:     { ru: '\u0417\u0435\u043b\u0451\u043d\u044b\u0439 \u2014 \u0445\u043e\u0440\u043e\u0448\u043e, \u0436\u0451\u043b\u0442\u044b\u0439 \u2014 \u0441\u0440\u0435\u0434\u043d\u0435, \u043a\u0440\u0430\u0441\u043d\u044b\u0439 \u2014 \u0441\u043b\u0430\u0431\u043e', en: 'Green = good, yellow = average, red = weak' },
+            lp_hide_reactions:   { ru: '\u0421\u043a\u0440\u044b\u0442\u044c \u0440\u0435\u0430\u043a\u0446\u0438\u0438', en: 'Hide reactions' },
+            lp_hide_reactions_d: { ru: '\u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0441\u0442\u0440\u043e\u043a\u0443 \u0441 \u044d\u043c\u043e\u0434\u0437\u0438 \u043d\u0430 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0435', en: 'Removes the emoji reaction row on cards' },
+            lp_debug:            { ru: '\u0414\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u043a\u0430', en: 'Diagnostics' },
+            lp_debug_descr:      { ru: '\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u044f \u043e \u043a\u0430\u0436\u0434\u043e\u043c \u0448\u0430\u0433\u0435 \u0442\u0440\u0435\u0439\u043b\u0435\u0440\u0430', en: 'Shows a message at each trailer step, to find problems' },
+            lp_yt_search:        { ru: '\u0418\u0441\u043a\u0430\u0442\u044c \u0440\u0443\u0441\u0441\u043a\u0438\u0435 \u0442\u0440\u0435\u0439\u043b\u0435\u0440\u044b \u043d\u0430 YouTube', en: 'Find Russian trailers on YouTube' },
+            lp_yt_search_d:      { ru: '\u0415\u0441\u043b\u0438 \u0432 TMDB \u043d\u0435\u0442 \u0440\u0443\u0441\u0441\u043a\u043e\u0433\u043e \u0442\u0440\u0435\u0439\u043b\u0435\u0440\u0430, \u0438\u0449\u0435\u0442 \u0435\u0433\u043e \u043d\u0430 YouTube', en: 'If TMDB has no Russian trailer, search YouTube for one' },
+            lp_idle:             { ru: '\u0420\u0435\u0436\u0438\u043c \u043a\u0438\u043d\u043e', en: 'Cinema mode' },
+            lp_idle_d:           { ru: '\u0427\u0435\u0440\u0435\u0437 \u0441\u043a\u043e\u043b\u044c\u043a\u043e \u0441\u0435\u043a\u0443\u043d\u0434 \u0441\u043a\u0440\u044b\u0442\u044c \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0443 \u0438 \u043f\u043e\u043a\u0430\u0437\u0430\u0442\u044c \u0442\u043e\u043b\u044c\u043a\u043e \u0442\u0440\u0435\u0439\u043b\u0435\u0440. \u041b\u044e\u0431\u0430\u044f \u043a\u043d\u043e\u043f\u043a\u0430 \u0432\u043e\u0437\u0432\u0440\u0430\u0449\u0430\u0435\u0442 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0443', en: 'Hide the card and show only the trailer after this many seconds. Any button brings it back' },
+            lp_off:              { ru: '\u0412\u044b\u043a\u043b', en: 'Off' },
+            lp_btn_trailer:      { ru: '\u0422\u0440\u0435\u0439\u043b\u0435\u0440', en: 'Trailer' },
+            lp_loaded:           { ru: 'Lampa Plus ' + VERSION + ' \u0432\u043a\u043b\u044e\u0447\u0451\u043d', en: 'Lampa Plus ' + VERSION + ' is on' }
         });
     }
 
-    /* ───────────────────────── styles ───────────────────────── */
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 styles \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
     var CSS = [
         /* Theme accent */
@@ -120,7 +125,7 @@
         /* Background trailer: video layer sits right above Lampa's own background, below everything else */
         '.lp-bgt{position:fixed;left:0;top:0;right:0;bottom:0;z-index:1;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1.2s ease;background:#000}',
         '.lp-bgt.lp-bgt--on{opacity:1}',
-        '.lp-bgt iframe{position:absolute;left:50%;top:50%;width:100vw;height:56.25vw;min-width:177.78vh;min-height:100vh;transform:translate(-50%,-50%) scale(1.25);border:0;pointer-events:none}',
+        '.lp-bgt iframe{position:absolute;left:50%;top:50%;width:100vw;height:56.25vw;min-width:177.78vh;min-height:100vh;transform:translate(-50%,-50%) scale(1.2);border:0;pointer-events:none;will-change:opacity}',
         '.lp-bgt__shade{position:absolute;left:0;top:0;right:0;bottom:0;background:' +
             'linear-gradient(90deg,rgba(0,0,0,0.85) 0%,rgba(0,0,0,0.55) 40%,rgba(0,0,0,0.15) 75%,rgba(0,0,0,0) 100%),' +
             'linear-gradient(0deg,rgba(0,0,0,0.9) 0%,rgba(0,0,0,0) 45%),' +
@@ -138,6 +143,21 @@
         '.lp-tp.lp-tp--closing{opacity:0;transition:opacity .3s ease}',
         '.lp-tp__spin{position:absolute;left:50%;top:50%;width:3em;height:3em;margin:-1.5em 0 0 -1.5em;border-radius:50%;border:.3em solid rgba(255,255,255,.2);border-top-color:#fff;animation:lp-spin 0.9s linear infinite}',
         '@keyframes lp-spin{to{transform:rotate(360deg)}}',
+
+        /* Background player promoted to full screen */
+        '.lp-bgt.lp-full{z-index:9999;opacity:1;transition:none}',
+        '.lp-bgt.lp-full .lp-bgt__dim,.lp-bgt.lp-full .lp-bgt__shade{opacity:0!important;transition:opacity .4s ease}',
+        '.lp-bgt.lp-full iframe{transform:translate(-50%,-50%) scale(1);opacity:0;transition:opacity .4s ease}',
+        '.lp-bgt.lp-full.lp-full--on iframe{opacity:1}',
+        '.lp-bgt.lp-full.lp-full--on .lp-tp__spin{display:none}',
+        '.lp-bgt.lp-tp--closing{opacity:0;transition:opacity .3s ease}',
+
+        /* Cinema mode: card fades away, trailer at full brightness */
+        '.wrap,.head{transition:opacity .8s ease}',
+        'body.lp-cinema .wrap,body.lp-cinema .head{opacity:0!important}',
+        '.lp-bgt__dim,.lp-bgt__shade{transition:opacity .8s ease}',
+        'body.lp-cinema .lp-bgt__dim,body.lp-cinema .lp-bgt__shade{opacity:0!important}',
+        'body.lp-cinema .lp-bgt iframe{transform:translate(-50%,-50%) scale(1.2)}',
 
         /* Hide reactions */
         'body.lp-no-reactions .full-start-new__reactions{display:none!important}',
@@ -177,7 +197,7 @@
         body.classList.toggle('lp-turbo', bool(field('lp_turbo')));
     }
 
-    /* ───────────────────────── turbo mode ───────────────────────── */
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 turbo mode \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
     function setTurbo(on) {
         if (on) {
@@ -200,7 +220,7 @@
         applyTheme();
     }
 
-    /* ───────────────────────── trailer picking ───────────────────────── */
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 trailer picking \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
     // The language trailers should be in: Lampa's own interface language unless set otherwise
     function wantedLang() {
@@ -283,6 +303,102 @@
         });
     }
 
+    /* \u2500\u2500 Russian (or other) trailers straight from YouTube search, when TMDB has none \u2500\u2500 */
+
+    var BAD_WORDS = ['\u0440\u0435\u0430\u043a\u0446\u0438\u044f', '\u043e\u0431\u0437\u043e\u0440', '\u0440\u0430\u0437\u0431\u043e\u0440', 'review', 'reaction', '\u0444\u0430\u043d\u0430\u0442\u0441\u043a', '\u043f\u0430\u0440\u043e\u0434\u0438\u044f', 'fan made', 'fanmade'];
+
+    function ytCacheGet(id) {
+        try { var c = Lampa.Storage.get('lp_yt_cache', '{}'); if (typeof c === 'string') c = JSON.parse(c || '{}'); return c[id]; } catch (e) { return null; }
+    }
+    function ytCacheSet(id, keys) {
+        try {
+            var c = Lampa.Storage.get('lp_yt_cache', '{}');
+            if (typeof c === 'string') c = JSON.parse(c || '{}');
+            var k = Object.keys(c);
+            if (k.length > 300) k.slice(0, 100).forEach(function (x) { delete c[x]; });
+            c[id] = keys;
+            Lampa.Storage.set('lp_yt_cache', c);
+        } catch (e) {}
+    }
+
+    function parseYouTube(html) {
+        var out = [];
+        var start = html.indexOf('ytInitialData');
+        if (start >= 0) {
+            var a = html.indexOf('{', start);
+            var b = html.indexOf(';</script>', a);
+            try {
+                var data = JSON.parse(html.slice(a, b));
+                (function walk(o, depth) {
+                    if (!o || typeof o !== 'object' || depth > 40 || out.length > 25) return;
+                    if (o.videoRenderer && o.videoRenderer.videoId) {
+                        var r = o.videoRenderer;
+                        out.push({
+                            id: r.videoId,
+                            title: (r.title && r.title.runs && r.title.runs[0] && r.title.runs[0].text) || '',
+                            length: (r.lengthText && r.lengthText.simpleText) || ''
+                        });
+                        return;
+                    }
+                    for (var k in o) if (o.hasOwnProperty(k)) walk(o[k], depth + 1);
+                })(data, 0);
+            } catch (e) {}
+        }
+        if (!out.length) {
+            var re = /"videoRenderer":\{"videoId":"([\w-]{11})"[\s\S]{0,1500}?"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/g, m;
+            while ((m = re.exec(html)) && out.length < 25) out.push({ id: m[1], title: m[2], length: '' });
+        }
+        return out;
+    }
+
+    function seconds(len) {
+        if (!len) return 0;
+        var p = len.split(':').map(function (x) { return parseInt(x, 10) || 0; });
+        return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0];
+    }
+
+    function ytSearch(object, lang, done) {
+        var card = (object && (object.card || object.movie)) || {};
+        var ids = cardIds(object);
+        var title = card.title || card.name || '';
+        if (!title || !Lampa.Reguest) return done([], 'no title');
+
+        var cacheId = ids.method + ids.id + lang;
+        var cached = ytCacheGet(cacheId);
+        if (cached && cached.length) return done(cached.map(function (k) { return { key: k, iso_639_1: lang, type: 'Trailer', site: 'YouTube', yt: true }; }), 'cache');
+
+        var year = (card.release_date || card.first_air_date || '').slice(0, 4);
+        var words = lang === 'ru' ? ' \u0442\u0440\u0435\u0439\u043b\u0435\u0440 \u043d\u0430 \u0440\u0443\u0441\u0441\u043a\u043e\u043c' : ' trailer';
+        var query = title + (year ? ' ' + year : '') + words;
+        var url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query) + '&hl=' + lang + '&gl=RU&persist_hl=1&ucbcb=1';
+
+        var titleWords = title.toLowerCase().replace(/[^\w\u0430-\u044f\u0451 ]/gi, ' ').split(' ').filter(function (w) { return w.length >= 3; });
+
+        function handle(html) {
+            if (typeof html !== 'string') { try { html = JSON.stringify(html); } catch (e) { html = ''; } }
+            var found = parseYouTube(html).filter(function (r) {
+                var t = r.title.toLowerCase();
+                if (!(t.indexOf('\u0442\u0440\u0435\u0439\u043b\u0435\u0440') >= 0 || t.indexOf('\u0442\u0438\u0437\u0435\u0440') >= 0 || t.indexOf('trailer') >= 0)) return false;
+                for (var i = 0; i < BAD_WORDS.length; i++) if (t.indexOf(BAD_WORDS[i]) >= 0) return false;
+                var sec = seconds(r.length);
+                if (sec && sec > 360) return false;
+                if (titleWords.length && !titleWords.some(function (w) { return t.indexOf(w) >= 0; })) return false;
+                return true;
+            }).slice(0, 4);
+
+            var keys = found.map(function (r) { return r.id; });
+            if (keys.length) ytCacheSet(cacheId, keys);
+            done(keys.map(function (k) { return { key: k, iso_639_1: lang, type: 'Trailer', site: 'YouTube', yt: true }; }), keys.length ? 'found ' + keys.length : (html.indexOf('consent') >= 0 ? 'consent page' : 'none'));
+        }
+
+        try {
+            var net = new Lampa.Reguest();
+            if (net.timeout) net.timeout(8000);
+            if (Lampa.Platform.is('android') && net.native) net.native(url, handle, function () { done([], 'request failed'); }, false, { dataType: 'text' });
+            else net.silent(url, handle, function () { done([], 'blocked (not Android)'); }, false, { dataType: 'text' });
+        } catch (err) { done([], 'error ' + err.message); }
+    }
+
     // Make sure we have trailers in the wanted language: ask TMDB directly if Lampa didn't load them
     function withLangTrailers(videos, object, done) {
         var lang = wantedLang();
@@ -293,16 +409,23 @@
 
         var langs = base.length ? [lang] : (lang === 'en' ? ['en'] : [lang, 'en']);
 
+        function addSearch(all, text) {
+            if (lang === 'en' || hasLang({ results: all }, lang) || !bool(field('lp_yt_search'))) return done({ results: all }, text);
+            ytSearch(object, lang, function (found, why) {
+                done({ results: found.concat(all) }, text + ', YouTube ' + lang + ':' + why);
+            });
+        }
+
         fetchVideos(object, langs, function (json, stats) {
             var extra = json.results || [];
             var all = extra.concat(base);
             if (!all.length && langs.indexOf('en') < 0) {
                 // Nothing at all yet: also ask for English
                 return fetchVideos(object, ['en'], function (json2, stats2) {
-                    done({ results: json2.results || [] }, info + ', TMDB ' + stats.concat(stats2).join(' '));
+                    addSearch(json2.results || [], info + ', TMDB ' + stats.concat(stats2).join(' '));
                 });
             }
-            done({ results: all }, info + ', TMDB ' + stats.join(' '));
+            addSearch(all, info + ', TMDB ' + stats.join(' '));
         });
     }
 
@@ -334,10 +457,80 @@
             return new Date(b.published_at || 0).getTime() - new Date(a.published_at || 0).getTime();
         });
 
-        return list[0];
+        // Remove duplicates and keep the others as back-ups (if YouTube refuses the first one)
+        var seen = {};
+        list = list.filter(function (v) { if (seen[v.key]) return false; seen[v.key] = 1; return true; });
+        var best = list[0];
+        best.alts = list.slice(1, 5);
+        return best;
     }
 
-    /* ───────────────────────── background trailer ───────────────────────── */
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 background trailer \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 cinema mode: hide the card while the trailer plays \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+
+    var IDLE = {
+        timer: null, hidden: false,
+
+        delay: function () {
+            var v = parseInt(field('lp_idle'), 10);
+            return isNaN(v) ? 6 : v;
+        },
+
+        // Can we hide now? Only on a card, with the background trailer playing, nothing else open
+        allowed: function () {
+            if (!this.delay() || !BG.layer || !BG.shown || TP.el) return false;
+            var b = document.body.classList;
+            if (b.contains('settings--open') || b.contains('menu--open') || b.contains('selectbox--open')) return false;
+            if (document.querySelector('.selectbox, .modal')) {
+                var open = document.querySelector('.selectbox:not(.hide), .modal:not(.hide)');
+                if (open && open.offsetParent !== null) return false;
+            }
+            var act = Lampa.Activity && Lampa.Activity.active ? Lampa.Activity.active() : null;
+            return !act || act.component === 'full';
+        },
+
+        arm: function () {
+            clearTimeout(this.timer);
+            var self = this, d = this.delay();
+            if (!d) return;
+            this.timer = setTimeout(function () { if (self.allowed()) self.hide(); else self.arm(); }, d * 1000);
+        },
+
+        hide: function () {
+            this.hidden = true;
+            document.body.classList.add('lp-cinema');
+        },
+
+        // Bring the card back. Returns true if the card was hidden (so the key press only wakes it).
+        wake: function (noRearm) {
+            var was = this.hidden;
+            this.hidden = false;
+            document.body.classList.remove('lp-cinema');
+            clearTimeout(this.timer);
+            if (!noRearm && BG.shown) this.arm();
+            return was;
+        },
+
+        swallowUp: false,
+
+        onInput: function (e) {
+            if (!BG.shown) return;
+            if (IDLE.wake()) {
+                // First press only brings the card back (Lampa acts on OK when the key is released, so eat that too)
+                if (e && e.type === 'keydown') {
+                    IDLE.swallowUp = true;
+                    try { e.stopImmediatePropagation(); e.stopPropagation(); e.preventDefault(); } catch (err) {}
+                }
+            }
+        },
+
+        onKeyUp: function (e) {
+            if (!IDLE.swallowUp) return;
+            IDLE.swallowUp = false;
+            try { e.stopImmediatePropagation(); e.stopPropagation(); e.preventDefault(); } catch (err) {}
+        }
+    };
 
     var BG = {
         layer: null, frame: null, bridgeId: '', timer: null, fail: null,
@@ -363,7 +556,6 @@
             if (!video) return;
 
             var bridge = (Lampa.Manifest && Lampa.Manifest.github_lampa) || 'https://yumata.github.io/lampa/';
-            var mute = bool(field('lp_bg_sound')) ? 0 : 1;
 
             this.bridgeId = 'lpbg_' + Math.random().toString(36).slice(2);
 
@@ -379,7 +571,7 @@
             frame.setAttribute('tabindex', '-1');
             frame.setAttribute('aria-hidden', 'true');
             frame.src = bridge + 'youtube.html?bridgeId=' + this.bridgeId + '&videoId=' + encodeURIComponent(video.key) +
-                '&autoplay=1&controls=0&mute=' + mute + '&start=0';
+                '&autoplay=0&controls=0&mute=0&start=0';
 
             layer.insertBefore(frame, layer.firstChild);
 
@@ -408,13 +600,31 @@
             if (!msg || !BG.bridgeId || msg.bridgeId !== BG.bridgeId) return;
 
             if (msg.type === 'bridgeReady') { BG.bridgeSeen = true; dbg('YouTube player page loaded'); }
-            if (msg.type === 'ready') { BG.bridgeSeen = true; dbg('YouTube ready'); }
+            if (msg.type === 'ready') {
+                BG.bridgeSeen = true;
+                // Set the volume before playing, so nothing is heard unless sound is on
+                BG.post('setVolume', { volume: bool(field('lp_bg_sound')) ? 100 : 0 });
+                BG.post('play');
+            }
             if (msg.type === 'stateChange') {
                 var state = msg.data ? msg.data.state : -1;
                 if (state === 1) { if (!BG.shown) dbg('playing OK'); BG.show(); }
-                if (state === 0) BG.stop();
+                // Loop the background trailer instead of stopping
+                if (state === 0) { BG.post('seekTo', { time: 0 }); BG.post('play'); }
             }
-            if (msg.type === 'error') { dbg('YouTube error ' + (msg.data ? msg.data.error : '') + ' (101/150 = owner blocks embedding, 152/153 = YouTube blocked the player)'); BG.stop(); }
+            if (msg.type === 'error') {
+                var code = msg.data ? msg.data.error : '';
+                var next = BG.video && BG.video.alts && BG.video.alts.length ? BG.video.alts.shift() : null;
+                dbg('YouTube error ' + code + (next ? ', trying next trailer' : ''));
+                if (next) {
+                    next.alts = BG.video.alts;
+                    var owner = BG.owner;
+                    BG.stop();
+                    BG.video = next; BG.owner = owner;
+                    BG.load();
+                    syncButton(next);
+                } else BG.stop();
+            }
         },
 
         show: function () {
@@ -422,18 +632,37 @@
             clearTimeout(this.fail);
             this.shown = true;
             this.layer.classList.add('lp-bgt--on');
+            IDLE.arm();
             document.body.classList.add('lp-bgt-playing');
         },
 
-        post: function (type) {
+        post: function (type, data) {
             try {
-                if (this.frame && this.frame.contentWindow) this.frame.contentWindow.postMessage({ bridgeId: this.bridgeId, type: type, data: {} }, '*');
+                if (this.frame && this.frame.contentWindow) this.frame.contentWindow.postMessage({ bridgeId: this.bridgeId, type: type, data: data || {} }, '*');
             } catch (e) {}
+        },
+
+        // Hand the running player to the full-screen trailer (instant start, no second download)
+        detach: function () {
+            clearTimeout(this.timer);
+            clearTimeout(this.fail);
+            var got = { layer: this.layer, frame: this.frame, bridgeId: this.bridgeId, shown: this.shown };
+            this.layer = null; this.frame = null; this.bridgeId = ''; this.shown = false;
+            return got;
+        },
+
+        // Take the player back from the full-screen trailer and keep it running behind the card
+        attach: function (got) {
+            this.layer = got.layer; this.frame = got.frame; this.bridgeId = got.bridgeId; this.shown = true;
+            this.post('setVolume', { volume: bool(field('lp_bg_sound')) ? 100 : 0 });
+            this.post('play');
+            document.body.classList.add('lp-bgt-playing');
         },
 
         stop: function () {
             clearTimeout(this.timer);
             clearTimeout(this.fail);
+            IDLE.wake(true);
             document.body.classList.remove('lp-bgt-playing');
 
             var layer = this.layer;
@@ -456,10 +685,12 @@
         }
     };
 
-    /* ───────────────────────── clean full-screen trailer player ───────────────────────── */
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 clean full-screen trailer player \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
     var TP = {
         el: null, frame: null, bridgeId: '', prev: '', video: null, time: 0, paused: false, fail: null, keep: null,
+
+        promoted: null,
 
         open: function (video) {
             this.close(true);
@@ -468,6 +699,31 @@
             this.paused = false;
 
             try { this.prev = Lampa.Controller.enabled().name; } catch (e) { this.prev = 'full_start'; }
+
+            // Fast path: the same trailer is already loaded behind the card, so just bring it to the front
+            if (BG.layer && BG.video && BG.video.key === video.key) {
+                var got = BG.detach();
+                this.promoted = got;
+                this.el = got.layer;
+                this.frame = got.frame;
+                this.bridgeId = got.bridgeId;
+                if (!this.el.querySelector('.lp-tp__spin')) {
+                    var sp = document.createElement('div');
+                    sp.className = 'lp-tp__spin';
+                    this.el.appendChild(sp);
+                }
+                this.el.classList.add('lp-full');
+                if (got.shown) this.el.classList.add('lp-full--on');
+                this.post('seekTo', { time: 0 });
+                this.post('setVolume', { volume: 100 });
+                this.post('play');
+                dbg('trailer: instant (already loaded)');
+                this.bindKeys();
+                return;
+            }
+
+            this.promoted = null;
+            BG.stop();
 
             this.bridgeId = 'lptp_' + Math.random().toString(36).slice(2);
             var bridge = (Lampa.Manifest && Lampa.Manifest.github_lampa) || 'https://yumata.github.io/lampa/';
@@ -487,6 +743,14 @@
             this.el = el;
             this.frame = frame;
 
+            this.bindKeys();
+
+            // If it never starts, fall back to the YouTube app on Android
+            var me = this;
+            this.fail = setTimeout(function () { me.fallback('did not start'); }, 20000);
+        },
+
+        bindKeys: function () {
             var self = this;
             Lampa.Controller.add('lp_trailer', {
                 invisible: true,
@@ -502,20 +766,18 @@
             Lampa.Controller.toggle('lp_trailer');
 
             // Keep the screensaver away while watching
+            clearInterval(this.keep);
             this.keep = setInterval(function () {
                 try { if (Lampa.Screensaver && Lampa.Screensaver.resetTimer) Lampa.Screensaver.resetTimer(); } catch (e) {}
             }, 5000);
-
-            // If it never starts, fall back to the YouTube app on Android
-            this.fail = setTimeout(function () { self.fallback('did not start'); }, 20000);
         },
 
         onMessage: function (msg) {
             if (msg.type === 'time' && msg.data) this.time = msg.data.currentTime || 0;
             if (msg.type === 'stateChange') {
                 var state = msg.data ? msg.data.state : -1;
-                if (state === 1 && this.el) { clearTimeout(this.fail); this.el.classList.add('lp-tp--on'); this.paused = false; }
-                if (state === 0) this.close();
+                if (state === 1 && this.el) { clearTimeout(this.fail); this.el.classList.add(this.promoted ? 'lp-full--on' : 'lp-tp--on'); this.paused = false; }
+                if (state === 0) this.close(false, true);
             }
             if (msg.type === 'error') this.fallback('YouTube error ' + (msg.data ? msg.data.error : ''));
         },
@@ -533,15 +795,30 @@
             } catch (e) {}
         },
 
-        close: function (silent) {
+        close: function (silent, ended) {
             clearTimeout(this.fail);
             clearInterval(this.keep);
             if (!this.el) return;
+
+            // Promoted player: shrink it back behind the card and keep it playing quietly
+            if (this.promoted && !ended) {
+                var got = this.promoted;
+                var spin = got.layer.querySelector('.lp-tp__spin');
+                if (spin) spin.parentNode.removeChild(spin);
+                got.layer.classList.remove('lp-full', 'lp-full--on');
+                this.promoted = null;
+                this.el = null; this.frame = null; this.bridgeId = '';
+                BG.attach(got);
+                if (!silent) { try { Lampa.Controller.toggle(this.prev || 'full_start'); } catch (e) {} }
+                return;
+            }
+            this.promoted = null;
 
             this.post('destroy');
             var el = this.el;
             el.classList.remove('lp-tp--on');
             el.classList.add('lp-tp--closing');
+            document.body.classList.remove('lp-bgt-playing');
             setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 350);
 
             this.el = null;
@@ -556,14 +833,14 @@
         }
     };
 
-    /* ───────────────────────── trailer button ───────────────────────── */
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 trailer button \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
     function playTrailer(video) {
-        BG.stop();
-
         var mode = field('lp_trailer_mode');
 
         if (mode === 'clean') { TP.open(video); return; }
+
+        BG.stop();
 
         if (mode === 'youtube' && Lampa.Platform.is('android') && video.youtube !== false) {
             Lampa.Android.openYoutube(video.key);
@@ -591,7 +868,8 @@
         if (root.find('.lp-trailer-btn').length) return;
 
         var btn = $('<div class="full-start__button selector lp-trailer-btn">' + TRAILER_ICON + '<span>' + t('lp_btn_trailer') + '</span></div>');
-        btn.on('hover:enter', function () { playTrailer(video); });
+        btn.data('lp_video', video);
+        btn.on('hover:enter', function () { playTrailer(btn.data('lp_video') || video); });
 
         var play = root.find('.full-start-new__buttons .button--play, .full-start__buttons .button--play').eq(0);
         if (play.length) play.after(btn);
@@ -602,7 +880,11 @@
         }
     }
 
-    /* ───────────────────────── ratings ───────────────────────── */
+    function syncButton(video) {
+        try { $('.lp-trailer-btn').data('lp_video', video); } catch (e) {}
+    }
+
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 ratings \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
     function colourRatings(root) {
         if (!bool(field('lp_rating_colors')) || !root) return;
@@ -619,7 +901,7 @@
         });
     }
 
-    /* ───────────────────────── card handling ───────────────────────── */
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 card handling \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
     function processCard(root, videos, object, how) {
         if (object) object.lp_done = true;
@@ -740,7 +1022,7 @@
         } catch (err) {}
     }
 
-    /* ───────────────────────── settings ───────────────────────── */
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 settings \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
     var ICON = '<svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">' +
         '<path d="M22 4l4.6 10.4L37 19l-10.4 4.6L22 34l-4.6-10.4L7 19l10.4-4.6L22 4z" stroke="white" stroke-width="3" stroke-linejoin="round"/>' +
@@ -777,12 +1059,18 @@
 
         param('lp_bg_sound', 'trigger', false, 'lp_bg_sound');
 
+        param('lp_idle', 'select', '6', 'lp_idle', 'lp_idle_d', {
+            '0': t('lp_off'), '4': '4 ' + t('lp_sec'), '6': '6 ' + t('lp_sec'), '10': '10 ' + t('lp_sec'), '15': '15 ' + t('lp_sec')
+        }, function () { IDLE.wake(); });
+
         param('lp_trailer_mode', 'select', 'clean', 'lp_trailer_mode', 'lp_trailer_descr', {
             clean: t('lp_trailer_clean'), youtube: t('lp_trailer_youtube'), inner: t('lp_trailer_inner'), 'default': t('lp_trailer_default')
         }, function () {
             var m = field('lp_trailer_mode');
             if (m === 'youtube' || m === 'inner') Lampa.Storage.set('player_launch_trailers', m);
         });
+
+        param('lp_yt_search', 'trigger', true, 'lp_yt_search', 'lp_yt_search_d');
 
         param('lp_trailer_lang', 'select', 'auto', 'lp_trailer_lang', null, {
             auto: t('lp_lang_auto'), ru: t('lp_lang_ru'), en: t('lp_lang_en')
@@ -794,7 +1082,7 @@
         param('lp_debug', 'trigger', false, 'lp_debug', 'lp_debug_descr');
     }
 
-    /* ───────────────────────── start ───────────────────────── */
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 start \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
     var init = safe('start', function () {
         addLang();
@@ -809,6 +1097,11 @@
         setTimeout(putFirst, 3000);
         setTimeout(putFirst, 10000);
         window.addEventListener('message', BG.onMessage);
+        window.addEventListener('keydown', IDLE.onInput, true);
+        window.addEventListener('keyup', IDLE.onKeyUp, true);
+        window.addEventListener('mousemove', IDLE.onInput, true);
+        window.addEventListener('touchstart', IDLE.onInput, true);
+        window.addEventListener('wheel', IDLE.onInput, true);
         setInterval(scan, 1000);
 
         // Never play the background trailer under a real video
