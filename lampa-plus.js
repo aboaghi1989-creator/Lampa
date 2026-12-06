@@ -1,5 +1,5 @@
 /*!
- * Lampa Plus v2.7
+ * Lampa Plus v2.8
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -9,7 +9,7 @@
     if (window.lampa_plus_ready) return;
     window.lampa_plus_ready = true;
 
-    var VERSION = '2.7';
+    var VERSION = '2.8';
     var COMPONENT = 'lampa_plus';
 
     var THEMES = {
@@ -94,6 +94,11 @@
             lp_idle:             { ru: '\u0420\u0435\u0436\u0438\u043c \u043a\u0438\u043d\u043e', en: 'Cinema mode' },
             lp_idle_d:           { ru: '\u0427\u0435\u0440\u0435\u0437 \u0441\u043a\u043e\u043b\u044c\u043a\u043e \u0441\u0435\u043a\u0443\u043d\u0434 \u0441\u043a\u0440\u044b\u0442\u044c \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0443 \u0438 \u043f\u043e\u043a\u0430\u0437\u0430\u0442\u044c \u0442\u043e\u043b\u044c\u043a\u043e \u0442\u0440\u0435\u0439\u043b\u0435\u0440. \u041b\u044e\u0431\u0430\u044f \u043a\u043d\u043e\u043f\u043a\u0430 \u0432\u043e\u0437\u0432\u0440\u0430\u0449\u0430\u0435\u0442 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0443', en: 'Hide the card and show only the trailer after this many seconds. Any button brings it back' },
             lp_off:              { ru: '\u0412\u044b\u043a\u043b', en: 'Off' },
+            lp_bg_quality:       { ru: '\u041a\u0430\u0447\u0435\u0441\u0442\u0432\u043e \u0444\u043e\u043d\u043e\u0432\u043e\u0433\u043e \u0442\u0440\u0435\u0439\u043b\u0435\u0440\u0430', en: 'Background trailer quality' },
+            lp_bg_quality_d:     { ru: '\u041d\u0438\u0436\u0435 \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u043e \u2014 \u0431\u044b\u0441\u0442\u0440\u0435\u0435 \u043c\u0435\u043d\u044e. \u041f\u043e\u043b\u043d\u043e\u044d\u043a\u0440\u0430\u043d\u043d\u044b\u0439 \u0442\u0440\u0435\u0439\u043b\u0435\u0440 \u0432\u0441\u0435\u0433\u0434\u0430 \u0432 \u0445\u043e\u0440\u043e\u0448\u0435\u043c \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u0435', en: 'Lower = faster menus. The full-screen trailer always plays in good quality' },
+            lp_q_low:            { ru: '\u041d\u0438\u0437\u043a\u043e\u0435 (\u0441\u0430\u043c\u043e\u0435 \u0431\u044b\u0441\u0442\u0440\u043e\u0435)', en: 'Low (fastest)' },
+            lp_q_medium:         { ru: '\u0421\u0440\u0435\u0434\u043d\u0435\u0435', en: 'Medium' },
+            lp_q_high:           { ru: '\u0412\u044b\u0441\u043e\u043a\u043e\u0435', en: 'High' },
             lp_btn_trailer:      { ru: '\u0422\u0440\u0435\u0439\u043b\u0435\u0440', en: 'Trailer' },
             lp_loaded:           { ru: 'Lampa Plus ' + VERSION + ' \u0432\u043a\u043b\u044e\u0447\u0451\u043d', en: 'Lampa Plus ' + VERSION + ' is on' }
         });
@@ -125,7 +130,12 @@
         /* Background trailer: video layer sits right above Lampa's own background, below everything else */
         '.lp-bgt{position:fixed;left:0;top:0;right:0;bottom:0;z-index:1;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1.2s ease;background:#000}',
         '.lp-bgt.lp-bgt--on{opacity:1}',
-        '.lp-bgt iframe{position:absolute;left:50%;top:50%;width:100vw;height:56.25vw;min-width:177.78vh;min-height:100vh;transform:translate(-50%,-50%) scale(1.2);border:0;pointer-events:none;will-change:opacity}',
+        /* The background player is made small and scaled up, so YouTube sends a lighter video (much less work for the TV) */
+        '.lp-bgt iframe{position:absolute;left:50%;top:50%;transform-origin:50% 50%;border:0;pointer-events:none}',
+        'body.lp-q-low .lp-bgt iframe{width:25.0000vw;height:14.0625vw;min-width:44.4450vh;min-height:25.0000vh;transform:translate(-50%,-50%) scale(4.80)}',
+        'body.lp-q-medium .lp-bgt iframe{width:33.3333vw;height:18.7500vw;min-width:59.2600vh;min-height:33.3333vh;transform:translate(-50%,-50%) scale(3.60)}',
+        'body.lp-q-high .lp-bgt iframe{width:50.0000vw;height:28.1250vw;min-width:88.8900vh;min-height:50.0000vh;transform:translate(-50%,-50%) scale(2.40)}',
+        '.lp-bgt.lp-bgt--away{opacity:0!important;transition:opacity .3s ease}',
         '.lp-bgt__shade{position:absolute;left:0;top:0;right:0;bottom:0;background:' +
             'linear-gradient(90deg,rgba(0,0,0,0.85) 0%,rgba(0,0,0,0.55) 40%,rgba(0,0,0,0.15) 75%,rgba(0,0,0,0) 100%),' +
             'linear-gradient(0deg,rgba(0,0,0,0.9) 0%,rgba(0,0,0,0) 45%),' +
@@ -147,7 +157,7 @@
         /* Background player promoted to full screen */
         '.lp-bgt.lp-full{z-index:9999;opacity:1;transition:none}',
         '.lp-bgt.lp-full .lp-bgt__dim,.lp-bgt.lp-full .lp-bgt__shade{opacity:0!important;transition:opacity .4s ease}',
-        '.lp-bgt.lp-full iframe{transform:translate(-50%,-50%) scale(1);opacity:0;transition:opacity .4s ease}',
+        'body .lp-bgt.lp-full iframe{width:100vw;height:56.25vw;min-width:177.78vh;min-height:100vh;transform:translate(-50%,-50%) scale(1);opacity:0;transition:opacity .4s ease}',
         '.lp-bgt.lp-full.lp-full--on iframe{opacity:1}',
         '.lp-bgt.lp-full.lp-full--on .lp-tp__spin{display:none}',
         '.lp-bgt.lp-tp--closing{opacity:0;transition:opacity .3s ease}',
@@ -157,7 +167,7 @@
         'body.lp-cinema .wrap,body.lp-cinema .head{opacity:0!important}',
         '.lp-bgt__dim,.lp-bgt__shade{transition:opacity .8s ease}',
         'body.lp-cinema .lp-bgt__dim,body.lp-cinema .lp-bgt__shade{opacity:0!important}',
-        'body.lp-cinema .lp-bgt iframe{transform:translate(-50%,-50%) scale(1.2)}',
+
 
         /* Hide reactions */
         'body.lp-no-reactions .full-start-new__reactions{display:none!important}',
@@ -194,6 +204,10 @@
         }
 
         body.classList.toggle('lp-no-reactions', bool(field('lp_hide_reactions')));
+        var q = field('lp_bg_quality');
+        if (q !== 'low' && q !== 'high') q = 'medium';
+        body.classList.remove('lp-q-low', 'lp-q-medium', 'lp-q-high');
+        body.classList.add('lp-q-' + q);
         body.classList.toggle('lp-turbo', bool(field('lp_turbo')));
     }
 
@@ -479,7 +493,7 @@
 
         // Can we hide now? Only on a card, with the background trailer playing, nothing else open
         allowed: function () {
-            if (!this.delay() || !BG.layer || !BG.shown || TP.el) return false;
+            if (!this.delay() || !BG.layer || !BG.shown || BG.away || TP.el) return false;
             var b = document.body.classList;
             if (b.contains('settings--open') || b.contains('menu--open') || b.contains('selectbox--open')) return false;
             if (document.querySelector('.selectbox, .modal')) {
@@ -532,7 +546,30 @@
         }
     };
 
+    // Pause and hide the background trailer while you browse below the top buttons (or open menus/settings)
+    function checkAway() {
+        try {
+            if (!BG.layer || !BG.shown || TP.el) return;
+            var name = Lampa.Controller && Lampa.Controller.enabled ? (Lampa.Controller.enabled() || {}).name : 'full_start';
+            var away = name !== 'full_start' && name !== 'lp_trailer';
+            if (away && !BG.away) {
+                BG.away = true;
+                BG.layer.classList.add('lp-bgt--away');
+                BG.post('pause');
+                document.body.classList.remove('lp-bgt-playing');
+                IDLE.wake(true);
+            } else if (!away && BG.away) {
+                BG.away = false;
+                BG.layer.classList.remove('lp-bgt--away');
+                BG.post('play');
+                document.body.classList.add('lp-bgt-playing');
+                IDLE.arm();
+            }
+        } catch (e) {}
+    }
+
     var BG = {
+        away: false,
         layer: null, frame: null, bridgeId: '', timer: null, fail: null,
         video: null, owner: null,
 
@@ -653,7 +690,7 @@
 
         // Take the player back from the full-screen trailer and keep it running behind the card
         attach: function (got) {
-            this.layer = got.layer; this.frame = got.frame; this.bridgeId = got.bridgeId; this.shown = true;
+            this.layer = got.layer; this.frame = got.frame; this.bridgeId = got.bridgeId; this.shown = true; this.away = false;
             this.post('setVolume', { volume: bool(field('lp_bg_sound')) ? 100 : 0 });
             this.post('play');
             document.body.classList.add('lp-bgt-playing');
@@ -676,6 +713,7 @@
             this.frame = null;
             this.bridgeId = '';
             this.shown = false;
+            this.away = false;
         },
 
         clear: function () {
@@ -712,6 +750,7 @@
                     sp.className = 'lp-tp__spin';
                     this.el.appendChild(sp);
                 }
+                this.el.classList.remove('lp-bgt--away');
                 this.el.classList.add('lp-full');
                 if (got.shown) this.el.classList.add('lp-full--on');
                 this.post('seekTo', { time: 0 });
@@ -1059,6 +1098,10 @@
 
         param('lp_bg_sound', 'trigger', false, 'lp_bg_sound');
 
+        param('lp_bg_quality', 'select', 'medium', 'lp_bg_quality', 'lp_bg_quality_d', {
+            low: t('lp_q_low'), medium: t('lp_q_medium'), high: t('lp_q_high')
+        }, applyTheme);
+
         param('lp_idle', 'select', '6', 'lp_idle', 'lp_idle_d', {
             '0': t('lp_off'), '4': '4 ' + t('lp_sec'), '6': '6 ' + t('lp_sec'), '10': '10 ' + t('lp_sec'), '15': '15 ' + t('lp_sec')
         }, function () { IDLE.wake(); });
@@ -1103,6 +1146,8 @@
         window.addEventListener('touchstart', IDLE.onInput, true);
         window.addEventListener('wheel', IDLE.onInput, true);
         setInterval(scan, 1000);
+        setInterval(checkAway, 400);
+        try { if (Lampa.Controller.listener) Lampa.Controller.listener.follow('toggle', function () { setTimeout(checkAway, 0); }); } catch (e) {}
 
         // Never play the background trailer under a real video
         if (Lampa.Player && Lampa.Player.listener) Lampa.Player.listener.follow('start', function () { BG.stop(); });
