@@ -1,5 +1,5 @@
 /*!
- * Lampa Plus v2.3
+ * Lampa Plus v2.4
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings → Extensions → Add plugin → paste this file's URL.
  */
@@ -9,7 +9,7 @@
     if (window.lampa_plus_ready) return;
     window.lampa_plus_ready = true;
 
-    var VERSION = '2.3';
+    var VERSION = '2.4';
     var COMPONENT = 'lampa_plus';
 
     var THEMES = {
@@ -215,25 +215,50 @@
         return false;
     }
 
+    function cardIds(object) {
+        var card = (object && (object.card || object.movie)) || {};
+        var id = (object && object.id) || card.id;
+        var method = (object && object.method) || (card.name || card.original_name || card.first_air_date ? 'tv' : 'movie');
+        return { id: id, method: method };
+    }
+
+    // Ask TMDB for trailers in the given languages (one request per language), merged
+    function fetchVideos(object, langs, done) {
+        var ids = cardIds(object);
+        var out = [];
+        var left = langs.length;
+
+        if (!ids.id || !Lampa.TMDB || !Lampa.Reguest) { dbg('cannot ask TMDB (id ' + ids.id + ')'); return done({ results: [] }); }
+
+        function finish() { if (--left <= 0) done({ results: out }); }
+
+        langs.forEach(function (lang) {
+            try {
+                var url = Lampa.TMDB.api(ids.method + '/' + ids.id + '/videos?api_key=' + Lampa.TMDB.key() + '&language=' + lang);
+                var net = new Lampa.Reguest();
+                if (net.timeout) net.timeout(8000);
+                net.silent(url, function (json) {
+                    out = out.concat((json && json.results) || []);
+                    finish();
+                }, function () { dbg('TMDB request failed (' + lang + ')'); finish(); });
+            } catch (err) { dbg('TMDB error: ' + err.message); finish(); }
+        });
+    }
+
     // Make sure we have trailers in the wanted language: ask TMDB directly if Lampa didn't load them
     function withLangTrailers(videos, object, done) {
         var lang = wantedLang();
-        var id = object && (object.id || (object.card && object.card.id));
-        var method = object && (object.method || (object.card && object.card.name ? 'tv' : 'movie'));
 
-        if (hasLang(videos, lang) || !id || !method || !Lampa.TMDB || !Lampa.Reguest) return done(videos);
+        if (hasLang(videos, lang)) return done(videos);
 
-        try {
-            var url = Lampa.TMDB.api(method + '/' + id + '/videos?api_key=' + Lampa.TMDB.key() + '&language=' + lang);
-            var net = new Lampa.Reguest();
-            net.timeout(8000);
-            net.silent(url, function (json) {
-                var extra = (json && json.results) || [];
-                dbg(extra.length ? 'found ' + extra.length + ' trailer(s) in ' + lang : 'no ' + lang + ' trailer on TMDB, using English');
-                var base = (videos && videos.results) || [];
-                done({ results: extra.concat(base) });
-            }, function () { done(videos); });
-        } catch (err) { done(videos); }
+        var langs = videos && videos.results && videos.results.length ? [lang] : (lang === 'en' ? ['en'] : [lang, 'en']);
+
+        fetchVideos(object, langs, function (json) {
+            var extra = json.results || [];
+            dbg(hasLang(json, lang) ? 'found trailer in ' + lang : 'no ' + lang + ' trailer on TMDB, using English');
+            var base = (videos && videos.results) || [];
+            done({ results: extra.concat(base) });
+        });
     }
 
     function pickTrailer(videos) {
@@ -553,6 +578,7 @@
     }
 
     function processCardWith(root, videos, object, how) {
+        if (root && !root.find) root = $(root);
         var video = pickTrailer(videos);
         dbg('card opened (' + how + '), ' + (video ? 'trailer: yes' : 'no trailer for this title'));
 
@@ -620,6 +646,34 @@
             BG.stop();
         }
     });
+
+    // Third path: look at the screen every second. Works even if Lampa's events never reach the plugin.
+    var lastActive = null;
+    var scan = function () {
+        try {
+            var act = Lampa.Activity && Lampa.Activity.active ? Lampa.Activity.active() : null;
+
+            if (act !== lastActive) {
+                lastActive = act;
+                // Left the card: stop the background trailer
+                if (BG.layer && BG.owner && BG.owner !== act) BG.stop();
+                // Came back to the card: start it again
+                if (act && act === BG.owner && BG.video && !BG.layer && !TP.el) BG.start(BG.video, BG.owner);
+            }
+
+            if (!act || act.component !== 'full' || act.lp_done) return;
+
+            var root = act.activity && act.activity.render ? act.activity.render() : null;
+            if (root && !root.find) root = $(root);
+            if (!root || !root.find('.full-start-new__buttons, .full-start__buttons').length) return;
+
+            act.lp_done = true;
+            dbg('card found (watcher)');
+            processCard(root, null, act, 'watcher');
+        } catch (err) {
+            dbg('watcher: ' + err.message);
+        }
+    };
 
     // Lampa stops calling the remaining plugins if one of them crashes.
     // Moving our listener to the front keeps Lampa Plus working even when another plugin breaks.
@@ -704,6 +758,7 @@
         setTimeout(putFirst, 3000);
         setTimeout(putFirst, 10000);
         window.addEventListener('message', BG.onMessage);
+        setInterval(scan, 1000);
 
         // Never play the background trailer under a real video
         if (Lampa.Player && Lampa.Player.listener) Lampa.Player.listener.follow('start', function () { BG.stop(); });
