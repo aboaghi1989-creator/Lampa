@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lampa N player</title>
+<style>
+html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
+#p{position:absolute;left:0;top:0;width:100%;height:100%;border:0}
+</style>
+</head>
+<body>
+<div id="p"></div>
+<script>
+// Lampa N trailer player: one light YouTube player that can switch videos without reloading.
+(function () {
+    var m = /[?&]id=([^&]+)/.exec(location.search);
+    var id = m ? decodeURIComponent(m[1]) : '';
+    var player = null, ready = false, cur = '', loop = true, start = 0;
+
+    function send(type, data) {
+        try { parent.postMessage({ lnb: id, type: type, data: data || {} }, '*'); } catch (e) {}
+    }
+
+    send('hello');
+
+    var s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = function () { send('fail', { why: 'api' }); };
+    document.head.appendChild(s);
+
+    window.onYouTubeIframeAPIReady = function () {
+        player = new YT.Player('p', {
+            width: '100%',
+            height: '100%',
+            playerVars: {
+                autoplay: 0, controls: 0, disablekb: 1, fs: 0, rel: 0, iv_load_policy: 3,
+                modestbranding: 1, playsinline: 1, mute: 1, cc_load_policy: 0, origin: location.origin
+            },
+            events: {
+                onReady: function () { ready = true; send('ready'); },
+                onStateChange: function (e) {
+                    send('state', { state: e.data, key: cur });
+                    if (e.data === 0 && loop && cur) { try { player.seekTo(start, true); player.playVideo(); } catch (x) {} }
+                },
+                onError: function (e) { send('error', { error: e.data, key: cur }); }
+            }
+        });
+    };
+
+    window.addEventListener('message', function (ev) {
+        var msg = ev.data;
+        if (!msg || msg.lnb !== id) return;
+        if (!player || !ready) return;
+        var d = msg.data || {};
+        try {
+            if (msg.type === 'load') {
+                cur = d.key;
+                loop = d.loop !== false;
+                start = d.start || 0;
+                if (d.muted === false) { player.unMute(); player.setVolume(d.volume || 100); }
+                else player.mute();
+                player.loadVideoById({ videoId: cur, startSeconds: start, suggestedQuality: d.q || 'hd720' });
+            }
+            else if (msg.type === 'stop') { cur = ''; player.stopVideo(); }
+            else if (msg.type === 'pause') player.pauseVideo();
+            else if (msg.type === 'play') player.playVideo();
+            else if (msg.type === 'mute') player.mute();
+            else if (msg.type === 'unmute') { player.unMute(); player.setVolume(d.volume || 100); }
+            else if (msg.type === 'seek') player.seekTo(d.time || 0, true);
+        } catch (e) { send('error', { error: 'cmd', key: cur }); }
+    });
+})();
+</script>
+</body>
+</html>
