@@ -1,5 +1,5 @@
 /*!
- * Lampa Plus v3.1
+ * Lampa Plus v3.2
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -9,7 +9,7 @@
     if (window.lampa_plus_ready) return;
     window.lampa_plus_ready = true;
 
-    var VERSION = '3.1';
+    var VERSION = '3.2';
     var COMPONENT = 'lampa_plus';
 
     var THEMES = {
@@ -100,10 +100,10 @@
             lp_q_low:            { ru: '\u041d\u0438\u0437\u043a\u043e\u0435 (\u0441\u0430\u043c\u043e\u0435 \u0431\u044b\u0441\u0442\u0440\u043e\u0435)', en: 'Low (fastest)' },
             lp_q_medium:         { ru: '\u0421\u0440\u0435\u0434\u043d\u0435\u0435', en: 'Medium' },
             lp_q_high:           { ru: '\u0412\u044b\u0441\u043e\u043a\u043e\u0435', en: 'High' },
-            lp_glass: { ru: '\u0421\u0442\u0438\u043b\u044c \u00ab\u0436\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e\u00bb', en: 'Liquid Glass style' },
-            lp_glass_d: { ru: '\u041b\u0451\u0433\u043a\u043e\u0435 \u2014 \u043a\u0440\u0430\u0441\u0438\u0432\u043e \u0438 \u0431\u044b\u0441\u0442\u0440\u043e. \u0420\u0430\u0437\u043c\u044b\u0442\u0438\u0435 \u2014 \u043a\u0430\u043a \u0443 Apple, \u043d\u043e \u0442\u044f\u0436\u0435\u043b\u0435\u0435 \u0434\u043b\u044f \u0422\u0412', en: 'Lite looks great and stays fast. Blur is the full Apple look but heavier for the TV' },
-            lp_glass_lite: { ru: '\u041b\u0451\u0433\u043a\u043e\u0435 (\u0440\u0435\u043a\u043e\u043c\u0435\u043d\u0434\u0443\u0435\u0442\u0441\u044f)', en: 'Lite (recommended)' },
-            lp_glass_blur: { ru: '\u0421 \u0440\u0430\u0437\u043c\u044b\u0442\u0438\u0435\u043c', en: 'With blur' },
+            lp_glass: { ru: '\u0421\u0442\u0438\u043b\u044c \u0438\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430', en: 'Interface style' },
+            lp_glass_d: { ru: '\u0421\u043e\u0432\u0440\u0435\u043c\u0435\u043d\u043d\u044b\u0439 \u2014 \u0447\u0438\u0441\u0442\u043e \u0438 \u0431\u044b\u0441\u0442\u0440\u043e. \u0421\u0442\u0435\u043a\u043b\u043e \u2014 \u043f\u043e\u043b\u0443\u043f\u0440\u043e\u0437\u0440\u0430\u0447\u043d\u044b\u0435 \u043f\u0430\u043d\u0435\u043b\u0438, \u0440\u0430\u0437\u043c\u044b\u0442\u0438\u0435 \u0442\u044f\u0436\u0435\u043b\u0435\u0435 \u0434\u043b\u044f \u0422\u0412', en: 'Modern is clean and fast. Glass adds see-through panels; blur is heavier for the TV' },
+            lp_glass_lite: { ru: '\u0421\u0442\u0435\u043a\u043b\u043e (\u043b\u0451\u0433\u043a\u043e\u0435)', en: 'Glass (lite)' },
+            lp_glass_blur: { ru: '\u0421\u0442\u0435\u043a\u043b\u043e \u0441 \u0440\u0430\u0437\u043c\u044b\u0442\u0438\u0435\u043c', en: 'Glass with blur' },
             lp_focus_lift: { ru: '\u041f\u043e\u0434\u044a\u0451\u043c \u043f\u043e\u0441\u0442\u0435\u0440\u043e\u0432', en: 'Poster lift' },
             lp_focus_lift_d: { ru: '\u0412\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0439 \u043f\u043e\u0441\u0442\u0435\u0440 \u043f\u0440\u0438\u043f\u043e\u0434\u043d\u0438\u043c\u0430\u0435\u0442\u0441\u044f \u0438 \u0441\u0432\u0435\u0442\u0438\u0442\u0441\u044f', en: 'The selected poster lifts and glows' },
             lp_logo: { ru: '\u041b\u043e\u0433\u043e\u0442\u0438\u043f \u0432\u043c\u0435\u0441\u0442\u043e \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u044f', en: 'Logo instead of title' },
@@ -122,6 +122,11 @@
             lp_moods_d: { ru: '\u0420\u044f\u0434\u044b \u043d\u0430 \u0433\u043b\u0430\u0432\u043d\u043e\u0439: \u0414\u043e\u0436\u0434\u043b\u0438\u0432\u044b\u0439 \u0432\u0435\u0447\u0435\u0440, \u0421\u043c\u0435\u0448\u043d\u043e \u0434\u043e \u0441\u043b\u0451\u0437 \u0438 \u0434\u0440\u0443\u0433\u0438\u0435', en: 'Home rows: Rainy evening, Laugh out loud and more' },
             lp_preview: { ru: '\u041f\u0440\u0435\u0432\u044c\u044e \u0442\u0440\u0435\u0439\u043b\u0435\u0440\u0430 \u043d\u0430 \u043f\u043e\u0441\u0442\u0435\u0440\u0435', en: 'Trailer preview on posters' },
             lp_preview_d: { ru: '\u0427\u0435\u0440\u0435\u0437 2 \u0441\u0435\u043a\u0443\u043d\u0434\u044b \u043d\u0430 \u043f\u043e\u0441\u0442\u0435\u0440\u0435 \u0438\u0433\u0440\u0430\u0435\u0442 \u0442\u0438\u0445\u0438\u0439 \u0442\u0440\u0435\u0439\u043b\u0435\u0440. \u041d\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u0442 \u0422\u0412', en: 'After 2 seconds a muted trailer plays in the poster. Heavier for the TV' },
+            lp_style_modern: { ru: '\u0421\u043e\u0432\u0440\u0435\u043c\u0435\u043d\u043d\u044b\u0439 (\u043f\u043b\u043e\u0441\u043a\u0438\u0439, \u0440\u0435\u043a\u043e\u043c\u0435\u043d\u0434\u0443\u0435\u0442\u0441\u044f)', en: 'Modern (flat, recommended)' },
+            lp_top10:        { ru: '\u0422\u043e\u043f-10 \u043d\u0435\u0434\u0435\u043b\u0438', en: 'Top 10 this week' },
+            lp_top10_d:      { ru: '\u0420\u044f\u0434 \u043d\u0430 \u0433\u043b\u0430\u0432\u043d\u043e\u0439 \u0441 \u0431\u043e\u043b\u044c\u0448\u0438\u043c\u0438 \u043d\u043e\u043c\u0435\u0440\u0430\u043c\u0438 1\u201310 \u043d\u0430 \u043f\u043e\u0441\u0442\u0435\u0440\u0430\u0445', en: 'Home row with big 1-10 numbers on the posters' },
+            lp_best_month:   { ru: '\u041b\u0443\u0447\u0448\u0435\u0435 \u0437\u0430 \u043c\u0435\u0441\u044f\u0446', en: 'Best of the month' },
+            lp_best_month_d: { ru: '\u0424\u0438\u043b\u044c\u043c\u044b \u0441 \u043b\u0443\u0447\u0448\u0438\u043c\u0438 \u043e\u0446\u0435\u043d\u043a\u0430\u043c\u0438, \u0432\u044b\u0448\u0435\u0434\u0448\u0438\u0435 \u0437\u0430 \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0435 30 \u0434\u043d\u0435\u0439', en: 'Highest-rated films released in the last 30 days' },
             lp_btn_trailer:      { ru: '\u0422\u0440\u0435\u0439\u043b\u0435\u0440', en: 'Trailer' },
             lp_loaded:           { ru: 'Lampa Plus ' + VERSION + ' \u0432\u043a\u043b\u044e\u0447\u0451\u043d', en: 'Lampa Plus ' + VERSION + ' is on' }
         });
@@ -211,6 +216,18 @@
         '.lp-pv.lp-pv--on{opacity:1}',
         '.lp-pv iframe{position:absolute;left:50%;top:50%;width:300%;height:115%;transform:translate(-50%,-50%);border:0;pointer-events:none}',
 
+        'body.lp-modern .full-start__button{border-radius:.7em}',
+        'body.lp-modern .full-start__button.focus{transform:scale(1.05);box-shadow:none!important}',
+        'body.lp-modern .full-start__button:not(.focus){background:rgba(255,255,255,.1)}',
+        'body.lp-modern .head__action:not(.focus):not(.hover){background:rgba(255,255,255,.07)}',
+        'body.lp-modern .menu__item{border-radius:.7em}',
+        'body.lp-modern .lp-chip{background:none;border:0;box-shadow:none;padding:0;margin-left:.9em;opacity:.9}',
+        'body.lp-modern .lp-chip:before{content:\'\\2022\';margin-right:.9em;opacity:.6}',
+        'body.lp-modern .lp-chip--hot{color:var(--lp-accent,#a78bfa);font-weight:700;opacity:1}',
+        'body.lp-modern.lp-lift .card.focus .card__view{box-shadow:0 1em 1.8em rgba(0,0,0,.55)}',
+        'body.lp-modern .lp-badge-new{border-radius:.4em;box-shadow:none}',
+        '.lp-rank{position:absolute;left:.08em;bottom:-.12em;z-index:2;font-size:4.6em;font-weight:900;line-height:1;letter-spacing:-.06em;color:rgba(0,0,0,.35);-webkit-text-stroke:.035em #fff;text-shadow:0 .08em .35em rgba(0,0,0,.7);pointer-events:none}',
+
         /* Hide reactions */
         'body.lp-no-reactions .full-start-new__reactions{display:none!important}',
 
@@ -249,7 +266,8 @@
 
         body.classList.toggle('lp-turbo', bool(field('lp_turbo')));
         var glass = field('lp_glass');
-        body.classList.toggle('lp-glass', glass === 'lite' || glass === 'blur' || glass === undefined);
+        body.classList.toggle('lp-modern', glass === 'modern' || glass === undefined);
+        body.classList.toggle('lp-glass', glass === 'lite' || glass === 'blur');
         body.classList.toggle('lp-glass-blur', glass === 'blur');
         body.classList.toggle('lp-lift', bool(field('lp_focus_lift')));
     }
@@ -1295,6 +1313,16 @@
                     if (!isNaN(v) && v > 0 && v <= 10) vote.classList.add(v >= 7 ? 'lp-v-good' : v >= 5.5 ? 'lp-v-mid' : 'lp-v-bad');
                 }
 
+                if (data && data.lp_rank) {
+                    var rv = el.querySelector('.card__view');
+                    if (rv && !rv.querySelector('.lp-rank')) {
+                        var rk = document.createElement('div');
+                        rk.className = 'lp-rank';
+                        rk.textContent = data.lp_rank;
+                        rv.appendChild(rk);
+                    }
+                }
+
                 if (data && bool(field('lp_new_badge'))) {
                     var rel = cardRelease(data);
                     var age = rel ? (Date.now() - rel) / 86400000 : 999;
@@ -1404,6 +1432,50 @@
         { name: 'lp_mood_mind',  ru: '\u0412\u0437\u0440\u044b\u0432 \u043c\u043e\u0437\u0433\u0430', en: 'Mind-benders', q: 'with_genres=878,9648&vote_average.gte=7.2&vote_count.gte=500' },
         { name: 'lp_mood_family', ru: '\u0421\u0435\u043c\u0435\u0439\u043d\u044b\u0439 \u0432\u0435\u0447\u0435\u0440', en: 'Family night', q: 'with_genres=10751&vote_average.gte=6.8&vote_count.gte=300' }
     ];
+
+    function tmdbRow(name, ru, en, index, setting, pathFn, rank) {
+        Lampa.ContentRows.add({
+            name: name,
+            title: L(ru, en),
+            index: index,
+            screen: ['main'],
+            call: function () {
+                if (!bool(field(setting))) return;
+                return function (call) {
+                    var lang = Lampa.Storage.get('tmdb_lang', '') || Lampa.Storage.get('language', 'ru') || 'ru';
+                    var key = (Lampa.TMDB && Lampa.TMDB.key) ? Lampa.TMDB.key() : TMDB_KEY;
+                    var path = pathFn() + (pathFn().indexOf('?') >= 0 ? '&' : '?') + 'api_key=' + key + '&language=' + lang;
+                    var direct = 'https://api.themoviedb.org/3/' + path;
+                    var relay = (Lampa.TMDB && Lampa.TMDB.api) ? Lampa.TMDB.api(path) : direct;
+                    function done(json) {
+                        var res = ((json && json.results) || []).slice(0, rank ? 10 : 20);
+                        res.forEach(function (r, i) { r.source = 'tmdb'; if (rank) r.lp_rank = i + 1; });
+                        call({ title: L(ru, en), results: res, total_pages: 1, source: 'tmdb' });
+                    }
+                    getJSON(relay, function (j) {
+                        if (j && j.results && j.results.length) done(j);
+                        else if (relay !== direct) getJSON(direct, done, function () { done(null); });
+                        else done(null);
+                    }, function () {
+                        if (relay !== direct) getJSON(direct, done, function () { done(null); }); else done(null);
+                    });
+                };
+            }
+        });
+    }
+
+    function isoDay(offset) {
+        var d = new Date(Date.now() + offset * 86400000);
+        return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    }
+
+    function addTopRows() {
+        if (!Lampa.ContentRows || !Lampa.ContentRows.add) return;
+        tmdbRow('lp_top10', '\u0422\u043e\u043f-10 \u043d\u0435\u0434\u0435\u043b\u0438', 'Top 10 this week', 1, 'lp_top10', function () { return 'trending/movie/week'; }, true);
+        tmdbRow('lp_best_month', '\u041b\u0443\u0447\u0448\u0435\u0435 \u0437\u0430 \u043c\u0435\u0441\u044f\u0446', 'Best of the month', 2, 'lp_best_month', function () {
+            return 'discover/movie?sort_by=vote_average.desc&vote_count.gte=40&primary_release_date.gte=' + isoDay(-30) + '&primary_release_date.lte=' + isoDay(0);
+        }, false);
+    }
 
     function addMoods() {
         if (!Lampa.ContentRows || !Lampa.ContentRows.add) return;
@@ -1595,8 +1667,8 @@
             auto: t('lp_lang_auto'), ru: t('lp_lang_ru'), en: t('lp_lang_en')
         });
 
-        param('lp_glass', 'select', 'lite', 'lp_glass', 'lp_glass_d', {
-            lite: t('lp_glass_lite'), blur: t('lp_glass_blur'), off: t('lp_off')
+        param('lp_glass', 'select', 'modern', 'lp_glass', 'lp_glass_d', {
+            modern: t('lp_style_modern'), lite: t('lp_glass_lite'), blur: t('lp_glass_blur'), off: t('lp_off')
         }, applyTheme);
         param('lp_focus_lift', 'trigger', true, 'lp_focus_lift', 'lp_focus_lift_d', null, applyTheme);
         param('lp_logo', 'trigger', true, 'lp_logo', 'lp_logo_d');
@@ -1605,6 +1677,8 @@
         param('lp_new_episode', 'trigger', true, 'lp_new_episode', 'lp_new_episode_d');
         param('lp_new_badge', 'trigger', true, 'lp_new_badge', 'lp_new_badge_d');
         param('lp_color_keys', 'trigger', true, 'lp_color_keys', 'lp_color_keys_d');
+        param('lp_top10', 'trigger', true, 'lp_top10', 'lp_top10_d');
+        param('lp_best_month', 'trigger', true, 'lp_best_month', 'lp_best_month_d');
         param('lp_moods', 'trigger', true, 'lp_moods', 'lp_moods_d');
         param('lp_preview', 'trigger', false, 'lp_preview', 'lp_preview_d');
 
@@ -1638,6 +1712,7 @@
         window.addEventListener('keydown', onColourKey, true);
         setInterval(scanPosters, 700);
         setInterval(function () { PV.check(); }, 400);
+        safe('top rows', addTopRows)();
         safe('moods', addMoods)();
         setInterval(scan, 1000);
         setInterval(checkAway, 400);
@@ -1660,6 +1735,7 @@
         } catch (e) {}
 
         if (Lampa.Storage.get('lp_version', '') !== VERSION) {
+            if (Lampa.Storage.get('lp_glass', '') === 'lite' || Lampa.Storage.get('lp_glass', '') === 'blur') { Lampa.Storage.set('lp_glass', 'modern'); applyTheme(); }
             if (Lampa.Storage.get('lp_trailer_mode', '') === 'youtube') Lampa.Storage.set('lp_trailer_mode', 'clean');
             Lampa.Storage.set('lp_version', VERSION);
             setTimeout(function () { Lampa.Noty.show(t('lp_loaded')); }, 1500);
