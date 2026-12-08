@@ -1,5 +1,5 @@
 /*!
- * Lampa Plus v2.9
+ * Lampa Plus v3.1
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -9,7 +9,7 @@
     if (window.lampa_plus_ready) return;
     window.lampa_plus_ready = true;
 
-    var VERSION = '2.9';
+    var VERSION = '3.1';
     var COMPONENT = 'lampa_plus';
 
     var THEMES = {
@@ -24,7 +24,8 @@
     var DIM = { light: 0.25, medium: 0.4, strong: 0.55 };
 
     // Built-in Lampa settings that Turbo mode switches off (and restores later)
-    var TURBO_KEYS = ['animation', 'advanced_animation', 'glass_style'];
+    // Only the blur (glass) effect: switching off Lampa's animations made scrolling heavier on TVs
+    var TURBO_KEYS = ['glass_style'];
 
     /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 helpers \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
@@ -62,7 +63,7 @@
             lp_theme_emerald:    { ru: '\u0418\u0437\u0443\u043c\u0440\u0443\u0434', en: 'Emerald' },
             lp_theme_gold:       { ru: '\u0417\u043e\u043b\u043e\u0442\u043e', en: 'Gold' },
             lp_turbo:            { ru: '\u0422\u0443\u0440\u0431\u043e-\u0440\u0435\u0436\u0438\u043c', en: 'Turbo mode' },
-            lp_turbo_descr:      { ru: '\u041e\u0442\u043a\u043b\u044e\u0447\u0430\u0435\u0442 \u0430\u043d\u0438\u043c\u0430\u0446\u0438\u0438 \u0438 \u0440\u0430\u0437\u043c\u044b\u0442\u0438\u0435 \u2014 \u0438\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441 \u0440\u0430\u0431\u043e\u0442\u0430\u0435\u0442 \u0431\u044b\u0441\u0442\u0440\u0435\u0435', en: 'Turns off animations and blur so the app feels faster' },
+            lp_turbo_descr:      { ru: '\u041e\u0442\u043a\u043b\u044e\u0447\u0430\u0435\u0442 \u0440\u0430\u0437\u043c\u044b\u0442\u0438\u0435 (\u0441\u0442\u0435\u043a\u043b\u043e) \u0437\u0430 \u043c\u0435\u043d\u044e', en: 'Turns off the blur (glass) effect behind menus' },
             lp_bg:               { ru: '\u0422\u0440\u0435\u0439\u043b\u0435\u0440 \u043d\u0430 \u0444\u043e\u043d\u0435', en: 'Background trailer' },
             lp_bg_descr:         { ru: '\u0422\u0438\u0445\u0438\u0439 \u0437\u0430\u0442\u0435\u043c\u043d\u0451\u043d\u043d\u044b\u0439 \u0442\u0440\u0435\u0439\u043b\u0435\u0440 \u0437\u0430 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u043e\u0439, \u043f\u043b\u0430\u0432\u043d\u043e \u043f\u043e\u044f\u0432\u043b\u044f\u0435\u0442\u0441\u044f', en: 'A muted, darkened trailer plays behind the card and fades in smoothly' },
             lp_bg_dim:           { ru: '\u0417\u0430\u0442\u0435\u043c\u043d\u0435\u043d\u0438\u0435 \u0444\u043e\u043d\u0430', en: 'Background darkness' },
@@ -99,6 +100,28 @@
             lp_q_low:            { ru: '\u041d\u0438\u0437\u043a\u043e\u0435 (\u0441\u0430\u043c\u043e\u0435 \u0431\u044b\u0441\u0442\u0440\u043e\u0435)', en: 'Low (fastest)' },
             lp_q_medium:         { ru: '\u0421\u0440\u0435\u0434\u043d\u0435\u0435', en: 'Medium' },
             lp_q_high:           { ru: '\u0412\u044b\u0441\u043e\u043a\u043e\u0435', en: 'High' },
+            lp_glass: { ru: '\u0421\u0442\u0438\u043b\u044c \u00ab\u0436\u0438\u0434\u043a\u043e\u0435 \u0441\u0442\u0435\u043a\u043b\u043e\u00bb', en: 'Liquid Glass style' },
+            lp_glass_d: { ru: '\u041b\u0451\u0433\u043a\u043e\u0435 \u2014 \u043a\u0440\u0430\u0441\u0438\u0432\u043e \u0438 \u0431\u044b\u0441\u0442\u0440\u043e. \u0420\u0430\u0437\u043c\u044b\u0442\u0438\u0435 \u2014 \u043a\u0430\u043a \u0443 Apple, \u043d\u043e \u0442\u044f\u0436\u0435\u043b\u0435\u0435 \u0434\u043b\u044f \u0422\u0412', en: 'Lite looks great and stays fast. Blur is the full Apple look but heavier for the TV' },
+            lp_glass_lite: { ru: '\u041b\u0451\u0433\u043a\u043e\u0435 (\u0440\u0435\u043a\u043e\u043c\u0435\u043d\u0434\u0443\u0435\u0442\u0441\u044f)', en: 'Lite (recommended)' },
+            lp_glass_blur: { ru: '\u0421 \u0440\u0430\u0437\u043c\u044b\u0442\u0438\u0435\u043c', en: 'With blur' },
+            lp_focus_lift: { ru: '\u041f\u043e\u0434\u044a\u0451\u043c \u043f\u043e\u0441\u0442\u0435\u0440\u043e\u0432', en: 'Poster lift' },
+            lp_focus_lift_d: { ru: '\u0412\u044b\u0431\u0440\u0430\u043d\u043d\u044b\u0439 \u043f\u043e\u0441\u0442\u0435\u0440 \u043f\u0440\u0438\u043f\u043e\u0434\u043d\u0438\u043c\u0430\u0435\u0442\u0441\u044f \u0438 \u0441\u0432\u0435\u0442\u0438\u0442\u0441\u044f', en: 'The selected poster lifts and glows' },
+            lp_logo: { ru: '\u041b\u043e\u0433\u043e\u0442\u0438\u043f \u0432\u043c\u0435\u0441\u0442\u043e \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u044f', en: 'Logo instead of title' },
+            lp_logo_d: { ru: '\u041e\u0444\u0438\u0446\u0438\u0430\u043b\u044c\u043d\u044b\u0439 \u043b\u043e\u0433\u043e\u0442\u0438\u043f \u0444\u0438\u043b\u044c\u043c\u0430 \u043d\u0430 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0435', en: 'The film\u2019s official logo on the card' },
+            lp_poster_color: { ru: '\u0426\u0432\u0435\u0442\u0430 \u0438\u0437 \u043f\u043e\u0441\u0442\u0435\u0440\u0430', en: 'Colours from the poster' },
+            lp_poster_color_d: { ru: '\u041a\u043d\u043e\u043f\u043a\u0438 \u0438 \u0441\u0432\u0435\u0447\u0435\u043d\u0438\u0435 \u0432 \u0446\u0432\u0435\u0442\u0430\u0445 \u0444\u0438\u043b\u044c\u043c\u0430', en: 'Buttons and glow take the film\u2019s colours' },
+            lp_ends_at: { ru: '\u00ab\u0417\u0430\u043a\u043e\u043d\u0447\u0438\u0442\u0441\u044f \u0432\u2026\u00bb', en: '\u201cEnds at\u2026\u201d' },
+            lp_ends_at_d: { ru: '\u0412\u043e \u0441\u043a\u043e\u043b\u044c\u043a\u043e \u0437\u0430\u043a\u043e\u043d\u0447\u0438\u0442\u0441\u044f \u0444\u0438\u043b\u044c\u043c, \u0435\u0441\u043b\u0438 \u043d\u0430\u0447\u0430\u0442\u044c \u0441\u0435\u0439\u0447\u0430\u0441', en: 'When the film ends if you start now' },
+            lp_new_episode: { ru: '\u041d\u043e\u0432\u0430\u044f \u0441\u0435\u0440\u0438\u044f', en: 'New episode' },
+            lp_new_episode_d: { ru: '\u0414\u0430\u0442\u0430 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0435\u0439 \u0441\u0435\u0440\u0438\u0438 \u0443 \u0441\u0435\u0440\u0438\u0430\u043b\u043e\u0432', en: 'Date of the next episode for series' },
+            lp_new_badge: { ru: '\u0417\u043d\u0430\u0447\u043e\u043a \u00ab\u041d\u043e\u0432\u0438\u043d\u043a\u0430\u00bb', en: '\u201cNew\u201d badge' },
+            lp_new_badge_d: { ru: '\u041d\u0430 \u043f\u043e\u0441\u0442\u0435\u0440\u0430\u0445 \u0432\u044b\u0448\u0435\u0434\u0448\u0438\u0445 \u0437\u0430 \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0435 2 \u043d\u0435\u0434\u0435\u043b\u0438', en: 'On posters released in the last 2 weeks' },
+            lp_color_keys: { ru: '\u0426\u0432\u0435\u0442\u043d\u044b\u0435 \u043a\u043d\u043e\u043f\u043a\u0438 \u043f\u0443\u043b\u044c\u0442\u0430', en: 'Remote colour buttons' },
+            lp_color_keys_d: { ru: '\u0417\u0435\u043b\u0451\u043d\u0430\u044f \u2014 \u0442\u0440\u0435\u0439\u043b\u0435\u0440, \u0436\u0451\u043b\u0442\u0430\u044f \u2014 \u0437\u0430\u043a\u043b\u0430\u0434\u043a\u0430, \u0441\u0438\u043d\u044f\u044f \u2014 \u0440\u0435\u0436\u0438\u043c \u043a\u0438\u043d\u043e, \u043a\u0440\u0430\u0441\u043d\u0430\u044f \u2014 \u043d\u0430\u0432\u0435\u0440\u0445', en: 'Green trailer, yellow bookmark, blue cinema mode, red back to top' },
+            lp_moods: { ru: '\u041f\u043e\u0434\u0431\u043e\u0440\u043a\u0438 \u043f\u043e \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043d\u0438\u044e', en: 'Mood rows' },
+            lp_moods_d: { ru: '\u0420\u044f\u0434\u044b \u043d\u0430 \u0433\u043b\u0430\u0432\u043d\u043e\u0439: \u0414\u043e\u0436\u0434\u043b\u0438\u0432\u044b\u0439 \u0432\u0435\u0447\u0435\u0440, \u0421\u043c\u0435\u0448\u043d\u043e \u0434\u043e \u0441\u043b\u0451\u0437 \u0438 \u0434\u0440\u0443\u0433\u0438\u0435', en: 'Home rows: Rainy evening, Laugh out loud and more' },
+            lp_preview: { ru: '\u041f\u0440\u0435\u0432\u044c\u044e \u0442\u0440\u0435\u0439\u043b\u0435\u0440\u0430 \u043d\u0430 \u043f\u043e\u0441\u0442\u0435\u0440\u0435', en: 'Trailer preview on posters' },
+            lp_preview_d: { ru: '\u0427\u0435\u0440\u0435\u0437 2 \u0441\u0435\u043a\u0443\u043d\u0434\u044b \u043d\u0430 \u043f\u043e\u0441\u0442\u0435\u0440\u0435 \u0438\u0433\u0440\u0430\u0435\u0442 \u0442\u0438\u0445\u0438\u0439 \u0442\u0440\u0435\u0439\u043b\u0435\u0440. \u041d\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u0442 \u0422\u0412', en: 'After 2 seconds a muted trailer plays in the poster. Heavier for the TV' },
             lp_btn_trailer:      { ru: '\u0422\u0440\u0435\u0439\u043b\u0435\u0440', en: 'Trailer' },
             lp_loaded:           { ru: 'Lampa Plus ' + VERSION + ' \u0432\u043a\u043b\u044e\u0447\u0451\u043d', en: 'Lampa Plus ' + VERSION + ' is on' }
         });
@@ -121,8 +144,6 @@
         'body.lp-themed .lp-trailer-btn.focus svg{color:#fff}',
 
         /* Turbo mode */
-        'body.lp-turbo .card,body.lp-turbo .card__view,body.lp-turbo .menu__item,body.lp-turbo .selector,body.lp-turbo .full-start__button,body.lp-turbo .settings-param,body.lp-turbo .selectbox-item{transition:none!important}',
-        'body.lp-turbo *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}',
 
         /* Text always readable on the card (shadow only, no boxes) */
         '.full-start-new__title,.full-start-new__tagline,.full-start-new__details,.full-start-new__head,.full-start__rate{text-shadow:0 0.08em 0.6em rgba(0,0,0,0.85)}',
@@ -166,6 +187,30 @@
         'body.lp-cinema .lp-bgt__dim,body.lp-cinema .lp-bgt__shade{opacity:0!important}',
 
 
+        'body.lp-glass .head__action:not(.focus):not(.hover){background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04))!important;border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 .6em 1.6em rgba(0,0,0,.35)}',
+        'body.lp-glass .head__time{padding:.35em 1em;border-radius:2em;margin-top:0;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04))!important;border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 .6em 1.6em rgba(0,0,0,.35)}',
+        'body.lp-glass .full-start__button:not(.focus){border-radius:2em;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04))!important;border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 .6em 1.6em rgba(0,0,0,.35)}',
+        'body.lp-glass .full-start__button.focus{border-radius:2em}',
+        'body.lp-glass .full-start__rate{padding:.25em .8em;border-radius:1em;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04))!important;border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 .6em 1.6em rgba(0,0,0,.35)}',
+        'body.lp-glass .menu{border-radius:1.6em;padding:.6em 0;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03)),rgba(18,18,26,.6);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1em 2.4em rgba(0,0,0,.45)}',
+        'body.lp-glass .menu__item{border-radius:1.4em}',
+        'body.lp-glass .settings__content,body.lp-glass .selectbox__content{background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.02)),rgba(22,22,30,.94)!important;border-left:1px solid rgba(255,255,255,.16);border-radius:1.6em 0 0 1.6em;box-shadow:inset 1px 0 0 rgba(255,255,255,.2),-1em 0 3em rgba(0,0,0,.5)}',
+        'body.lp-glass .card__vote{border-radius:.8em;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18)}',
+        'body.lp-glass-blur .head__action,body.lp-glass-blur .head__time,body.lp-glass-blur .full-start__button,body.lp-glass-blur .full-start__rate,body.lp-glass-blur .menu,body.lp-glass-blur .settings__content,body.lp-glass-blur .lp-chip{-webkit-backdrop-filter:blur(1.2em) saturate(160%);backdrop-filter:blur(1.2em) saturate(160%)}',
+        '.lp-chip{display:inline-block;margin-left:.7em;padding:.2em .8em;border-radius:1em;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.3);white-space:nowrap}',
+        '.lp-chip--hot{background:var(--lp-soft,rgba(139,92,246,.3));border-color:var(--lp-accent,#8b5cf6);font-weight:600}',
+        '.full-start-new__title.lp-has-logo{line-height:0}',
+        '.lp-logo{display:block;max-width:min(32em,90%);max-height:7em;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 .3em 1em rgba(0,0,0,.6))}',
+        '.card__vote.lp-v-good{color:#4ade80!important}',
+        '.card__vote.lp-v-mid{color:#facc15!important}',
+        '.card__vote.lp-v-bad{color:#f87171!important}',
+        '.lp-badge-new{position:absolute;left:.4em;top:.4em;z-index:2;padding:.15em .6em;border-radius:1em;font-size:.85em;font-weight:700;color:#fff;background:var(--lp-accent,#8b5cf6);box-shadow:0 .3em .8em rgba(0,0,0,.45)}',
+        'body.lp-lift .card .card__view{transition:transform .25s ease,box-shadow .25s ease}',
+        'body.lp-lift .card.focus .card__view{transform:translateY(-.35em) scale(1.04);box-shadow:0 1.2em 2em rgba(0,0,0,.55),0 0 1.8em var(--lp-glow,rgba(255,255,255,.25))}',
+        '.lp-pv{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;border-radius:inherit;opacity:0;transition:opacity .5s ease;z-index:1;pointer-events:none;background:#000}',
+        '.lp-pv.lp-pv--on{opacity:1}',
+        '.lp-pv iframe{position:absolute;left:50%;top:50%;width:300%;height:115%;transform:translate(-50%,-50%);border:0;pointer-events:none}',
+
         /* Hide reactions */
         'body.lp-no-reactions .full-start-new__reactions{display:none!important}',
 
@@ -203,6 +248,10 @@
         body.classList.toggle('lp-no-reactions', bool(field('lp_hide_reactions')));
 
         body.classList.toggle('lp-turbo', bool(field('lp_turbo')));
+        var glass = field('lp_glass');
+        body.classList.toggle('lp-glass', glass === 'lite' || glass === 'blur' || glass === undefined);
+        body.classList.toggle('lp-glass-blur', glass === 'blur');
+        body.classList.toggle('lp-lift', bool(field('lp_focus_lift')));
     }
 
     /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 turbo mode \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
@@ -737,6 +786,7 @@
         onMessage: function (event) {
             var msg = event.data;
             if (msg && TP.bridgeId && msg.bridgeId === TP.bridgeId) return TP.onMessage(msg);
+            if (msg && PV.id && msg.bridgeId === PV.id) return PV.onMessage(msg);
             if (!msg || !BG.bridgeId || msg.bridgeId !== BG.bridgeId) return;
 
             if (msg.type === 'bridgeReady') { BG.bridgeSeen = true; dbg('YouTube player page loaded'); }
@@ -1044,6 +1094,7 @@
 
     function processCard(root, videos, object, how) {
         if (object) object.lp_done = true;
+        decorateCard(root, object);
         withLangTrailers(videos, object, function (all, info) { processCardWith(root, all, object, how, info); });
     }
 
@@ -1063,9 +1114,336 @@
         BG.start(video, object);
     }
 
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 3.1: card extras (logo, poster colours, ends at, new episode) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+
+    function L(ru, en) { return (Lampa.Storage.get('language', 'ru') === 'en') ? en : ru; }
+
+    function imgUrl(size, path) {
+        try { if (Lampa.TMDB && Lampa.TMDB.image) return Lampa.TMDB.image('t/p/' + size + path); } catch (e) {}
+        return 'https://image.tmdb.org/t/p/' + size + path;
+    }
+
+    function chip(root, cls, html) {
+        var box = root.find('.full-start-new__details, .full-start__details').eq(0);
+        if (!box.length) return;
+        box.find('.' + cls).remove();
+        box.append('<span class="lp-chip ' + cls + '">' + html + '</span>');
+    }
+
+    // "Ends at 23:41"
+    function endsAt(root, movie) {
+        if (!bool(field('lp_ends_at')) || !movie) return;
+        var min = movie.runtime || (movie.episode_run_time && movie.episode_run_time[0]) || 0;
+        if (!min) return;
+        var d = new Date(Date.now() + min * 60000);
+        var hh = ('0' + d.getHours()).slice(-2), mm = ('0' + d.getMinutes()).slice(-2);
+        chip(root, 'lp-ends', L('\u0417\u0430\u043a\u043e\u043d\u0447\u0438\u0442\u0441\u044f \u0432 ', 'Ends at ') + hh + ':' + mm);
+    }
+
+    // "New episode Fri, 12 Dec"
+    function newEpisode(root, movie) {
+        if (!bool(field('lp_new_episode')) || !movie || !movie.next_episode_to_air || !movie.next_episode_to_air.air_date) return;
+        var d = new Date(movie.next_episode_to_air.air_date + 'T12:00:00');
+        if (isNaN(d.getTime())) return;
+        var days = Math.round((d.getTime() - Date.now()) / 86400000);
+        var when;
+        if (days <= 0) when = L('\u0441\u0435\u0433\u043e\u0434\u043d\u044f', 'today');
+        else if (days === 1) when = L('\u0437\u0430\u0432\u0442\u0440\u0430', 'tomorrow');
+        else {
+            try { when = d.toLocaleDateString(L('ru-RU', 'en-GB'), { weekday: 'short', day: 'numeric', month: 'short' }); }
+            catch (e) { when = movie.next_episode_to_air.air_date; }
+        }
+        chip(root, 'lp-newep lp-chip--hot', L('\u041d\u043e\u0432\u0430\u044f \u0441\u0435\u0440\u0438\u044f: ', 'New episode: ') + when);
+    }
+
+    // Official logo artwork instead of plain text title
+    function logoTitle(root, movie, object) {
+        if (!bool(field('lp_logo'))) return;
+        var title = root.find('.full-start-new__title').eq(0);
+        if (!title.length || title.find('.lp-logo').length) return;
+
+        var lang = wantedLang();
+
+        function pick(logos) {
+            if (!logos || !logos.length) return null;
+            var order = [lang, 'en', null];
+            var best = null, bestScore = -1;
+            logos.forEach(function (l) {
+                var i = order.indexOf(l.iso_639_1 === undefined ? null : l.iso_639_1);
+                if (i < 0) return;
+                var s = (3 - i) * 100 + (l.file_path && /\.png$/i.test(l.file_path) ? 10 : 0) + (l.vote_average || 0);
+                if (s > bestScore) { bestScore = s; best = l; }
+            });
+            return best;
+        }
+
+        function show(logo) {
+            if (!logo || !logo.file_path || title.find('.lp-logo').length) return;
+            var text = title.text();
+            var img = new Image();
+            img.className = 'lp-logo';
+            img.alt = text;
+            img.onload = function () {
+                title.addClass('lp-has-logo').attr('aria-label', text);
+                title.empty().append(img);
+            };
+            img.src = imgUrl('w500', logo.file_path);
+        }
+
+        var have = movie && movie.images && movie.images.logos;
+        var found = pick(have);
+        if (found) return show(found);
+
+        var ids = cardIds(object);
+        if (!ids.id) return;
+        var key = (Lampa.TMDB && Lampa.TMDB.key) ? Lampa.TMDB.key() : TMDB_KEY;
+        var path = ids.method + '/' + ids.id + '/images?api_key=' + key + '&include_image_language=' + lang + ',en,null';
+        var direct = 'https://api.themoviedb.org/3/' + path;
+        var relay = (Lampa.TMDB && Lampa.TMDB.api) ? Lampa.TMDB.api(path) : direct;
+        getJSON(relay, function (json) {
+            var p = pick(json && json.logos);
+            if (p) show(p);
+            else if (relay !== direct) getJSON(direct, function (j2) { show(pick(j2 && j2.logos)); }, function () {});
+        }, function () {
+            if (relay !== direct) getJSON(direct, function (j2) { show(pick(j2 && j2.logos)); }, function () {});
+        });
+    }
+
+    // Colours from the poster: buttons, glow and focus follow each film
+    var POSTER = { on: false };
+
+    function posterColours(movie) {
+        if (!bool(field('lp_poster_color')) || !movie || !movie.poster_path) return;
+
+        function tryLoad(src, next) {
+            var img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = function () {
+                try {
+                    var c = document.createElement('canvas');
+                    c.width = 24; c.height = 36;
+                    var x = c.getContext('2d');
+                    x.drawImage(img, 0, 0, 24, 36);
+                    var d = x.getImageData(0, 0, 24, 36).data;
+                    var best = null, bestScore = -1;
+                    // Favour bright, colourful pixels
+                    for (var i = 0; i < d.length; i += 4) {
+                        var r = d[i], g = d[i + 1], b = d[i + 2];
+                        var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+                        var sat = mx ? (mx - mn) / mx : 0;
+                        var s = sat * 2 + mx / 255;
+                        if (mx > 60 && s > bestScore) { bestScore = s; best = [r, g, b]; }
+                    }
+                    if (!best || bestScore < 0.9) return;
+                    // Keep it vivid but readable with white text
+                    var k = 200 / Math.max(best[0], best[1], best[2]);
+                    var rgb = best.map(function (v) { return Math.min(235, Math.round(v * k)); });
+                    var c1 = 'rgb(' + rgb.join(',') + ')';
+                    var body = document.body;
+                    body.style.setProperty('--lp-accent', c1);
+                    body.style.setProperty('--lp-soft', 'rgba(' + rgb.join(',') + ',0.28)');
+                    body.style.setProperty('--lp-glow', 'rgba(' + rgb.join(',') + ',0.6)');
+                    body.classList.add('lp-themed');
+                    POSTER.on = true;
+                } catch (e) { if (next) next(); }
+            };
+            img.onerror = function () { if (next) next(); };
+            img.src = src;
+        }
+
+        var direct = 'https://image.tmdb.org/t/p/w92' + movie.poster_path;
+        var mine = imgUrl('w92', movie.poster_path);
+        tryLoad(mine, mine !== direct ? function () { tryLoad(direct); } : null);
+    }
+
+    function posterColoursOff() {
+        if (!POSTER.on) return;
+        POSTER.on = false;
+        applyTheme();
+    }
+
+    function decorateCard(root, object) {
+        if (root && !root.find) root = $(root);
+        var movie = (object && (object.lp_movie || object.card || object.movie)) || null;
+        safe('logo', logoTitle)(root, movie, object);
+        safe('ends at', endsAt)(root, movie);
+        safe('new episode', newEpisode)(root, movie);
+        safe('poster colours', posterColours)(movie);
+    }
+
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 3.1: posters in rows (ratings, New badge, focus lift, trailer preview) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+
+    function cardRelease(d) {
+        var s = d && (d.release_date || d.first_air_date || '');
+        if (!s) return null;
+        var t = new Date(s + 'T12:00:00').getTime();
+        return isNaN(t) ? null : t;
+    }
+
+    function scanPosters() {
+        try {
+            var list = document.querySelectorAll('.card:not(.lp-seen)');
+            for (var i = 0; i < list.length && i < 80; i++) {
+                var el = list[i];
+                var data = el.card_data;
+                var vote = el.querySelector('.card__vote');
+                if (vote && !data) continue; // wait until Lampa attaches the data
+                el.classList.add('lp-seen');
+
+                if (vote && bool(field('lp_rating_colors'))) {
+                    var v = parseFloat((vote.textContent || '').replace(',', '.'));
+                    if (!isNaN(v) && v > 0 && v <= 10) vote.classList.add(v >= 7 ? 'lp-v-good' : v >= 5.5 ? 'lp-v-mid' : 'lp-v-bad');
+                }
+
+                if (data && bool(field('lp_new_badge'))) {
+                    var rel = cardRelease(data);
+                    var age = rel ? (Date.now() - rel) / 86400000 : 999;
+                    var view = el.querySelector('.card__view');
+                    if (view && age >= 0 && age <= 14) {
+                        var b = document.createElement('div');
+                        b.className = 'lp-badge-new';
+                        b.textContent = L('\u041d\u043e\u0432\u0438\u043d\u043a\u0430', 'New');
+                        view.appendChild(b);
+                    }
+                }
+            }
+        } catch (e) {}
+    }
+
+    // Small muted trailer inside the focused poster, after a short rest
+    var PV = {
+        el: null, card: null, timer: null, frame: null, id: '',
+
+        check: function () {
+            if (!bool(field('lp_preview'))) { this.stop(); return; }
+            var act = Lampa.Activity && Lampa.Activity.active ? Lampa.Activity.active() : null;
+            var focus = document.querySelector('.card.focus');
+            if (!focus || (act && act.component === 'full') || TP.el) { this.stop(); return; }
+            if (focus === this.card) return;
+            this.stop();
+            this.card = focus;
+            var self = this;
+            this.timer = setTimeout(function () { self.load(focus); }, 2000);
+        },
+
+        load: function (card) {
+            if (this.card !== card || !card.card_data) return;
+            var data = card.card_data;
+            var obj = { id: data.id, method: data.name || data.first_air_date ? 'tv' : 'movie', card: data };
+            var self = this;
+            withLangTrailers(null, obj, function (all) {
+                var v = pickTrailer(all);
+                if (!v || self.card !== card) return;
+                var view = card.querySelector('.card__view');
+                if (!view) return;
+                self.id = 'lppv_' + Math.random().toString(36).slice(2);
+                var box = document.createElement('div');
+                box.className = 'lp-pv';
+                var f = YT.make(v.key, self.id, { muted: true });
+                if (f.getAttribute('data-direct') !== '1') f.src = f.src.replace('autoplay=0', 'autoplay=1').replace('mute=0', 'mute=1');
+                box.appendChild(f);
+                view.appendChild(box);
+                self.el = box; self.frame = f;
+            });
+        },
+
+        onMessage: function (msg) {
+            if (msg.type === 'ready') { YT.send(this.frame, this.id, 'setVolume', { volume: 0 }); YT.send(this.frame, this.id, 'play'); }
+            if (msg.type === 'stateChange' && msg.data && msg.data.state === 1 && this.el) this.el.classList.add('lp-pv--on');
+            if (msg.type === 'error') this.stop();
+        },
+
+        stop: function () {
+            clearTimeout(this.timer);
+            if (this.frame) YT.send(this.frame, this.id, 'destroy');
+            if (this.el && this.el.parentNode) this.el.parentNode.removeChild(this.el);
+            this.el = null; this.frame = null; this.card = null; this.id = '';
+        }
+    };
+
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 3.1: remote colour buttons on the movie card \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+
+    var COLOR_KEYS = { 403: 'red', 183: 'red', 404: 'green', 184: 'green', 405: 'yellow', 185: 'yellow', 406: 'blue', 186: 'blue' };
+
+    function onColourKey(e) {
+        var c = COLOR_KEYS[e.keyCode];
+        if (!c || !bool(field('lp_color_keys'))) return;
+        var act = Lampa.Activity && Lampa.Activity.active ? Lampa.Activity.active() : null;
+        if (!act || act.component !== 'full' || TP.el) return;
+        var ctrl = '';
+        try { ctrl = Lampa.Controller.enabled().name; } catch (err) {}
+        if (ctrl === 'settings' || ctrl === 'select' || ctrl === 'modal') return;
+
+        var root = act.activity && act.activity.render ? act.activity.render() : null;
+        if (root && !root.find) root = $(root);
+
+        if (c === 'green') {
+            var b = root && root.find('.lp-trailer-btn');
+            var v = b && b.length ? b.data('lp_video') : null;
+            if (!v) return;
+            playTrailer(v);
+        } else if (c === 'yellow') {
+            var bk = root && root.find('.button--book').eq(0);
+            if (!bk || !bk.length) return;
+            bk.trigger('hover:enter');
+        } else if (c === 'blue') {
+            if (!BG.shown) return;
+            if (IDLE.hidden) IDLE.wake(); else IDLE.hide();
+        } else if (c === 'red') {
+            try { Lampa.Controller.toggle('full_start'); } catch (err) {}
+        }
+        try { e.stopImmediatePropagation(); e.preventDefault(); } catch (err) {}
+    }
+
+    /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 3.1: mood rows on the home screen \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
+
+    var MOODS = [
+        { name: 'lp_mood_rain',  ru: '\u0414\u043e\u0436\u0434\u043b\u0438\u0432\u044b\u0439 \u0432\u0435\u0447\u0435\u0440', en: 'Rainy evening', q: 'with_genres=18,10749&vote_average.gte=7&vote_count.gte=300' },
+        { name: 'lp_mood_laugh', ru: '\u0421\u043c\u0435\u0448\u043d\u043e \u0434\u043e \u0441\u043b\u0451\u0437', en: 'Laugh out loud', q: 'with_genres=35&vote_average.gte=6.8&vote_count.gte=500' },
+        { name: 'lp_mood_edge',  ru: '\u041d\u0430 \u043a\u0440\u0430\u044e \u043a\u0440\u0435\u0441\u043b\u0430', en: 'Edge of your seat', q: 'with_genres=53&vote_average.gte=7&vote_count.gte=500' },
+        { name: 'lp_mood_mind',  ru: '\u0412\u0437\u0440\u044b\u0432 \u043c\u043e\u0437\u0433\u0430', en: 'Mind-benders', q: 'with_genres=878,9648&vote_average.gte=7.2&vote_count.gte=500' },
+        { name: 'lp_mood_family', ru: '\u0421\u0435\u043c\u0435\u0439\u043d\u044b\u0439 \u0432\u0435\u0447\u0435\u0440', en: 'Family night', q: 'with_genres=10751&vote_average.gte=6.8&vote_count.gte=300' }
+    ];
+
+    function addMoods() {
+        if (!Lampa.ContentRows || !Lampa.ContentRows.add) return;
+        MOODS.forEach(function (m, n) {
+            Lampa.ContentRows.add({
+                name: m.name,
+                title: L(m.ru, m.en),
+                index: 3 + n * 2,
+                screen: ['main'],
+                call: function () {
+                    if (!bool(field('lp_moods'))) return;
+                    return function (call) {
+                        var lang = Lampa.Storage.get('tmdb_lang', '') || Lampa.Storage.get('language', 'ru') || 'ru';
+                        var key = (Lampa.TMDB && Lampa.TMDB.key) ? Lampa.TMDB.key() : TMDB_KEY;
+                        var page = 1 + Math.floor(Math.random() * 3);
+                        var path = 'discover/movie?api_key=' + key + '&language=' + lang + '&sort_by=popularity.desc&page=' + page + '&' + m.q;
+                        var direct = 'https://api.themoviedb.org/3/' + path;
+                        var relay = (Lampa.TMDB && Lampa.TMDB.api) ? Lampa.TMDB.api(path) : direct;
+                        function done(json) {
+                            var res = (json && json.results) || [];
+                            res.forEach(function (r) { r.source = 'tmdb'; });
+                            call({ title: L(m.ru, m.en), results: res, total_pages: 1, source: 'tmdb' });
+                        }
+                        getJSON(relay, function (j) {
+                            if (j && j.results && j.results.length) done(j);
+                            else if (relay !== direct) getJSON(direct, done, function () { done(null); });
+                            else done(null);
+                        }, function () {
+                            if (relay !== direct) getJSON(direct, done, function () { done(null); }); else done(null);
+                        });
+                    };
+                }
+            });
+        });
+    }
+
     var onFull = safe('card', function (e) {
         if (!e || e.type !== 'complite') return;
         if (e.object && e.object.lp_done) return;
+        if (e.object && e.data && e.data.movie) e.object.lp_movie = e.data.movie;
 
         var root = (e.object && e.object.activity && e.object.activity.render) ? e.object.activity.render() : e.body;
         processCard(root, e.data && e.data.videos, e.object, 'event');
@@ -1127,6 +1505,7 @@
 
             if (act !== lastActive) {
                 lastActive = act;
+                if (!act || act.component !== 'full') posterColoursOff();
                 // Left the card: stop the background trailer
                 if (BG.layer && BG.owner && BG.owner !== act) BG.stop();
                 // Came back to the card: start it again
@@ -1216,6 +1595,19 @@
             auto: t('lp_lang_auto'), ru: t('lp_lang_ru'), en: t('lp_lang_en')
         });
 
+        param('lp_glass', 'select', 'lite', 'lp_glass', 'lp_glass_d', {
+            lite: t('lp_glass_lite'), blur: t('lp_glass_blur'), off: t('lp_off')
+        }, applyTheme);
+        param('lp_focus_lift', 'trigger', true, 'lp_focus_lift', 'lp_focus_lift_d', null, applyTheme);
+        param('lp_logo', 'trigger', true, 'lp_logo', 'lp_logo_d');
+        param('lp_poster_color', 'trigger', true, 'lp_poster_color', 'lp_poster_color_d', null, function () { if (!bool(field('lp_poster_color'))) posterColoursOff(); });
+        param('lp_ends_at', 'trigger', true, 'lp_ends_at', 'lp_ends_at_d');
+        param('lp_new_episode', 'trigger', true, 'lp_new_episode', 'lp_new_episode_d');
+        param('lp_new_badge', 'trigger', true, 'lp_new_badge', 'lp_new_badge_d');
+        param('lp_color_keys', 'trigger', true, 'lp_color_keys', 'lp_color_keys_d');
+        param('lp_moods', 'trigger', true, 'lp_moods', 'lp_moods_d');
+        param('lp_preview', 'trigger', false, 'lp_preview', 'lp_preview_d');
+
         param('lp_turbo', 'trigger', false, 'lp_turbo', 'lp_turbo_descr', null, function () { setTurbo(bool(field('lp_turbo'))); });
         param('lp_rating_colors', 'trigger', true, 'lp_rating_colors', 'lp_rating_descr');
         param('lp_hide_reactions', 'trigger', false, 'lp_hide_reactions', 'lp_hide_reactions_d', null, applyTheme);
@@ -1243,6 +1635,10 @@
         window.addEventListener('mousemove', IDLE.onInput, true);
         window.addEventListener('touchstart', IDLE.onInput, true);
         window.addEventListener('wheel', IDLE.onInput, true);
+        window.addEventListener('keydown', onColourKey, true);
+        setInterval(scanPosters, 700);
+        setInterval(function () { PV.check(); }, 400);
+        safe('moods', addMoods)();
         setInterval(scan, 1000);
         setInterval(checkAway, 400);
         try { if (Lampa.Controller.listener) Lampa.Controller.listener.follow('toggle', function () { setTimeout(checkAway, 0); }); } catch (e) {}
@@ -1251,6 +1647,18 @@
         if (Lampa.Player && Lampa.Player.listener) Lampa.Player.listener.follow('start', function () { BG.stop(); });
 
         // Say hello once per version, so it's clear the plugin loaded
+        try {
+            var raw = Lampa.Storage.get('lp_turbo_saved', '');
+            var prev = typeof raw === 'string' ? JSON.parse(raw || '{}') : (raw || {});
+            ['animation', 'advanced_animation'].forEach(function (key) {
+                if (prev && prev[key] !== undefined) {
+                    Lampa.Storage.set(key, prev[key] !== 'unset' ? prev[key] : key === 'animation');
+                    delete prev[key];
+                }
+            });
+            if (raw) Lampa.Storage.set('lp_turbo_saved', JSON.stringify(prev));
+        } catch (e) {}
+
         if (Lampa.Storage.get('lp_version', '') !== VERSION) {
             if (Lampa.Storage.get('lp_trailer_mode', '') === 'youtube') Lampa.Storage.set('lp_trailer_mode', 'clean');
             Lampa.Storage.set('lp_version', VERSION);
