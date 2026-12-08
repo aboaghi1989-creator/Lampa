@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.1
+ * Lampa N v2.2
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.1';
+    var VERSION = '2.2';
     var COMPONENT = 'lampa_n';
 
     var THEMES = {
@@ -2043,13 +2043,14 @@
         document.head.appendChild(st);
     }
 
-    var APP_CSS = "body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}\n.n-app{position:fixed;left:0;top:0;right:0;bottom:0;z-index:19;background:#0b0b0f;color:#fff;font-family:Manrope,Roboto,sans-serif;display:none;overflow:hidden;font-size:1.25vw}\n.n-app.on{display:block}\n.n-app *{box-sizing:border-box}\n.n-meta{display:flex;flex-wrap:wrap;align-items:center;gap:0.312vw 0.938vw;font-size:1.094vw;color:#d4d4d8}\n.n-age{border:1px solid #71717a;padding:0 0.469vw;border-radius:3px;font-size:0.938vw}\n.n-hot{color:#fb7185;font-weight:800}\n.is-f{outline:none}\n\n.n-rail{position:absolute;left:0;top:0;bottom:0;width:5.625vw;z-index:6;padding-top:2.031vw;transition:width .25s cubic-bezier(.2,.8,.2,1),background .25s ease;background:linear-gradient(90deg,rgba(11,11,15,.95),rgba(11,11,15,0))}\n.n-rail__logo{width:5.625vw;text-align:center;font-weight:800;font-size:2.188vw;color:var(--ln-n,#e11d48);margin-bottom:2.031vw;letter-spacing:-1px}\n.n-rail__list{display:flex;flex-direction:column;gap:0.469vw;padding:0 0.938vw}\n.n-rail__item{display:flex;align-items:center;gap:1.406vw;height:3.594vw;padding:0 0.938vw;border-radius:0.469vw;color:#a1a1aa;white-space:nowrap;overflow:hidden;position:relative}\n.n-rail__item svg{width:1.719vw;height:1.719vw;flex:none}\n.n-rail__item span{font-size:1.406vw;font-weight:600;opacity:0;transition:opacity .2s ease}\n.n-rail__item.is-cur{color:#fff}\n.n-rail__item.is-cur:before{content:'';position:absolute;left:0;top:0.938vw;bottom:0.938vw;width:3px;border-radius:2px;background:var(--ln-n,#e11d48)}\n.n-rail-open .n-rail{width:25.781vw;background:linear-gradient(90deg,#000 0%,rgba(0,0,0,.94) 72%,rgba(0,0,0,0) 100%)}\n.n-rail-open .n-rail__item span{opacity:1}\n.n-rail-open .n-rail__item.is-f{background:#fff;color:#000}\n.n-rail-open .n-rail__item.is-f:before{display:none}\n.n-rail-open .n-view{filter:brightness(.45);transition:filter .25s ease}\n\n.n-view{position:absolute;left:0;top:0;right:0;bottom:0;transition:filter .25s ease}\n.n-top{position:absolute;left:0;right:0;top:0;height:100%;transition:height .35s cubic-bezier(.2,.8,.2,1)}\n.n-top__bg,.n-top__bg img{position:absolute;left:0;top:0;width:100%;height:100%}\n.n-top__bg img{object-fit:cover;object-position:70% 20%;opacity:0;transition:opacity .6s ease}\n.n-top__bg img.a{opacity:1}\n.n-top__bg.to-b img.a{opacity:0}\n.n-top__bg.to-b img.b{opacity:1}\n.n-top__vid{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;opacity:0;transition:opacity .6s ease}\n.n-top.is-play .n-top__vid{opacity:1}\n.n-top__vid iframe,.n-det__vid iframe,.n-tile__vid iframe{position:absolute;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%) scale(1.2);border:0;pointer-events:none}\n.n-top__shade{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(90deg,#0b0b0f 0%,rgba(11,11,15,.85) 26%,rgba(11,11,15,0) 62%),linear-gradient(0deg,#0b0b0f 0%,rgba(11,11,15,.55) 30%,rgba(11,11,15,0) 55%)}\n.n-top__info{position:absolute;left:8.75vw;top:6.562vw;width:43.75vw;transition:top .35s ease}\n.n-top__label{font-size:1.016vw;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#e4e4e7;min-height:1.25vw}\n.n-top__label b{color:var(--ln-n,#e11d48)}\n.n-top__title{margin-top:0.938vw;font-size:5vw;line-height:.95;font-weight:800;letter-spacing:-2px;text-transform:uppercase;text-shadow:0 2px 1.406vw rgba(0,0,0,.5);transition:font-size .35s ease}\n.n-top__title.has-logo img{display:block;max-width:34.375vw;max-height:11.719vw;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 0.312vw 1.094vw rgba(0,0,0,.6))}\n.n-top__meta{margin-top:1.25vw;font-size:1.172vw}\n.n-top__rank{margin-top:0.625vw;font-weight:800;font-size:1.172vw}\n.n-top__text{margin-top:0.938vw;font-size:1.328vw;line-height:1.5;color:#e4e4e7;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 0.625vw rgba(0,0,0,.6)}\n.n-top__btns{display:flex;gap:0.938vw;margin-top:1.719vw}\n.n-mute{position:absolute;right:0;top:25.781vw;padding:0.625vw 2.031vw 0.625vw 1.094vw;border-left:3px solid #d4d4d8;background:rgba(39,39,42,.6);font-size:1.094vw;opacity:0;transition:opacity .4s}\n.n-top.is-play .n-mute{opacity:1}\n.n-browse .n-top{height:56%}\n.n-browse .n-top__info{top:3.125vw}\n.n-browse .n-top__title{font-size:3.438vw}\n.n-browse .n-top__title.has-logo img{max-height:7.5vw;max-width:25vw}\n.n-browse .n-top__text{-webkit-line-clamp:2;font-size:1.172vw}\n.n-browse .n-top__btns,.n-browse .n-top__label,.n-browse .n-mute{display:none}\n.n-browse .n-top.is-play .n-top__vid{opacity:0}\n\n.n-btn{height:3.906vw;padding:0 1.875vw;border-radius:0.469vw;background:rgba(113,113,122,.55);color:#fff;font-weight:700;font-size:1.328vw;display:flex;align-items:center;gap:0.781vw;transition:transform .15s ease,background .15s ease}\n.n-btn svg{width:1.562vw;height:1.562vw}\n.n-btn--main{background:#fff;color:#0b0b0f;font-weight:800}\n.n-btn--round{width:3.906vw;padding:0;justify-content:center;border-radius:1.953vw;background:rgba(20,20,24,.5);box-shadow:inset 0 0 0 2px #a1a1aa}\n.n-btn--sm{height:2.969vw;padding:0 1.25vw;font-size:1.094vw;background:#27272a}\n.n-btn.is-f{background:#fff;color:#0b0b0f;transform:scale(1.05);box-shadow:0 0 0 3px rgba(255,255,255,.25)}\n.n-btn--round.is-f{box-shadow:none}\n\n.n-rows{position:absolute;left:0;right:0;top:72%;bottom:0;overflow:hidden;transition:top .35s cubic-bezier(.2,.8,.2,1)}\n.n-browse .n-rows{top:48%}\n.n-scroll{padding:0 0 3.125vw 8.75vw;transition:transform .35s cubic-bezier(.2,.8,.2,1)}\n.n-row{contain:layout;margin-bottom:1.719vw}\n.n-row__title{margin:0 0 0.781vw;font-size:1.484vw;font-weight:700}\n.n-row__clip{overflow:hidden;margin:-0.469vw 0 -2.5vw -0.469vw;padding:0.469vw 0 2.5vw 0.469vw}\n.n-row__track{display:flex;gap:0.781vw;align-items:flex-start;transition:transform .3s cubic-bezier(.2,.8,.2,1);padding:0.312vw 0 0.469vw}\n\n.n-tile{width:17.812vw;flex:none;border-radius:0.469vw;overflow:hidden;background:#18181b;transition:width .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s ease}\n.n-tile__media{position:relative;height:10vw;transition:height .28s cubic-bezier(.2,.8,.2,1);background:#1f1f23}\n.n-tile__media img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}\n.n-tile__vid{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;opacity:0;transition:opacity .45s ease}\n.n-tile.is-play .n-tile__vid{opacity:1}\n.n-tile__name{position:absolute;left:0.781vw;right:3.125vw;bottom:0.781vw;font-weight:800;font-size:1.172vw;line-height:1.1;text-transform:uppercase;text-shadow:0 2px 0.625vw rgba(0,0,0,.8);transition:opacity .45s ease}\n.n-tile.is-play .n-tile__name{opacity:0}\n.n-tile__name.up{bottom:2.4vw}\n.n-tile__info{height:0;overflow:hidden;padding:0 0.938vw;transition:height .28s cubic-bezier(.2,.8,.2,1),padding .28s ease}\n.n-tile__rank{margin-top:0.312vw;font-size:0.938vw;font-weight:800}\n.n-tile.is-f{width:28.125vw;box-shadow:0 0 0 3px #fff,0 1.406vw 3.125vw rgba(0,0,0,.7)}\n.n-tile.is-f .n-tile__media{height:15.781vw}\n.n-tile.is-f .n-tile__info{height:5vw;padding:0.781vw 0.938vw}\n.n-top .n-t10{position:absolute;right:0;top:0;left:auto;width:2.344vw;height:2.812vw;background:var(--ln-n,#e11d48);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-weight:800;z-index:2;transition:none}\n.n-t10 span{font-size:0.625vw;letter-spacing:.0.391vw}\n.n-t10 b{font-size:1.172vw}\n.n-strip{position:absolute;left:0;right:0;bottom:0;padding:0.312vw 0.469vw;background:var(--ln-n,#e11d48);font-size:0.859vw;font-weight:800;letter-spacing:.0.312vw;text-align:center;text-transform:uppercase;z-index:2}\n.n-strip--dark{background:rgba(0,0,0,.78)}\n.n-tick{position:absolute;left:0.625vw;top:0.625vw;width:1.719vw;height:1.719vw;border-radius:0.859vw;background:rgba(0,0,0,.7);font-size:1.016vw;font-weight:800;display:flex;align-items:center;justify-content:center;z-index:2}\n.n-prog{position:absolute;left:0;right:0;bottom:0;height:0.312vw;background:rgba(255,255,255,.25);z-index:2}\n.n-prog i{display:block;height:0.312vw;background:var(--ln-n,#e11d48)}\n\n.n-rank{display:flex;align-items:flex-end;flex:none;width:17.031vw}\n.n-rank__num{font-size:10.312vw;line-height:.78;font-weight:800;letter-spacing:-0.781vw;color:#0b0b0f;-webkit-text-stroke:3px #52525b;width:7.5vw;text-align:right;transition:-webkit-text-stroke-color .2s}\n.n-rank__img{width:8.594vw;height:12.5vw;border-radius:0.391vw;overflow:hidden;background:#1f1f23;transition:transform .2s ease,box-shadow .2s ease}\n.n-rank__img img{width:100%;height:100%;object-fit:cover}\n.n-rank.is-f .n-rank__img{transform:scale(1.06);box-shadow:0 0 0 3px #fff}\n.n-rank.is-f .n-rank__num{-webkit-text-stroke-color:#fff}\n\n.n-genre .n-top{height:56%}\n.n-genre .n-top__info{top:9.219vw}\n.n-ghead{position:absolute;left:8.75vw;top:2.344vw;right:3.125vw;z-index:2;display:flex;align-items:center;gap:1.719vw}\n.n-ghead h1{margin:0;font-size:2.344vw;font-weight:800;letter-spacing:-.0.391vw;white-space:nowrap}\n.n-chips{display:flex;gap:0.625vw;flex-wrap:nowrap;overflow:hidden}\n.n-chip{padding:0.625vw 1.25vw;border-radius:1.562vw;background:#27272a;font-size:1.094vw;font-weight:600;white-space:nowrap;transition:transform .15s}\n.n-chip.is-on{background:#52525b}\n.n-chip.is-f{background:#fff;color:#0b0b0f;font-weight:800;transform:scale(1.05)}\n\n.n-page .n-rows{top:7.5vw}\n.n-grid{display:flex;flex-wrap:wrap;gap:1.094vw;padding-right:3.125vw;margin-bottom:1.875vw}\n.n-grid .n-row__title{width:100%}\n.n-grid .n-tile{width:13.594vw}\n.n-grid .n-tile .n-tile__media{height:7.656vw}\n.n-grid .n-tile.is-f{width:13.594vw}\n.n-grid .n-tile.is-f .n-tile__media{height:7.656vw}\n.n-grid .n-tile.is-f .n-tile__info{height:4.531vw}\n.n-empty{color:#a1a1aa;font-size:1.25vw;padding:3.125vw 0}\n\n.n-news{display:flex;gap:1.719vw;align-items:stretch;margin-bottom:1.406vw;padding-right:4.688vw}\n.n-news__date{width:5.469vw;flex:none;text-align:center;padding-top:0.312vw}\n.n-news__date span{display:block;font-size:1.094vw;font-weight:700;color:#a1a1aa;text-transform:uppercase}\n.n-news__date b{font-size:3.125vw;font-weight:800;line-height:1}\n.n-news__num{width:5.469vw;flex:none;font-size:6.25vw;font-weight:800;line-height:.9;color:#0b0b0f;-webkit-text-stroke:2px #71717a;text-align:center}\n.n-news__img{width:23.594vw;height:13.281vw;flex:none;border-radius:0.625vw;overflow:hidden;position:relative;background:#1f1f23;transition:transform .15s}\n.n-news__img img{width:100%;height:100%;object-fit:cover}\n.n-news__img.is-f{box-shadow:0 0 0 3px #fff;transform:scale(1.03)}\n.n-news__txt{flex:1;min-width:0;padding-top:0.312vw}\n.n-news__when{font-size:1.094vw;font-weight:700;color:#fb7185;min-height:1.406vw}\n.n-news__title{font-size:1.719vw;font-weight:800;margin:0.312vw 0 0.469vw}\n.n-news__txt p{margin:0.625vw 0 0;font-size:1.094vw;line-height:1.5;color:#d4d4d8;max-width:43.75vw;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}\n.n-news__btns{display:flex;gap:0.781vw;margin-top:0.781vw}\n\n.n-search .n-rows{top:0}\n.n-sw{position:absolute;left:8.75vw;right:0;top:0;bottom:0;display:flex}\n.n-kb{width:30.469vw;flex:none;padding-top:3.125vw}\n.n-kb__label{font-size:1.016vw;color:#a1a1aa;font-weight:600}\n.n-kb__input{margin-top:0.625vw;height:4.062vw;padding:0 1.25vw;border-radius:0.469vw;border:2px solid #fff;background:#18181b;font-size:1.562vw;font-weight:700;display:flex;align-items:center;white-space:nowrap;overflow:hidden}\n.n-kb__input.is-empty{border-color:#52525b}\n.n-kb__keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0.469vw;margin-top:1.094vw}\n.n-kb__fn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.469vw;margin-top:0.469vw}\n.n-key{height:3.125vw;border-radius:0.312vw;background:#27272a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.25vw}\n.n-key--wide{font-size:1.016vw}\n.n-key.is-f{background:#fff;color:#0b0b0f}\n.n-sres{position:relative;flex:1;min-width:0;margin-left:3.125vw}\n.n-sres .n-rows{top:3.125vw}\n.n-sres .n-scroll{padding-left:0}\n.n-grid--3 .n-tile{width:calc(33.3% - 1.094vw)}\n.n-grid--3 .n-tile.is-f{width:calc(33.3% - 1.094vw)}\n.n-people__list{display:flex;gap:1.406vw;flex-wrap:wrap}\n.n-person{width:7.031vw;text-align:center;font-size:0.938vw;color:#a1a1aa}\n.n-person img{width:5.625vw;height:5.625vw;border-radius:2.812vw;object-fit:cover;display:block;margin:0 auto 0.469vw;background:#27272a}\n.n-person.is-f img{box-shadow:0 0 0 3px #fff}\n.n-person.is-f{color:#fff}\n\n.n-over{position:absolute;left:0;top:0;right:0;bottom:0;z-index:8;background:rgba(0,0,0,.75);opacity:0;pointer-events:none;transition:opacity .25s ease}\n.n-over.on{opacity:1}\n.n-det{position:absolute;left:10.938vw;right:10.938vw;top:0;bottom:0;background:#141418;box-shadow:0 0 4.688vw rgba(0,0,0,.8);transform:translateY(1.25vw);transition:transform .3s cubic-bezier(.2,.8,.2,1)}\n.n-over.on .n-det{transform:none}\n.n-det__rows{top:0}\n.n-det .n-scroll{padding:0 0 3.125vw 0}\n.n-det__top{position:relative;height:25.781vw;margin:0}\n.n-det__media,.n-det__media img{position:absolute;left:0;top:0;width:100%;height:100%}\n.n-det__media img{object-fit:cover}\n.n-det__vid{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;opacity:0;transition:opacity .6s ease}\n.n-det__top.is-play .n-det__vid{opacity:1}\n.n-det__shade{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(0deg,#141418 0%,rgba(20,20,24,0) 60%)}\n.n-det__head{position:absolute;left:3.438vw;bottom:2.188vw;right:3.438vw}\n.n-det__title{font-weight:800;font-size:4.062vw;line-height:.95;letter-spacing:-2px;text-transform:uppercase;text-shadow:0 2px 1.094vw rgba(0,0,0,.6)}\n.n-det__title.has-logo img{display:block;max-width:31.25vw;max-height:9.375vw;object-fit:contain;object-position:left bottom}\n.n-det__btns{display:flex;gap:0.938vw;margin-top:1.406vw}\n.n-det__body{display:flex;gap:2.812vw;padding:0.625vw 3.438vw 0}\n.n-det__left{flex:1.6;min-width:0}\n.n-det__rank{margin-top:0.469vw;font-weight:800;font-size:1.094vw}\n.n-det__text{margin:0.781vw 0 0;font-size:1.172vw;line-height:1.55;color:#e4e4e7}\n.n-det__right{flex:1;min-width:0;font-size:1.016vw;line-height:1.6;color:#e4e4e7}\n.n-det__right i{font-style:normal;color:#71717a}\n.n-det__more{padding:1.406vw 3.438vw 0}\n.n-det .n-row{margin-top:0.781vw}\n.n-eps__head{display:flex;align-items:center;justify-content:space-between;gap:1.25vw;margin-bottom:0.469vw}\n.n-eps__head .n-row__title{margin:0}\n.n-ep{display:flex;gap:1.25vw;align-items:center;padding:0.938vw 1.094vw;margin-top:0.625vw;border-radius:0.469vw;transition:background .15s}\n.n-ep.is-f{background:#27272a}\n.n-ep__n{width:1.719vw;font-size:1.562vw;color:#a1a1aa;font-weight:700;flex:none}\n.n-ep__img{width:10.156vw;height:5.703vw;flex:none;border-radius:0.312vw;overflow:hidden;background:#27272a}\n.n-ep__img img{width:100%;height:100%;object-fit:cover}\n.n-ep__txt{flex:1;min-width:0}\n.n-ep__row{display:flex;justify-content:space-between;gap:0.938vw;font-size:1.172vw}\n.n-ep__row span{color:#a1a1aa;white-space:nowrap}\n.n-ep__txt p{margin:0.312vw 0 0;font-size:1.016vw;color:#a1a1aa;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}\n\n.n-saver{position:absolute;left:0;top:0;right:0;bottom:0;z-index:20;background:#000;opacity:0;pointer-events:none;transition:opacity .8s ease}\n.n-saver.on{opacity:1}\n.n-saver__img{position:absolute;left:-3%;top:-3%;width:106%;height:106%;background-size:cover;background-position:center;transition:background-image 1s ease}\n.n-saver__img.drift{animation:nDrift 30s linear forwards}\n@keyframes nDrift{from{transform:scale(1) translate(0,0)}to{transform:scale(1.06) translate(-1.5%,-1%)}}\n.n-saver__shade{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(0deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,0) 45%),linear-gradient(90deg,rgba(0,0,0,.5) 0%,rgba(0,0,0,0) 40%)}\n.n-saver__clock{position:absolute;right:4.688vw;top:3.438vw;text-align:right}\n.n-saver__time{font-size:5vw;font-weight:300;line-height:1;letter-spacing:-2px}\n.n-saver__date{font-size:1.25vw;color:#d4d4d8;margin-top:0.469vw;text-transform:capitalize}\n.n-saver__info{position:absolute;left:4.688vw;bottom:4.219vw;width:48.438vw}\n.n-saver__label{font-size:1.016vw;font-weight:800;letter-spacing:2px;color:#fb7185;text-transform:uppercase}\n.n-saver__title{font-size:4.375vw;line-height:.95;font-weight:800;letter-spacing:-2px;text-transform:uppercase;margin:0.781vw 0 1.094vw}\n\n@media (prefers-reduced-motion:reduce){.n-app *{transition:none!important;animation:none!important}}\n\nbody.ln-n .player-panel__position{background:var(--ln-n,#e11d48)!important}\nbody.ln-n .player-panel__position>div{background:var(--ln-n,#e11d48)!important;box-shadow:0 0 0 .3em rgba(225,29,72,.35)}\nbody.ln-n .player-panel__peding{background:rgba(255,255,255,.35)!important}\nbody.ln-n .player-panel .button.focus,body.ln-n .player-panel__playpause.focus{background:#fff!important;color:#000!important;border-radius:50%}\nbody.ln-n .player-info__name,body.ln-n .player-info{font-family:Manrope,Roboto,sans-serif}\n";
+    var APP_CSS = "body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}\n.n-app{position:fixed;left:0;top:0;right:0;bottom:0;z-index:19;background:#000;color:#fff;font-family:Manrope,Roboto,sans-serif;display:none;overflow:hidden;font-size:1.25vw}\n.n-app.on{display:block}\n.n-app *{box-sizing:border-box}\n.n-meta{display:flex;flex-wrap:wrap;align-items:center;gap:0.312vw 0;font-size:1.016vw;color:#d4d4d8;font-weight:600}\n.n-meta span+span:before{content:'\\2022';margin:0 0.625vw;color:#a1a1aa;font-weight:400}\n.n-age{border:1px solid #a1a1aa;padding:0 0.391vw;border-radius:3px;font-size:0.859vw;line-height:1.25vw}\n.n-meta span.n-age{margin-left:0.781vw}\n.n-meta span.n-age:before{content:none}\n.n-meta span.n-age+span:before{content:'\\2022'}\n.n-hot{color:#fb7185;font-weight:800}\n.n-snap,.n-snap *{transition:none!important}\n\n/* top menu */\n.n-nav{position:absolute;left:0;right:0;top:0;height:4.688vw;z-index:6;display:flex;align-items:center;padding:0 3.75vw;background:linear-gradient(180deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,0) 100%);transition:opacity .3s}\n.n-nav__left{width:14.062vw;display:flex;align-items:center}\n.n-nav__ava{width:2.344vw;height:2.344vw;border-radius:0.469vw;background:linear-gradient(135deg,#2563eb,#7c3aed);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.172vw;transition:transform .15s,box-shadow .15s}\n.n-nav__ava.is-f{box-shadow:0 0 0 3px #fff;transform:scale(1.08)}\n.n-nav__mid{flex:1;display:flex;justify-content:center;align-items:center;gap:0.469vw}\n.n-nav__tab{height:2.344vw;padding:0 1.094vw;border-radius:1.172vw;display:flex;align-items:center;font-size:1.094vw;font-weight:700;color:#d4d4d8;white-space:nowrap;transition:background .15s,color .15s}\n.n-nav__tab--ico{padding:0 0.703vw}\n.n-nav__tab svg{width:1.406vw;height:1.406vw}\n.n-nav__tab.is-cur{background:rgba(255,255,255,.2);color:#fff}\n.n-nav__tab.is-f{background:#fff;color:#000}\n.n-nav__logo{width:14.062vw;text-align:right;font-weight:800;font-size:2.188vw;color:#e50914;letter-spacing:-1px}\n.n-pop{position:absolute;left:3.438vw;top:4.375vw;width:19.531vw;padding:0.625vw;border-radius:0.781vw;background:rgba(24,24,27,.96);box-shadow:0 1.406vw 3.906vw rgba(0,0,0,.6);display:none}\n.n-pop-open .n-pop{display:block}\n.n-pop__item{display:flex;align-items:center;gap:0.938vw;height:3.125vw;padding:0 0.938vw;border-radius:0.547vw;font-size:1.172vw;font-weight:600;color:#e4e4e7}\n.n-pop__item svg{width:1.406vw;height:1.406vw}\n.n-pop__item.is-f{background:#fff;color:#000}\n\n.n-view{position:absolute;left:0;top:0;right:0;bottom:0}\n.n-rows{position:absolute;left:0;right:0;top:4.688vw;bottom:0;overflow:hidden}\n.n-scroll{padding:0 0 18.75vw;transition:transform .38s cubic-bezier(.2,.8,.2,1)}\n.n-rows--page .n-scroll{padding-top:1.094vw}\n.n-empty{color:#a1a1aa;font-size:1.328vw;padding:9.375vw 3.75vw}\n\n/* hero card */\n.n-hero{position:relative;margin:0.312vw 3.75vw 1.719vw;height:32.812vw;border-radius:1.094vw;overflow:hidden;background:#111}\n.n-hero__bg,.n-hero__bg img{position:absolute;left:0;top:0;width:100%;height:100%}\n.n-hero__bg img{object-fit:cover;object-position:60% 20%;opacity:0;transition:opacity .7s ease}\n.n-hero__bg img.a{opacity:1}\n.n-hero__bg.to-b img.a{opacity:0}\n.n-hero__bg.to-b img.b{opacity:1}\n.n-hero__vid,.n-tile__vid,.n-dp__vid{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;opacity:0;transition:opacity .6s ease}\n.n-hero.is-play .n-hero__vid{opacity:1}\n.n-hero__vid iframe,.n-tile__vid iframe,.n-dp__vid iframe{position:absolute;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%) scale(1.22);border:0;pointer-events:none}\n.n-hero__shade{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(90deg,rgba(0,0,0,.8) 0%,rgba(0,0,0,.45) 32%,rgba(0,0,0,0) 60%),linear-gradient(0deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 40%)}\n.n-hero__n{position:absolute;left:1.406vw;top:1.094vw;color:#e50914;font-weight:800;font-size:1.719vw}\n.n-hero__info{position:absolute;left:2.812vw;bottom:2.656vw;width:36.719vw}\n.n-hero__title{font-size:3.906vw;line-height:.95;font-weight:800;letter-spacing:-1.5px;text-transform:uppercase;text-shadow:0 2px 1.25vw rgba(0,0,0,.5)}\n.n-hero__title.has-logo img,.n-dp__title.has-logo img{display:block;max-width:25.781vw;max-height:10.156vw;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 3px 0.938vw rgba(0,0,0,.55))}\n.n-hero__meta{margin-top:1.094vw}\n.n-hero__text{margin-top:0.625vw;font-size:1.094vw;line-height:1.45;color:#f4f4f5;font-weight:500;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 0.469vw rgba(0,0,0,.6);transition:opacity .4s}\n.n-hero__btns{display:flex;gap:0.781vw;margin-top:1.25vw}\n.n-hero__bdgs{position:absolute;right:1.719vw;bottom:2.812vw;display:flex;gap:0.625vw}\n\n.n-btn{height:3.125vw;padding:0 1.562vw;border-radius:1.562vw;background:rgba(255,255,255,.24);color:#fff;font-weight:700;font-size:1.172vw;display:flex;align-items:center;gap:0.625vw;transition:transform .15s ease,background .15s ease,color .15s}\n.n-btn svg{width:1.406vw;height:1.406vw}\n.n-btn--main{background:rgba(255,255,255,.24)}\n.n-btn--sm{height:2.656vw;padding:0 1.094vw;font-size:1.016vw;background:#27272a}\n.n-btn.is-f{background:#fff;color:#000;transform:scale(1.04)}\n\n/* badges */\n.n-bdg{display:inline-flex;align-items:center;gap:0.469vw;height:1.875vw;padding:0 0.703vw;border-radius:0.391vw;background:rgba(20,20,22,.78);font-size:0.938vw;font-weight:700;color:#fff;white-space:nowrap}\n.n-bdg i{font-style:normal;width:1.094vw;height:1.25vw;border-radius:2px;background:#e50914;display:inline-flex;align-items:center;justify-content:center;font-size:0.781vw;font-weight:800}\n.n-bdg--soon{background:rgba(20,20,22,.78);color:#fff}\n.n-bdg--new{color:#fff}\n\n/* rows */\n.n-row{position:relative;padding-left:3.75vw;margin-bottom:1.25vw;contain:layout}\n.n-row__title{margin:0 0 0.625vw;font-size:1.25vw;font-weight:700;color:#e4e4e7}\n.n-row__clip{overflow:hidden;margin:-0.469vw 0 -0.469vw -0.469vw;padding:0.469vw 0 0.469vw 0.469vw}\n.n-row__track{display:flex;gap:0.625vw;align-items:flex-start;transition:transform .32s cubic-bezier(.2,.8,.2,1)}\n.n-row__info{display:none}\n.n-row.is-act .n-row__info{display:block;margin-top:1.094vw;width:46.875vw;min-height:5.156vw}\n.n-row__info p{margin:0.469vw 0 0;font-size:1.094vw;line-height:1.45;color:#e4e4e7;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}\n.n-row.is-act .n-row__title{color:#fff;font-size:1.328vw}\n\n.n-tile{position:relative;flex:none;width:11.719vw;height:6.562vw;border-radius:0.469vw;overflow:hidden;background:#18181b}\n.n-tile__media{position:absolute;left:0;top:0;right:0;bottom:0}\n.n-tile__media img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}\n.n-tile__po{opacity:0}\n.n-tile__shade{position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,0));opacity:0;transition:opacity .3s}\n.n-tile__name{position:absolute;left:0.625vw;right:0.625vw;bottom:0.469vw;font-weight:800;font-size:0.859vw;line-height:1.1;text-transform:uppercase;text-shadow:0 1px 0.469vw rgba(0,0,0,.9)}\n.n-tile__name.has-logo{bottom:1.094vw}\n.n-tile__name.has-logo img{display:block;max-width:58%;max-height:4.375vw;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 2px 0.625vw rgba(0,0,0,.6))}\n.n-tile__bdgs{position:absolute;right:0.938vw;bottom:1.094vw;display:none;gap:0.469vw}\n.n-strip{position:absolute;left:0;right:0;bottom:0;height:1.094vw;line-height:1.094vw;background:#e50914;font-size:0.625vw;font-weight:800;letter-spacing:.0.312vw;text-align:center;text-transform:uppercase}\n.n-strip--soon{background:rgba(0,0,0,.78)}\n.n-strip--top,.n-strip--wk{display:none}\n.has-strip .n-tile__name{bottom:1.406vw}\n.n-t10{position:absolute;right:0;top:0;width:1.562vw;height:1.875vw;background:#e50914;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-weight:800}\n.n-t10 span{font-size:0.469vw}\n.n-t10 b{font-size:0.859vw}\n.n-tick{position:absolute;left:0.469vw;top:0.469vw;width:1.406vw;height:1.406vw;border-radius:0.703vw;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center}\n.n-tick svg{width:0.938vw;height:0.938vw}\n.n-prog{position:absolute;left:0.625vw;right:0.625vw;bottom:0.312vw;height:3px;border-radius:2px;background:rgba(255,255,255,.3)}\n.n-prog i{display:block;height:3px;border-radius:2px;background:#e50914}\n\n/* the row in focus: posters, and one wide tile */\n.n-row.is-act .n-tile{width:10.938vw;height:16.406vw;transition:width .3s cubic-bezier(.2,.8,.2,1)}\n.n-row.is-act .n-tile .n-tile__po{opacity:1;transition:opacity .25s}\n.n-row.is-act .n-tile .n-tile__name,.n-row.is-act .n-tile .n-strip,.n-row.is-act .n-tile .n-t10{opacity:0}\n.n-row.is-act .n-tile.is-f{width:29.141vw;box-shadow:0 0 0 3px #fff;border-radius:0.625vw}\n.n-row.is-act .n-tile.is-f .n-tile__po{opacity:0}\n.n-row.is-act .n-tile.is-f .n-tile__name{opacity:1;left:1.25vw;right:40%;bottom:1.25vw;font-size:1.719vw;line-height:1}\n.n-row.is-act .n-tile.is-f .n-tile__shade{opacity:1}\n.n-row.is-act .n-tile.is-f .n-tile__bdgs{display:flex}\n.n-row.is-act .n-tile.is-f .n-tick{opacity:1}\n.n-tile.is-play .n-tile__vid{opacity:1}\n.n-tile.is-play .n-tile__shade{opacity:.6}\n\n/* Top 10 rows */\n.n-rank{position:relative;flex:none;display:flex;align-items:flex-end}\n.n-rank__num{font-weight:800;line-height:.8;color:#000;-webkit-text-stroke:2px #71717a;font-size:6.562vw;letter-spacing:-0.469vw;min-width:3.594vw;text-align:right;margin-right:-0.469vw;position:relative;z-index:0}\n.n-rank__box{position:relative;z-index:1;width:4.375vw;height:6.562vw;border-radius:0.391vw;overflow:hidden;background:#18181b}\n.n-rank .n-tile__po{opacity:1}\n.n-rank .n-tile__bd,.n-rank .n-tile__name{opacity:0}\n.n-row.is-act .n-rank__num{font-size:16.406vw;min-width:8.75vw;letter-spacing:-1.25vw;-webkit-text-stroke:3px #a1a1aa;margin-right:-0.938vw}\n.n-row.is-act .n-rank__box{width:10.938vw;height:16.406vw;transition:width .3s cubic-bezier(.2,.8,.2,1)}\n.n-row.is-act .n-rank.is-f .n-rank__box{width:29.141vw;box-shadow:0 0 0 3px #fff;border-radius:0.625vw}\n.n-row.is-act .n-rank.is-f .n-rank__num{-webkit-text-stroke-color:#fff}\n.n-row.is-act .n-rank.is-f .n-tile__po{opacity:0}\n.n-row.is-act .n-rank.is-f .n-tile__bd,.n-row.is-act .n-rank.is-f .n-tile__name{opacity:1}\n.n-row.is-act .n-rank.is-f .n-tile__name{left:1.25vw;right:40%;bottom:1.25vw;font-size:1.719vw;line-height:1}\n.n-row.is-act .n-rank.is-f .n-tile__shade{opacity:1}\n.n-row.is-act .n-rank.is-f .n-tile__bdgs{display:flex}\n.n-rank.is-play .n-tile__vid{opacity:1}\n.n-rank .n-tile__media img{transition:opacity .25s}\n\n/* chips (New & popular, seasons) */\n.n-chips{display:flex;gap:0.625vw;flex-wrap:nowrap;overflow:hidden}\n.n-chip{height:2.5vw;padding:0 1.25vw;border-radius:1.25vw;background:rgba(255,255,255,.14);font-size:1.094vw;font-weight:700;white-space:nowrap;display:flex;align-items:center;transition:transform .15s}\n.n-chip.is-on{background:rgba(255,255,255,.32)}\n.n-chip.is-f{background:#fff;color:#000;transform:scale(1.05)}\n.n-ghead{position:absolute;left:3.75vw;top:5.312vw;right:3.75vw;z-index:2}\n.n-pagewrap .n-rows{top:8.75vw}\n\n/* New & popular */\n.n-news{display:flex;gap:1.719vw;align-items:stretch;margin:0 3.75vw 1.406vw;padding-right:1.562vw}\n.n-news__date{width:5vw;flex:none;text-align:center;padding-top:0.312vw}\n.n-news__date span{display:block;font-size:1.016vw;font-weight:700;color:#a1a1aa;text-transform:uppercase}\n.n-news__date b{font-size:2.969vw;font-weight:800;line-height:1}\n.n-news__num{width:5vw;flex:none;font-size:6.25vw;font-weight:800;line-height:.9;color:#000;-webkit-text-stroke:2px #71717a;text-align:center}\n.n-news__img{width:23.594vw;height:13.281vw;flex:none;border-radius:0.625vw;overflow:hidden;position:relative;background:#18181b;transition:transform .15s}\n.n-news__img img{width:100%;height:100%;object-fit:cover}\n.n-news__img .n-tile__name{font-size:1.094vw;bottom:0.781vw;left:0.938vw}\n.n-news__img.is-f{box-shadow:0 0 0 3px #fff;transform:scale(1.03)}\n.n-news__txt{flex:1;min-width:0;padding-top:0.312vw}\n.n-news__when{font-size:1.016vw;font-weight:800;color:#fb7185;min-height:1.406vw}\n.n-news__title{font-size:1.719vw;font-weight:800;margin:0.312vw 0 0.469vw}\n.n-news__txt p{margin:0.625vw 0 0;font-size:1.094vw;line-height:1.5;color:#d4d4d8;max-width:43.75vw;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}\n.n-news__btns{display:flex;gap:0.781vw;margin-top:0.781vw}\n\n/* search */\n.n-sw{position:absolute;left:3.75vw;right:0;top:4.688vw;bottom:0;display:flex}\n.n-kb{width:30.469vw;flex:none;padding-top:1.406vw}\n.n-kb__label{font-size:1.016vw;color:#a1a1aa;font-weight:600}\n.n-kb__input{margin-top:0.625vw;height:3.906vw;padding:0 1.25vw;border-radius:0.625vw;border:2px solid #fff;background:#18181b;font-size:1.562vw;font-weight:700;display:flex;align-items:center;white-space:nowrap;overflow:hidden}\n.n-kb__input.is-empty{border-color:#52525b}\n.n-kb__keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0.469vw;margin-top:1.094vw}\n.n-kb__fn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.469vw;margin-top:0.469vw}\n.n-key{height:3.125vw;border-radius:0.469vw;background:#27272a;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.25vw}\n.n-key--wide{font-size:1.016vw}\n.n-key.is-f{background:#fff;color:#000}\n.n-sres{position:relative;flex:1;min-width:0;margin-left:2.812vw}\n.n-sres .n-rows{top:0.781vw}\n.n-sres .n-scroll{padding:0.625vw 3.75vw 9.375vw 0.312vw}\n.n-grid{display:flex;flex-wrap:wrap;gap:0.938vw;margin-bottom:1.875vw}\n.n-grid .n-row__title{width:100%}\n.n-grid .n-tile{width:calc(33.3% - 0.625vw);height:auto;padding-top:calc(18.7% - 0.312vw);transition:transform .15s}\n.n-grid .n-tile.is-f{box-shadow:0 0 0 3px #fff;transform:scale(1.04);z-index:1}\n.n-grid .n-tile .n-tile__name{font-size:0.938vw}\n.n-people__list{display:flex;gap:1.406vw;flex-wrap:wrap}\n.n-person{width:7.031vw;text-align:center;font-size:0.938vw;color:#a1a1aa}\n.n-person img{width:5.625vw;height:5.625vw;border-radius:2.812vw;object-fit:cover;display:block;margin:0 auto 0.469vw;background:#27272a}\n.n-person.is-f img{box-shadow:0 0 0 3px #fff}\n.n-person.is-f{color:#fff}\n\n/* details page */\n.n-over{position:absolute;left:0;top:0;right:0;bottom:0;z-index:8;background:#000;opacity:0;pointer-events:none;transition:opacity .3s ease}\n.n-over.on{opacity:1}\n.n-over-open .n-nav{opacity:0}\n.n-dp{position:absolute;left:0;top:0;right:0;bottom:0}\n.n-dp__media{position:absolute;left:24%;top:0;right:0;height:100%}\n.n-dp__media img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}\n.n-dp.is-play .n-dp__vid{opacity:1}\n.n-dp__shade{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(90deg,#000 0%,#000 24%,rgba(0,0,0,.75) 40%,rgba(0,0,0,0) 70%),linear-gradient(0deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,0) 35%);transition:opacity .8s}\n.n-dp__rows{top:0}\n.n-dp .n-scroll{padding-bottom:4.688vw}\n.n-dp__top{padding:3.594vw 0 0 5vw;transition:opacity .8s}\n.n-dp__info{width:43.75vw}\n.n-dp__n{display:flex;align-items:center;gap:0.625vw;font-size:0.938vw;font-weight:800;letter-spacing:2px;color:#d4d4d8}\n.n-dp__n b{color:#e50914;font-size:1.562vw;letter-spacing:0}\n.n-dp__title{margin-top:0.625vw;font-size:4.062vw;line-height:.95;font-weight:800;letter-spacing:-1.5px;text-transform:uppercase}\n.n-dp__title.has-logo img{max-width:29.688vw;max-height:10.156vw}\n.n-dp__meta{margin-top:1.094vw}\n.n-dp__bdgs{display:flex;gap:0.625vw;margin-top:0.781vw}\n.n-dp__bdgs:empty{display:none}\n.n-dp__text{margin:0.938vw 0 0;font-size:1.172vw;line-height:1.5;color:#f4f4f5;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}\n.n-dp__cast{margin-top:0.781vw;font-size:1.016vw;line-height:1.55;color:#e4e4e7}\n.n-dp__cast i{font-style:normal;color:#a1a1aa}\n.n-dp__menu{margin-top:1.406vw;width:25.781vw;display:flex;flex-direction:column;gap:0.312vw}\n.n-mi{height:2.969vw;padding:0 1.25vw;border-radius:1.484vw;display:flex;align-items:center;gap:1.094vw;font-size:1.172vw;font-weight:700;color:#e4e4e7;transition:background .15s,color .15s}\n.n-mi svg{width:1.484vw;height:1.484vw;flex:none}\n.n-mi.is-f{background:#fff;color:#000}\n.n-dp__more{margin-top:2.031vw;transition:opacity .8s}\n.n-dp__more .n-row{padding-left:5vw}\n.n-dp.is-cinema .n-dp__top,.n-dp.is-cinema .n-dp__more{opacity:0}\n.n-dp.is-cinema .n-dp__shade{opacity:.15}\n.n-dp.is-cinema .n-dp__media{left:0}\n.n-dp__media{transition:left .9s cubic-bezier(.2,.8,.2,1)}\n.n-dp.is-eps .n-dp__rows{opacity:0}\n\n/* episodes */\n.n-eps{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(90deg,rgba(0,0,0,.97) 0%,rgba(0,0,0,.9) 60%,rgba(0,0,0,.75) 100%);display:none}\n.n-eps.on{display:block}\n.n-eps__head{position:absolute;left:5vw;top:3.125vw}\n.n-eps__title{font-size:2.344vw;font-weight:800;letter-spacing:-.0.391vw}\n.n-eps__rows{top:7.5vw}\n.n-eps__seasons{padding:0 5vw 0.781vw}\n.n-eps__list{padding:0 5vw}\n.n-ep{display:flex;gap:1.25vw;align-items:center;padding:0.938vw 1.094vw;margin-top:0.625vw;border-radius:0.625vw;max-width:70.312vw;transition:background .15s}\n.n-ep.is-f{background:#27272a}\n.n-ep__n{width:1.719vw;font-size:1.562vw;color:#a1a1aa;font-weight:700;flex:none}\n.n-ep__img{width:11.719vw;height:6.562vw;flex:none;border-radius:0.469vw;overflow:hidden;background:#27272a}\n.n-ep__img img{width:100%;height:100%;object-fit:cover}\n.n-ep__txt{flex:1;min-width:0}\n.n-ep__row{display:flex;justify-content:space-between;gap:0.938vw;font-size:1.172vw}\n.n-ep__row span{color:#a1a1aa;white-space:nowrap}\n.n-ep__txt p{margin:0.312vw 0 0;font-size:1.016vw;color:#a1a1aa;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}\n\n/* start screen */\n.n-splash{position:absolute;left:0;top:0;right:0;bottom:0;z-index:30;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s ease}\n.n-splash.off{opacity:0;pointer-events:none}\n.n-splash__n{font-weight:800;font-size:9.375vw;color:#e50914;letter-spacing:-0.312vw;line-height:1;animation:nPulse 1.6s ease-in-out infinite}\n.n-splash__spin{margin-top:2.344vw;width:2.656vw;height:2.656vw;border-radius:50%;border:3px solid rgba(229,9,20,.2);border-top-color:#e50914;animation:nSpin .9s linear infinite}\n@keyframes nSpin{to{transform:rotate(360deg)}}\n@keyframes nPulse{50%{transform:scale(.94);opacity:.85}}\n\n/* screensaver */\n.n-saver{position:absolute;left:0;top:0;right:0;bottom:0;z-index:20;background:#000;opacity:0;pointer-events:none;transition:opacity .8s ease}\n.n-saver.on{opacity:1}\n.n-saver__img{position:absolute;left:-3%;top:-3%;width:106%;height:106%;background-size:cover;background-position:center}\n.n-saver__img.drift{animation:nDrift 30s linear forwards}\n@keyframes nDrift{from{transform:scale(1) translate(0,0)}to{transform:scale(1.06) translate(-1.5%,-1%)}}\n.n-saver__shade{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(0deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,0) 45%),linear-gradient(90deg,rgba(0,0,0,.5) 0%,rgba(0,0,0,0) 40%)}\n.n-saver__clock{position:absolute;right:4.688vw;top:3.438vw;text-align:right}\n.n-saver__time{font-size:5vw;font-weight:300;line-height:1;letter-spacing:-2px}\n.n-saver__date{font-size:1.25vw;color:#d4d4d8;margin-top:0.469vw;text-transform:capitalize}\n.n-saver__info{position:absolute;left:4.688vw;bottom:4.219vw;width:48.438vw}\n.n-saver__label{font-size:1.016vw;font-weight:800;letter-spacing:2px;color:#fb7185;text-transform:uppercase}\n.n-saver__title{font-size:4.375vw;line-height:.95;font-weight:800;letter-spacing:-2px;text-transform:uppercase;margin:0.781vw 0 1.094vw}\n\n@media (prefers-reduced-motion:reduce){.n-app *{transition:none!important;animation:none!important}}\n\nbody.ln-n .player-panel__position{background:#e50914!important}\nbody.ln-n .player-panel__position>div{background:#e50914!important;box-shadow:0 0 0 .3em rgba(229,9,20,.35)}\nbody.ln-n .player-panel__peding{background:rgba(255,255,255,.35)!important}\nbody.ln-n .player-panel .button.focus,body.ln-n .player-panel__playpause.focus{background:#fff!important;color:#000!important;border-radius:50%}\nbody.ln-n .player-info__name,body.ln-n .player-info{font-family:Manrope,Roboto,sans-serif}\n";
+
 
     /* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 LAMPA N APP (own screens) \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
 
     var NAPP = {
-        el: null, body: null, rail: null, view: null, over: null,
-        screen: '', focusEl: null, railOpen: false, visible: false, idleTimer: null,
+        el: null, body: null, nav: null, pop: null, popOpen: false, view: null, over: null, eps: null, splash: null,
+        screen: '', focusEl: null, visible: false, idleTimer: null,
         heroTimer: null, heroFrame: null, heroId: '', tileTimer: null, tileFrame: null, tileId: '', tileEl: null,
         cache: {}, saverOn: false
     };
@@ -2107,30 +2108,104 @@
 
     /* \u2500\u2500 focus: generic spatial navigation over .n-f elements \u2500\u2500 */
 
-    function focusables() {
-        var root = NAPP.over && NAPP.over.classList.contains('on') ? NAPP.over : (NAPP.railOpen ? NAPP.rail : NAPP.el);
-        var list = root.querySelectorAll('.n-f');
+    /* \u2500\u2500 focus: spatial navigation over .n-f elements, section by section \u2500\u2500 */
+
+    function overOn() { return NAPP.over && NAPP.over.classList.contains('on'); }
+
+    function rootEl() {
+        if (NAPP.popOpen) return NAPP.pop;
+        if (overOn()) return NAPP.eps && NAPP.eps.classList.contains('on') ? NAPP.eps : NAPP.over;
+        return NAPP.el;
+    }
+
+    function visible(e) { return e && e.offsetParent !== null; }
+
+    function focusables(scope) {
+        var list = (scope || rootEl()).querySelectorAll('.n-f');
         var out = [];
+        if (scope && scope.classList.contains('n-f') && visible(scope)) out.push(scope);
         for (var i = 0; i < list.length; i++) {
             var e = list[i];
-            if (e.offsetParent === null) continue;
-            if (!NAPP.railOpen && NAPP.rail.contains(e) && root === NAPP.el) continue;
+            if (!visible(e)) continue;
+            if (!scope && !NAPP.popOpen && NAPP.pop && NAPP.pop.contains(e)) continue;
+            if (!scope && overOn() && NAPP.eps && NAPP.eps.classList.contains('on') === false && NAPP.eps.contains(e)) continue;
+            if (!scope && rootEl() === NAPP.el && NAPP.over && NAPP.over.contains(e)) continue;
             out.push(e);
         }
         return out;
     }
 
+    function inNav(e) { return !!(e && NAPP.nav && NAPP.nav.contains(e)); }
+
     function setFocus(e, quiet) {
         if (!e) return;
-        if (NAPP.focusEl && NAPP.focusEl !== e) {
-            NAPP.focusEl.classList.remove('is-f');
-            $(NAPP.focusEl).trigger('n:blur');
-        }
         var prev = NAPP.focusEl !== e ? NAPP.focusEl : null;
+        if (prev) {
+            prev.classList.remove('is-f');
+            $(prev).trigger('n:blur');
+        }
         NAPP.focusEl = e;
         e.classList.add('is-f');
+        var sec = e.closest('.n-sec');
+        if (sec) sec.n_last = e;
+        if (!inNav(e) && rootEl() === NAPP.el) NAPP.lastContent = e;
+        NAPP.el.classList.toggle('n-in-nav', inNav(e));
+        activateRow(e, prev);
         bringIntoView(e, prev);
         if (!quiet) $(e).trigger('n:focus');
+    }
+
+    // The row holding the focus shows big tiles; every other row shows small ones
+    function activateRow(e, prev) {
+        var row = e.closest('.n-row');
+        var scroll = e.closest('.n-scroll');
+        if (!scroll) return;
+        var acts = scroll.querySelectorAll('.n-row.is-act');
+        for (var i = 0; i < acts.length; i++) {
+            if (acts[i] === row) continue;
+            acts[i].classList.remove('is-act');
+            placeTrack(acts[i]);
+        }
+        if (row && !row.classList.contains('is-act')) {
+            // switch sizes without animation, then measure
+            row.classList.add('n-snap', 'is-act');
+            loadPosters(row);
+            void row.offsetWidth;
+            placeTrack(row);
+            setTimeout(function () { row.classList.remove('n-snap'); }, 30);
+        }
+    }
+
+    function loadPosters(row) {
+        var imgs = row.querySelectorAll('img[data-src]');
+        for (var i = 0; i < imgs.length; i++) { imgs[i].src = imgs[i].getAttribute('data-src'); imgs[i].removeAttribute('data-src'); }
+    }
+
+    function gapOf(track) {
+        var cs = getComputedStyle(track);
+        return parseFloat(cs.columnGap || cs.gap || 0) || 0;
+    }
+
+    // Slide a row so its remembered item sits at the left edge
+    function placeTrack(row, prev) {
+        var track = row.querySelector('.n-row__track');
+        if (!track) return;
+        var items = track.children, idx = 0, last = row.n_last;
+        for (var i = 0; i < items.length; i++) if (last && (items[i] === last || items[i].contains(last))) idx = i;
+        var x = 0, g = gapOf(track);
+        if (row.classList.contains('is-act')) {
+            // every item before the focused one is a plain poster: same width
+            var unit = 0;
+            for (var u = 0; u < items.length; u++) {
+                var it = items[u];
+                if (it.classList.contains('is-f') || it === prev || (prev && it.contains(prev))) continue;
+                unit = it.offsetWidth; break;
+            }
+            if (unit) row.n_unit = unit; else unit = row.n_unit || 0;
+            if (unit) x = idx * (unit + g);
+            else for (var k0 = 0; k0 < idx; k0++) x += restSize(items[k0], prev, 'w') + g;
+        } else for (var k = 0; k < idx; k++) x += items[k].offsetWidth + g;
+        track.style.transform = 'translateX(' + (-Math.max(0, x)) + 'px)';
     }
 
     // size an element will have once its focus transition ends (old focus is still shrinking)
@@ -2145,47 +2220,40 @@
     }
 
     function bringIntoView(e, prev) {
-        // horizontal rows
-        var row = e.closest('.n-row__track');
-        if (row) {
-            var items = row.children, idx = 0;
-            for (var i = 0; i < items.length; i++) if (items[i] === e || items[i].contains(e)) idx = i;
-            var x = 0;
-            for (var k = 0; k < idx; k++) x += restSize(items[k], prev, 'w') + parseFloat(getComputedStyle(row).columnGap || getComputedStyle(row).gap || 0);
-            row.style.transform = 'translateX(' + (-Math.max(0, x)) + 'px)';
-        }
-        // vertical page
+        var row = e.closest('.n-row');
+        if (row && row.classList.contains('is-act')) placeTrack(row, prev);
         var page = e.closest('.n-scroll');
-        if (page) {
-            var sec = e.closest('.n-sec') || e;
-            var top = sec.offsetTop;
-            if (prev && prev.parentNode && page.contains(prev)) {
-                var ps = prev.closest('.n-sec');
-                if (ps && ps !== sec && ps.offsetTop < sec.offsetTop) top -= Math.max(0, prev.offsetHeight - restSize(prev, prev, 'h'));
-            }
-            var keep = parseFloat(page.getAttribute('data-keep') || '0');
-            if (page.closest('.n-det')) {
-                var viewH = page.parentNode.clientHeight || window.innerHeight;
-                var need = top + sec.offsetHeight + 40 - viewH;
-                if (e.closest('.n-det__top')) need = 0;
-                page.style.transform = 'translateY(' + (-Math.max(0, need)) + 'px)';
-                // the focused tile is still growing: measure again once it has
-                if (prev !== 'again') setTimeout(function () { if (NAPP.focusEl === e) bringIntoView(e, 'again'); }, 320);
-                return;
-            }
-            page.style.transform = 'translateY(' + (-Math.max(0, top - keep)) + 'px)';
+        if (!page) return;
+        var sec = e.closest('.n-sec') || e;
+        // the page of a details view moves only as much as it must
+        if (page.closest('.n-dp') || page.closest('.n-eps') || page.getAttribute('data-mode') === 'fit') {
+            var viewH = page.parentNode.clientHeight || window.innerHeight;
+            var top = 0, n = e;
+            while (n && n !== page) { top += n.offsetTop; n = n.offsetParent; if (n && !page.contains(n)) break; }
+            var r = e.getBoundingClientRect(), pr = page.getBoundingClientRect();
+            var y = r.top - pr.top; // position inside the page
+            var cur = -parseFloat((page.style.transform.match(/-?[\d.]+/) || [0])[0]) || 0;
+            var need = cur;
+            var pad = viewH * 0.08;
+            var h = Math.max(r.height, sec.classList.contains('n-row') ? sec.offsetHeight : 0);
+            var sTop = sec.classList.contains('n-row') ? sec.getBoundingClientRect().top - pr.top : y;
+            if (sTop + h > cur + viewH - pad) need = sTop + h - viewH + pad;
+            if (sTop < cur + pad) need = Math.max(0, sTop - pad);
+            if (e.closest('.n-dp__top')) need = 0;
+            page.style.transform = 'translateY(' + (-Math.max(0, need)) + 'px)';
+            return;
         }
+        var first = page.querySelector('.n-sec');
+        var y2 = sec === first ? 0 : sec.offsetTop - (sec.classList.contains('n-row') ? 4 : 12);
+        page.style.transform = 'translateY(' + (-Math.max(0, y2)) + 'px)';
     }
 
-    function move(dir) {
-        var cur = NAPP.focusEl;
-        var list = focusables();
-        if (!cur || list.indexOf(cur) < 0) { setFocus(list[0]); return true; }
-        var a = cur.getBoundingClientRect();
+    function nearest(list, from, dir) {
+        var a = from.getBoundingClientRect();
         var ax = a.left + a.width / 2, ay = a.top + a.height / 2;
         var best = null, bestScore = Infinity;
         list.forEach(function (e) {
-            if (e === cur) return;
+            if (e === from) return;
             var b = e.getBoundingClientRect();
             var bx = b.left + b.width / 2, by = b.top + b.height / 2;
             var dx = bx - ax, dy = by - ay, main, side;
@@ -2194,89 +2262,193 @@
             if (dir === 'down') { if (b.top < a.bottom - 2 && dy <= 2) return; main = dy; side = Math.abs(dx); }
             if (dir === 'up') { if (b.bottom > a.top + 2 && dy >= -2) return; main = -dy; side = Math.abs(dx); }
             if (main <= 0) return;
-            // stay in the same row when moving sideways
             if ((dir === 'left' || dir === 'right') && side > Math.max(a.height, b.height) * 0.8) return;
             var score = main + side * (dir === 'up' || dir === 'down' ? 0.35 : 2.5);
             if (score < bestScore) { bestScore = score; best = e; }
         });
-        if (best) { setFocus(best); return true; }
+        return best;
+    }
+
+    // Track order of items in a row, so left/right is exact even while tiles resize
+    function rowStep(cur, dir) {
+        var track = cur.closest('.n-row__track');
+        if (!track) return null;
+        var items = track.children, i = 0;
+        for (var k = 0; k < items.length; k++) if (items[k] === cur) i = k;
+        var j = i + (dir === 'right' ? 1 : -1);
+        return items[j] && items[j].classList.contains('n-f') ? items[j] : null;
+    }
+
+    function sections(root) {
+        var all = root.querySelectorAll('.n-sec'), out = [];
+        for (var i = 0; i < all.length; i++) {
+            if (!visible(all[i])) continue;
+            if (root === NAPP.el && NAPP.over.contains(all[i])) continue;
+            if (focusables(all[i]).length) out.push(all[i]);
+        }
+        return out;
+    }
+
+    function enterSection(sec, from) {
+        var last = sec.n_last;
+        if (last && sec.contains(last) && visible(last)) return setFocus(last);
+        var list = focusables(sec);
+        if (sec.classList.contains('n-row') || !from) return setFocus(list[0]);
+        var a = from.getBoundingClientRect(), ax = a.left + a.width / 2, best = list[0], bd = Infinity;
+        list.forEach(function (e) { var b = e.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - ax); if (d < bd) { bd = d; best = e; } });
+        setFocus(best);
+    }
+
+    function focusNav() {
+        var cur = NAPP.nav.querySelector('.n-nav__tab.is-cur') || NAPP.nav.querySelector('.n-nav__tab');
+        setFocus(cur);
+    }
+
+    function move(dir) {
+        var cur = NAPP.focusEl;
+        var root = rootEl();
+        if (!cur || !root.contains(cur) || !visible(cur)) {
+            var l = focusables();
+            if (l.length) setFocus(l[0]);
+            return true;
+        }
+        // top menu
+        if (inNav(cur)) {
+            if (dir === 'left' || dir === 'right') { var n = nearest(focusables(NAPP.nav), cur, dir); if (n) setFocus(n); return true; }
+            if (dir === 'down') {
+                var back = NAPP.lastContent;
+                if (back && NAPP.view.contains(back) && visible(back)) setFocus(back);
+                else { var ss = sections(NAPP.view); if (ss.length) enterSection(ss[0]); }
+                return true;
+            }
+            return false;
+        }
+        if (dir === 'left' || dir === 'right') {
+            var step = rowStep(cur, dir);
+            if (step) { setFocus(step); return true; }
+            if (cur.closest('.n-row__track')) return false;
+            var sec0 = cur.closest('.n-sec');
+            var inSec = sec0 ? nearest(focusables(sec0), cur, dir) : null;
+            var any = inSec || nearest(focusables(), cur, dir);
+            if (any && !inNav(any)) { setFocus(any); return true; }
+            return false;
+        }
+        // up / down: inside the section first (lists, grids, keyboard), then the next section
+        var sec = cur.closest('.n-sec');
+        if (sec && !sec.classList.contains('n-row')) {
+            var inner = nearest(focusables(sec), cur, dir);
+            if (inner) { setFocus(inner); return true; }
+        }
+        var secs = sections(root === NAPP.el ? NAPP.view : root);
+        var at = secs.indexOf(sec);
+        if (at < 0) {
+            var g = nearest(focusables(), cur, dir);
+            if (g && !inNav(g)) { setFocus(g); return true; }
+        } else {
+            var to = secs[at + (dir === 'down' ? 1 : -1)];
+            if (to) { enterSection(to, cur); return true; }
+        }
+        if (dir === 'up' && root === NAPP.el) { focusNav(); return true; }
         return false;
     }
 
     function key(dir) {
         wakeSaver();
         if (NAPP.saverOn) return;
+        if (detWake()) return;
         if (dir === 'enter') { if (NAPP.focusEl) $(NAPP.focusEl).trigger('n:enter'); return; }
         if (dir === 'back') return back();
-        if (NAPP.railOpen) {
-            if (dir === 'right') return closeRail();
-            move(dir);
-            return;
-        }
-        if (!move(dir) && dir === 'left' && !(NAPP.over && NAPP.over.classList.contains('on'))) openRail();
+        move(dir);
     }
 
     function back() {
-        if (NAPP.over && NAPP.over.classList.contains('on')) return closeDetails();
-        if (NAPP.railOpen) return closeRail();
+        if (NAPP.popOpen) return closePop();
+        if (overOn()) {
+            if (NAPP.eps && NAPP.eps.classList.contains('on')) return closeEps();
+            return closeDetails();
+        }
+        var cur = NAPP.focusEl;
+        if (cur && !inNav(cur)) {
+            var secs = sections(NAPP.view);
+            var sec = cur.closest('.n-sec');
+            if (secs.length && sec !== secs[0] && !(cur.closest('.n-sw'))) { enterSection(secs[0]); return; }
+            return focusNav();
+        }
         if (NAPP.screen !== 'home') return go('home');
-        openRail();
+        leaveApp();
     }
 
-    /* \u2500\u2500 rail menu \u2500\u2500 */
+    /* \u2500\u2500 top menu \u2500\u2500 */
 
-    var RAIL = [
-        ['search', 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16l-4-4', '\u041f\u043e\u0438\u0441\u043a', 'Search'],
-        ['home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z', '\u0413\u043b\u0430\u0432\u043d\u0430\u044f', 'Home'],
-        ['series', 'M3 7h18v12H3zM8 3l4 4 4-4', '\u0421\u0435\u0440\u0438\u0430\u043b\u044b', 'Series'],
-        ['movies', 'M3 5h18v14H3zM3 9h18M8 5v4M16 5v4', '\u0424\u0438\u043b\u044c\u043c\u044b', 'Movies'],
-        ['new', 'M12 2c1 4 6 5 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3 0-6 1-8z', '\u041d\u043e\u0432\u043e\u0435 \u0438 \u043f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u043e\u0435', 'New & popular'],
-        ['mylist', 'M12 5v14M5 12h14', '\u041c\u043e\u0439 \u0441\u043f\u0438\u0441\u043e\u043a', 'My list'],
-        ['settings', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14.5 2h-5l-.4 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2l.4 2.6h5l.4-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z', '\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438', 'Settings'],
-        ['classic', 'M4 12h16M4 12l6-6M4 12l6 6', '\u041a\u043b\u0430\u0441\u0441\u0438\u0447\u0435\u0441\u043a\u0430\u044f Lampa', 'Classic Lampa']
+    var NAV = [
+        ['home', '\u0413\u043b\u0430\u0432\u043d\u0430\u044f', 'Home'],
+        ['series', '\u0421\u0435\u0440\u0438\u0430\u043b\u044b', 'Series'],
+        ['movies', '\u0424\u0438\u043b\u044c\u043c\u044b', 'Films'],
+        ['new', '\u041d\u043e\u0432\u043e\u0435 \u0438 \u043f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u043e\u0435', 'New & popular'],
+        ['mylist', '\u041c\u043e\u0439 \u0441\u043f\u0438\u0441\u043e\u043a', 'My list']
     ];
 
-    function buildRail() {
-        var r = document.createElement('nav');
-        r.className = 'n-rail';
-        var html = '<div class="n-rail__logo">N</div><div class="n-rail__list">';
-        RAIL.forEach(function (x) {
-            html += '<div class="n-rail__item n-f" data-go="' + x[0] + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + x[1] + '"/></svg><span>' + esc(L(x[2], x[3])) + '</span></div>';
+    var ICONS = {
+        search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+        play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
+        info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+        plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+        check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+        film: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10 9v6l5-3z" fill="currentColor"/></svg>',
+        eps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="14" height="12" rx="2"/><path d="M7 3h14v12"/></svg>',
+        bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>',
+        gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 13a7.4 7.4 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.8-1L14.8 3.4h-4l-.4 2.6a7 7 0 0 0-1.8 1l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.8 1l.4 2.6h4l.4-2.6a7 7 0 0 0 1.8-1l2.4 1 2-3.4z"/></svg>',
+        out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H5v14h5M14 8l4 4-4 4M18 12H9"/></svg>',
+        saver: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>'
+    };
+
+    function buildNav() {
+        var n = document.createElement('nav');
+        n.className = 'n-nav';
+        var html = '<div class="n-nav__left"><div class="n-nav__ava n-f" data-go="profile"><span>N</span></div></div><div class="n-nav__mid">' +
+            '<div class="n-nav__tab n-nav__tab--ico n-f" data-go="search">' + ICONS.search + '</div>';
+        NAV.forEach(function (x) { html += '<div class="n-nav__tab n-f" data-go="' + x[0] + '">' + esc(L(x[1], x[2])) + '</div>'; });
+        html += '</div><div class="n-nav__logo">N</div>';
+        html += '<div class="n-pop"><div class="n-pop__item n-f" data-act="settings">' + ICONS.gear + '<span>' + esc(L('\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438', 'Settings')) + '</span></div>' +
+            '<div class="n-pop__item n-f" data-act="saver">' + ICONS.saver + '<span>' + esc(L('\u0417\u0430\u0441\u0442\u0430\u0432\u043a\u0430', 'Screensaver')) + '</span></div>' +
+            '<div class="n-pop__item n-f" data-act="classic">' + ICONS.out + '<span>' + esc(L('\u041a\u043b\u0430\u0441\u0441\u0438\u0447\u0435\u0441\u043a\u0430\u044f Lampa', 'Classic Lampa')) + '</span></div></div>';
+        n.innerHTML = html;
+        NAPP.pop = n.querySelector('.n-pop');
+        $(n).find('.n-nav__tab').each(function () {
+            var it = this;
+            $(it).on('n:enter', function () { go(it.getAttribute('data-go')); });
         });
-        html += '</div>';
-        r.innerHTML = html;
-        $(r).find('.n-rail__item').each(function () {
+        $(n).find('.n-nav__ava').on('n:enter', openPop);
+        $(n).find('.n-pop__item').each(function () {
             var it = this;
             $(it).on('n:enter', function () {
-                var g = it.getAttribute('data-go');
-                closeRail(true);
-                if (g === 'settings') { try { Lampa.Controller.toggle('settings'); } catch (e) {} return; }
-                if (g === 'classic') { leaveApp(); return; }
-                go(g);
+                var a = it.getAttribute('data-act');
+                closePop();
+                if (a === 'settings') { try { Lampa.Controller.toggle('settings'); } catch (e) {} }
+                if (a === 'saver') showSaver(true);
+                if (a === 'classic') leaveApp();
             });
         });
-        return r;
+        return n;
     }
 
-    function markRail() {
-        $(NAPP.rail).find('.n-rail__item').each(function () {
+    function markNav() {
+        $(NAPP.nav).find('.n-nav__tab').each(function () {
             this.classList.toggle('is-cur', this.getAttribute('data-go') === NAPP.screen);
         });
     }
 
-    function openRail() {
-        NAPP.railOpen = true;
-        NAPP.el.classList.add('n-rail-open');
-        NAPP.lastContent = NAPP.focusEl;
-        var cur = NAPP.rail.querySelector('.n-rail__item.is-cur') || NAPP.rail.querySelector('.n-rail__item');
-        setFocus(cur);
-        stopTile();
+    function openPop() {
+        NAPP.popOpen = true;
+        NAPP.el.classList.add('n-pop-open');
+        NAPP.popBack = NAPP.focusEl;
+        setFocus(NAPP.pop.querySelector('.n-pop__item'));
     }
 
-    function closeRail(keepFocus) {
-        NAPP.railOpen = false;
-        NAPP.el.classList.remove('n-rail-open');
-        if (!keepFocus && NAPP.lastContent && NAPP.el.contains(NAPP.lastContent)) setFocus(NAPP.lastContent);
+    function closePop() {
+        NAPP.popOpen = false;
+        NAPP.el.classList.remove('n-pop-open');
+        if (NAPP.popBack) setFocus(NAPP.popBack);
     }
 
     /* \u2500\u2500 trailers inside hero and tiles \u2500\u2500 */
@@ -2355,7 +2527,60 @@
                 if (!holder) return;
                 NAPP.tilePlayer = playIn(holder, v, el, function (on) { el.classList.toggle('is-play', on); });
             });
-        }, 1200);
+        }, 1400);
+    }
+
+    /* \u2500\u2500 logos (title artwork) \u2500\u2500 */
+
+    function logoFor(d, cb) {
+        if (!bool(field('ln_logo'))) return;
+        tmdb((isTv(d) ? 'tv/' : 'movie/') + d.id + '/images?include_image_language=' + wantedLang() + ',en,null&language=', function (j) {
+            if (!j || !j.logos || !j.logos.length) return;
+            var lang = wantedLang(), best = null, score = -1;
+            j.logos.forEach(function (l) {
+                var s = l.iso_639_1 === lang ? 3 : l.iso_639_1 === 'en' ? 2 : l.iso_639_1 == null ? 1 : 0;
+                if (s > score) { score = s; best = l; }
+            });
+            if (best && score > 0) cb(imgUrl('w500', best.file_path));
+        });
+    }
+
+    function putLogo(box, d, check) {
+        logoFor(d, function (url) {
+            var img = new Image();
+            img.onload = function () {
+                if (check && !check()) return;
+                box.innerHTML = '';
+                box.appendChild(img);
+                box.classList.add('has-logo');
+            };
+            img.alt = titleOf(d);
+            img.src = url;
+        });
+    }
+
+    /* \u2500\u2500 badges, Netflix style \u2500\u2500 */
+
+    function shortDate(t) {
+        try { return new Date(t).toLocaleDateString(L('ru-RU', 'en-GB'), { day: 'numeric', month: 'long' }); } catch (e) { return ''; }
+    }
+
+    function badges(d) {
+        var out = [];
+        var rel = cardRelease(d);
+        if (rel && rel > Date.now()) out.push(['soon', L('\u0412\u044b\u0445\u043e\u0434\u0438\u0442 ', 'Coming ') + shortDate(rel)]);
+        else if (rel && Date.now() - rel < 14 * 86400000) out.push(['new', L('\u041d\u0435\u0434\u0430\u0432\u043d\u043e \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e', 'Recently added')]);
+        var r = TOP.info(d);
+        if (r) out.push(['top', '\u2116' + r.rank + ' ' + (isTv(d) ? L('\u0432 \u0441\u0435\u0440\u0438\u0430\u043b\u0430\u0445', 'in Series') : L('\u0432 \u0444\u0438\u043b\u044c\u043c\u0430\u0445', 'in Films'))]);
+        var wk = TOP.weeks(d);
+        if (wk >= 2) out.push(['wk', wk + ' ' + L('\u043d\u0435\u0434. \u0432 \u0422\u043e\u043f-10', 'weeks in Top 10')]);
+        return out;
+    }
+
+    function badgesHtml(d, max) {
+        return badges(d).slice(0, max || 2).map(function (b) {
+            return '<span class="n-bdg n-bdg--' + b[0] + '">' + (b[0] === 'new' || b[0] === 'top' || b[0] === 'wk' ? '<i>N</i>' : '') + esc(b[1]) + '</span>';
+        }).join('');
     }
 
     /* \u2500\u2500 tiles and rows \u2500\u2500 */
@@ -2363,18 +2588,18 @@
     function tileHtml(d, opt) {
         opt = opt || {};
         var top = TOP.info(d);
-        var rel = cardRelease(d);
-        var badge = '';
-        if (rel && rel > Date.now()) badge = '<div class="n-strip n-strip--dark">' + esc(L('\u0421\u043a\u043e\u0440\u043e', 'Coming')) + '</div>';
-        else if (rel && Date.now() - rel < 14 * 86400000) badge = '<div class="n-strip">' + esc(L('\u041d\u0435\u0434\u0430\u0432\u043d\u043e \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e', 'Recently added')) + '</div>';
-        var html = '<div class="n-tile__media"><img loading="lazy" src="' + esc(backdrop(d, 'w500')) + '" alt="">' +
-            '<div class="n-tile__vid"></div><div class="n-tile__name' + (badge ? ' up' : '') + '">' + esc(titleOf(d)) + '</div>' +
-            (top ? '<div class="n-t10"><span>TOP</span><b>10</b></div>' : '') + badge +
-            (inList(d) ? '<div class="n-tick">\u2713</div>' : '') +
+        var b = badges(d)[0];
+        return '<div class="n-tile__media' + (b && (b[0] === 'new' || b[0] === 'soon') ? ' has-strip' : '') + '">' +
+            '<img class="n-tile__bd" src="' + esc(backdrop(d, 'w780')) + '" alt="">' +
+            (poster(d) ? '<img class="n-tile__po" data-src="' + esc(poster(d)) + '" alt="">' : '') +
+            '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
+            '<div class="n-tile__name">' + esc(titleOf(d)) + '</div>' +
+            '<div class="n-tile__bdgs">' + badgesHtml(d, 2) + '</div>' +
+            (b ? '<div class="n-strip n-strip--' + b[0] + '">' + esc(b[0] === 'top' ? L('\u0422\u043e\u043f-10', 'Top 10') : b[0] === 'wk' ? L('\u0422\u043e\u043f-10', 'Top 10') : b[0] === 'soon' ? L('\u0421\u043a\u043e\u0440\u043e', 'Coming') : L('\u041d\u043e\u0432\u0438\u043d\u043a\u0430', 'New')) + '</div>' : '') +
+            (top && (!b || b[0] !== 'top') ? '<div class="n-t10"><span>TOP</span><b>10</b></div>' : '') +
+            (inList(d) ? '<div class="n-tick">' + ICONS.check + '</div>' : '') +
             (opt.progress ? '<div class="n-prog"><i style="width:' + opt.progress + '%"></i></div>' : '') +
-            '</div><div class="n-tile__info"><div class="n-meta">' + metaHtml(d) + '</div>' +
-            (TOP.label(d) ? '<div class="n-tile__rank">' + esc(TOP.label(d)) + '</div>' : '') + '</div>';
-        return html;
+            '</div>';
     }
 
     function makeTile(d, opt) {
@@ -2388,30 +2613,45 @@
         return el;
     }
 
-    function makePoster(d, rank) {
+    function makeRank(d, rank) {
         var el = document.createElement('div');
         el.className = 'n-rank n-f';
-        el.innerHTML = '<span class="n-rank__num">' + rank + '</span><div class="n-rank__img"><img loading="lazy" src="' + esc(poster(d)) + '" alt=""></div>';
+        el.innerHTML = '<span class="n-rank__num">' + rank + '</span>' +
+            '<div class="n-rank__box"><div class="n-tile__media">' +
+            '<img class="n-tile__bd" src="' + esc(backdrop(d, 'w780')) + '" alt="">' +
+            (poster(d) ? '<img class="n-tile__po" src="' + esc(poster(d)) + '" alt="">' : '') +
+            '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
+            '<div class="n-tile__name">' + esc(titleOf(d)) + '</div><div class="n-tile__bdgs">' + badgesHtml(d, 2) + '</div></div></div>';
         el.n_data = d;
         $(el).on('n:focus', function () { onTileFocus(el, d); });
+        $(el).on('n:blur', function () { if (NAPP.tileEl === el) stopTile(); });
         $(el).on('n:enter', function () { openDetails(d); });
         return el;
     }
 
     function onTileFocus(el, d) {
-        if (NAPP.screen === 'home' || NAPP.screen === 'movies' || NAPP.screen === 'series') showTop(d);
-        if (el.classList.contains('n-tile')) startTile(el, d);
+        var row = el.closest('.n-row');
+        if (row) {
+            var info = row.querySelector('.n-row__info');
+            if (info && info.n_data !== d) {
+                info.n_data = d;
+                info.innerHTML = '<div class="n-meta">' + metaHtml(d) + '</div><p>' + esc(d.overview || '') + '</p>';
+            }
+        }
+        var name = el.querySelector('.n-tile__name');
+        if (name && !name.n_logo) { name.n_logo = true; putLogo(name, d); }
+        startTile(el, d);
     }
 
     function makeRow(title, items, opt) {
         opt = opt || {};
         var sec = document.createElement('section');
-        sec.className = 'n-sec n-row' + (opt.cls ? ' ' + opt.cls : '');
-        sec.innerHTML = '<h2 class="n-row__title">' + esc(title) + '</h2><div class="n-row__clip"><div class="n-row__track"></div></div>';
+        sec.className = 'n-sec n-row' + (opt.rank ? ' n-row--rank' : '') + (opt.cls ? ' ' + opt.cls : '');
+        sec.innerHTML = '<h2 class="n-row__title">' + esc(title) + '</h2><div class="n-row__clip"><div class="n-row__track"></div></div><div class="n-row__info"></div>';
         var track = sec.querySelector('.n-row__track');
         items.forEach(function (d, i) {
             if (!d) return;
-            track.appendChild(opt.rank ? makePoster(d, i + 1) : makeTile(d, opt.progress ? { progress: opt.progress(d) } : null));
+            track.appendChild(opt.rank ? makeRank(d, i + 1) : makeTile(d, opt.progress ? { progress: opt.progress(d) } : null));
         });
         return sec;
     }
@@ -2420,114 +2660,86 @@
     function lazyRow(parent, title, path, opt) {
         opt = opt || {};
         var holder = document.createElement('div');
+        holder.className = 'n-hold';
         parent.appendChild(holder);
         tmdb(path, function (j) {
-            var res = ((j && j.results) || []).filter(function (r) { return r && (r.backdrop_path || r.poster_path) && r.media_type !== 'person'; });
-            if (opt.tv) res.forEach(function (r) { if (!r.name && r.title) r.name = r.title; });
+            var res = ((j && j.results) || []).filter(function (r) { return r && r.backdrop_path && r.media_type !== 'person'; });
+            if (opt.tv) res.forEach(function (r) { if (!r.name && r.title) r.name = r.title; if (!r.media_type) r.media_type = 'tv'; });
+            if (opt.filter) res = res.filter(opt.filter);
+            if (opt.sort) res.sort(opt.sort);
             res = res.slice(0, opt.rank ? 10 : 20);
-            if (!res.length) { holder.parentNode && holder.parentNode.removeChild(holder); return; }
+            if (!holder.parentNode) return;
+            if (!res.length) { holder.parentNode.removeChild(holder); return; }
             var row = makeRow(title, res, opt);
             holder.parentNode.replaceChild(row, holder);
             if (opt.after) opt.after(res);
         });
     }
 
-    /* \u2500\u2500 the top area (hero / selected title) \u2500\u2500 */
+    /* \u2500\u2500 hero card \u2500\u2500 */
 
-    function buildTop() {
-        var t = document.createElement('div');
-        t.className = 'n-top';
-        t.innerHTML = '<div class="n-top__bg"><img class="a" alt=""><img class="b" alt=""></div><div class="n-top__vid"></div><div class="n-top__shade"></div>' +
-            '<div class="n-top__info"><div class="n-top__label"></div><div class="n-top__title"></div><div class="n-meta n-top__meta"></div>' +
-            '<div class="n-top__rank"></div><div class="n-top__text"></div><div class="n-top__btns"></div></div>' +
-            '<div class="n-mute">' + esc(L('\u0411\u0435\u0437 \u0437\u0432\u0443\u043a\u0430', 'Muted')) + '</div>';
+    function buildHero() {
+        var t = document.createElement('section');
+        t.className = 'n-sec n-hero';
+        t.innerHTML = '<div class="n-hero__bg"><img class="a" alt=""><img class="b" alt=""></div><div class="n-hero__vid"></div><div class="n-hero__shade"></div>' +
+            '<div class="n-hero__n">N</div>' +
+            '<div class="n-hero__info"><div class="n-hero__title"></div><div class="n-meta n-hero__meta"></div>' +
+            '<div class="n-hero__text"></div><div class="n-hero__btns"></div></div>' +
+            '<div class="n-hero__bdgs"></div>';
         return t;
     }
 
-    function setBg(top, url) {
+    function setBg(box, url) {
         if (!url) return;
-        var bg = top.querySelector('.n-top__bg');
-        var a = bg.querySelector('img.a'), b = bg.querySelector('img.b');
-        var show = bg.classList.contains('to-b') ? a : b;
+        var a = box.querySelector('img.a'), b = box.querySelector('img.b');
+        var show = box.classList.contains('to-b') ? a : b;
         if (show.getAttribute('src') === url) return;
-        show.onload = function () { bg.classList.toggle('to-b'); };
+        show.onload = function () { box.classList.toggle('to-b'); };
         show.src = url;
     }
 
-    function fillTop(top, d, hero) {
-        top.n_data = d;
-        setBg(top, backdrop(d, 'w1280'));
-        var title = top.querySelector('.n-top__title');
+    function fillHero(hero, d) {
+        hero.n_data = d;
+        setBg(hero.querySelector('.n-hero__bg'), backdrop(d, 'w1280'));
+        var title = hero.querySelector('.n-hero__title');
         title.textContent = titleOf(d);
         title.classList.remove('has-logo');
-        top.querySelector('.n-top__meta').innerHTML = metaHtml(d);
-        top.querySelector('.n-top__rank').textContent = TOP.label(d);
-        top.querySelector('.n-top__text').textContent = d.overview || '';
-        top.querySelector('.n-top__label').innerHTML = hero ? '<b>N</b> ' + esc(isTv(d) ? L('\u0421\u0435\u0440\u0438\u0430\u043b \u043d\u0435\u0434\u0435\u043b\u0438', 'Series of the week') : L('\u0424\u0438\u043b\u044c\u043c \u043d\u0435\u0434\u0435\u043b\u0438', 'Film of the week')) : '';
-        // logo artwork when TMDB has one
-        if (bool(field('ln_logo'))) {
-            var want = d;
-            tmdb((isTv(d) ? 'tv/' : 'movie/') + d.id + '/images?include_image_language=' + wantedLang() + ',en,null&language=', function (j) {
-                if (top.n_data !== want || !j || !j.logos || !j.logos.length) return;
-                var lang = wantedLang(), best = null, score = -1;
-                j.logos.forEach(function (l) {
-                    var s = l.iso_639_1 === lang ? 3 : l.iso_639_1 === 'en' ? 2 : l.iso_639_1 == null ? 1 : 0;
-                    if (s > score) { score = s; best = l; }
-                });
-                if (!best || score <= 0) return;
-                var img = new Image();
-                img.onload = function () { if (top.n_data !== want) return; title.innerHTML = ''; title.appendChild(img); title.classList.add('has-logo'); };
-                img.alt = titleOf(d);
-                img.src = imgUrl('w500', best.file_path);
-            });
-        }
-    }
+        putLogo(title, d, function () { return hero.n_data === d; });
+        hero.querySelector('.n-hero__meta').innerHTML = metaHtml(d);
+        hero.querySelector('.n-hero__text').textContent = d.overview || '';
+        hero.querySelector('.n-hero__bdgs').innerHTML = badgesHtml(d, 2);
 
-    function showTop(d) {
-        var top = NAPP.view && NAPP.view.querySelector('.n-top');
-        if (!top || top.n_data === d) return;
-        stopHero();
-        NAPP.view.classList.add('n-browse');
-        clearTimeout(NAPP.topTimer);
-        NAPP.topTimer = setTimeout(function () { fillTop(top, d, false); }, 120);
+        var box = hero.querySelector('.n-hero__btns');
+        box.innerHTML = '';
+        var play = $('<div class="n-btn n-btn--main n-f">' + ICONS.play + esc(L('\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c', 'Play')) + '</div>');
+        var more = $('<div class="n-btn n-f">' + ICONS.info + esc(L('\u041f\u043e\u0434\u0440\u043e\u0431\u043d\u0435\u0435', 'More info')) + '</div>');
+        play.on('n:enter', function () { openFull(d); });
+        more.on('n:enter', function () { openDetails(d); });
+        var onFocus = function () { if (!NAPP.heroPlayer && !NAPP.heroTimer) startHero(hero, d); };
+        play.on('n:focus', onFocus);
+        more.on('n:focus', onFocus);
+        play.on('n:blur', function () { setTimeout(function () { if (!hero.contains(NAPP.focusEl)) stopHero(); }, 0); });
+        more.on('n:blur', function () { setTimeout(function () { if (!hero.contains(NAPP.focusEl)) stopHero(); }, 0); });
+        box.appendChild(play[0]);
+        box.appendChild(more[0]);
     }
 
     function stopHero() {
         clearTimeout(NAPP.heroTimer);
-        var top = NAPP.view && NAPP.view.querySelector('.n-top');
-        if (NAPP.heroPlayer) { stopPlayer(NAPP.heroPlayer, top); NAPP.heroPlayer = null; }
+        NAPP.heroTimer = null;
+        if (NAPP.heroPlayer) { stopPlayer(NAPP.heroPlayer, NAPP.heroPlayer.owner); NAPP.heroPlayer = null; }
     }
 
-    function startHero(d) {
+    function startHero(hero, d) {
         stopHero();
         if (!bool(field('ln_bg_trailer'))) return;
-        var top = NAPP.view.querySelector('.n-top');
         NAPP.heroTimer = setTimeout(function () {
             trailerFor(d, function (v) {
-                if (!v || NAPP.view.classList.contains('n-browse')) return;
-                NAPP.heroPlayer = playIn(top.querySelector('.n-top__vid'), v, top, function (on) { top.classList.toggle('is-play', on); });
+                NAPP.heroTimer = null;
+                if (!v || !hero.contains(NAPP.focusEl) || hero.n_data !== d) return;
+                NAPP.heroPlayer = playIn(hero.querySelector('.n-hero__vid'), v, hero, function (on) { hero.classList.toggle('is-play', on); });
             });
         }, 2500);
-    }
-
-    function heroButtons(top, d) {
-        var box = top.querySelector('.n-top__btns');
-        box.innerHTML = '';
-        var play = $('<div class="n-btn n-btn--main n-f"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>' + esc(L('\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c', 'Play')) + '</div>');
-        var more = $('<div class="n-btn n-f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>' + esc(L('\u041f\u043e\u0434\u0440\u043e\u0431\u043d\u0435\u0435', 'More info')) + '</div>');
-        play.on('n:enter', function () { openFull(d); });
-        more.on('n:enter', function () { openDetails(d); });
-        var heroFocus = function () {
-            if (NAPP.view.classList.contains('n-browse')) {
-                NAPP.view.classList.remove('n-browse');
-                fillTop(top, d, true);
-                startHero(d);
-            }
-        };
-        play.on('n:focus', heroFocus);
-        more.on('n:focus', heroFocus);
-        box.appendChild(play[0]);
-        box.appendChild(more[0]);
     }
 
     /* \u2500\u2500 screens \u2500\u2500 */
@@ -2537,137 +2749,120 @@
         NAPP.view.innerHTML = '';
         NAPP.view.className = 'n-view';
         NAPP.focusEl = null;
+        NAPP.lastContent = null;
     }
 
     function go(screen) {
+        var fromNav = inNav(NAPP.focusEl);
         NAPP.screen = screen;
-        markRail();
+        markNav();
         clearView();
         var f = SCREENS[screen] || SCREENS.home;
         safe('screen ' + screen, f)();
-        setTimeout(function () {
-            if (!NAPP.focusEl) {
-                var first = NAPP.view.querySelector('.n-f');
-                if (first) setFocus(first, true);
-            }
-        }, 60);
+        if (fromNav) {
+            var tab = NAPP.nav.querySelector('.n-nav__tab[data-go="' + screen + '"]');
+            if (tab) setFocus(tab, true);
+        }
+        NAPP.wantFocus = !fromNav;
+        var tries = 0, token = NAPP.goToken = (NAPP.goToken || 0) + 1;
+        (function wait() {
+            if (token !== NAPP.goToken || !NAPP.wantFocus) return;
+            if (NAPP.focusEl && NAPP.view.contains(NAPP.focusEl)) { NAPP.wantFocus = false; return; }
+            var hero = NAPP.view.querySelector('.n-hero');
+            var ss = sections(NAPP.view);
+            if ((!hero || hero.querySelector('.n-f')) && ss.length) { NAPP.wantFocus = false; enterSection(ss[0]); return; }
+            if (++tries < 60) setTimeout(wait, 100);
+        })();
+    }
+
+    function pageScroll(cls) {
+        var clip = document.createElement('div');
+        clip.className = 'n-rows' + (cls ? ' ' + cls : '');
+        var scroll = document.createElement('div');
+        scroll.className = 'n-scroll';
+        clip.appendChild(scroll);
+        NAPP.view.appendChild(clip);
+        return scroll;
+    }
+
+    // a hero that takes a title as soon as one is known
+    function heroFrom(scroll, path, pickTv) {
+        var hero = buildHero();
+        scroll.appendChild(hero);
+        tmdb(path, function (j) {
+            var list = ((j && j.results) || []).filter(function (r) { return r.backdrop_path && r.overview && r.media_type !== 'person'; });
+            if (pickTv) list.forEach(function (r) { if (!r.media_type) r.media_type = 'tv'; });
+            var d = list[Math.floor(Math.random() * Math.min(4, list.length))];
+            if (!d) { hero.parentNode && hero.parentNode.removeChild(hero); return; }
+            fillHero(hero, d);
+            hideSplash();
+            var b = hero.querySelector('.n-btn');
+            if (NAPP.wantFocus && !overOn()) { NAPP.wantFocus = false; setFocus(b); }
+        });
+        return hero;
     }
 
     var SCREENS = {};
 
     SCREENS.home = function () {
-        var top = buildTop();
-        NAPP.view.appendChild(top);
-        var scroll = document.createElement('div');
-        scroll.className = 'n-scroll';
-        scroll.setAttribute('data-keep', '0');
-        var clip = document.createElement('div');
-        clip.className = 'n-rows';
-        clip.appendChild(scroll);
-        NAPP.view.appendChild(clip);
-
-        tmdb('trending/all/day', function (j) {
-            var list = ((j && j.results) || []).filter(function (r) { return r.backdrop_path && (r.media_type === 'movie' || r.media_type === 'tv'); });
-            var d = list[Math.floor(Math.random() * Math.min(3, list.length))];
-            if (!d) return;
-            fillTop(top, d, true);
-            heroButtons(top, d);
-            setFocus(top.querySelector('.n-btn'), true);
-            startHero(d);
-        });
-
+        var scroll = pageScroll();
+        heroFrom(scroll, 'trending/all/day');
         var hist = listCards('history');
         if (hist.length) scroll.appendChild(makeRow(L('\u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c \u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440', 'Continue watching'), hist.slice(0, 20)));
-        lazyRow(scroll, L('\u0422\u043e\u043f-10 \u0441\u0435\u0433\u043e\u0434\u043d\u044f', 'Top 10 today'), 'trending/all/day', { rank: true, cls: 'n-row--rank' });
+        lazyRow(scroll, L('\u0421\u043a\u043e\u0440\u043e', 'Coming soon'), 'movie/upcoming', {
+            filter: function (r) { var t = cardRelease(r); return t && t > Date.now(); },
+            sort: function (a, b) { return cardRelease(a) - cardRelease(b); }
+        });
+        lazyRow(scroll, L('\u0422\u043e\u043f-10 \u0444\u0438\u043b\u044c\u043c\u043e\u0432 \u0441\u0435\u0433\u043e\u0434\u043d\u044f', 'Top 10 films today'), 'trending/movie/day', { rank: true });
+        lazyRow(scroll, L('\u041d\u043e\u0432\u0438\u043d\u043a\u0438', 'New on Lampa'), 'discover/movie?sort_by=popularity.desc&primary_release_date.gte=' + isoDay(-45) + '&primary_release_date.lte=' + isoDay(0) + '&vote_count.gte=20');
+        lazyRow(scroll, L('\u0422\u043e\u043f-10 \u0441\u0435\u0440\u0438\u0430\u043b\u043e\u0432 \u0441\u0435\u0433\u043e\u0434\u043d\u044f', 'Top 10 series today'), 'trending/tv/day', { rank: true, tv: true });
         lazyRow(scroll, L('\u0412 \u0442\u0440\u0435\u043d\u0434\u0435', 'Trending now'), 'trending/all/week');
         lazyRow(scroll, L('\u041b\u0443\u0447\u0448\u0435\u0435 \u0437\u0430 \u043c\u0435\u0441\u044f\u0446', 'Best of the month'), 'discover/movie?sort_by=vote_average.desc&vote_count.gte=40&primary_release_date.gte=' + isoDay(-30) + '&primary_release_date.lte=' + isoDay(0));
         lazyRow(scroll, L('\u041f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u044b\u0435 \u0441\u0435\u0440\u0438\u0430\u043b\u044b', 'Popular series'), 'tv/popular', { tv: true });
         MOODS.forEach(function (m) { lazyRow(scroll, L(m.ru, m.en), 'discover/movie?sort_by=popularity.desc&' + m.q); });
         var my = listCards('book');
         if (my.length) scroll.appendChild(makeRow(L('\u041c\u043e\u0439 \u0441\u043f\u0438\u0441\u043e\u043a', 'My list'), my.slice(0, 20)));
+        lazyRow(scroll, L('\u0421\u0435\u0440\u0438\u0430\u043b\u044b, \u043f\u043e\u043b\u0443\u0447\u0438\u0432\u0448\u0438\u0435 \u043f\u0440\u0438\u0437\u043d\u0430\u043d\u0438\u0435 \u043a\u0440\u0438\u0442\u0438\u043a\u043e\u0432', 'Critically acclaimed series'), 'discover/tv?sort_by=vote_average.desc&vote_count.gte=1500', { tv: true });
     };
 
     function genreScreen(kind) {
         var tv = kind === 'series';
-        var top = buildTop();
-        NAPP.view.appendChild(top);
-        NAPP.view.classList.add('n-browse', 'n-genre');
-        var head = document.createElement('div');
-        head.className = 'n-ghead';
-        head.innerHTML = '<h1>' + esc(tv ? L('\u0421\u0435\u0440\u0438\u0430\u043b\u044b', 'Series') : L('\u0424\u0438\u043b\u044c\u043c\u044b', 'Movies')) + '</h1><div class="n-chips"></div>';
-        NAPP.view.appendChild(head);
-        var clip = document.createElement('div');
-        clip.className = 'n-rows';
-        var scroll = document.createElement('div');
-        scroll.className = 'n-scroll';
-        clip.appendChild(scroll);
-        NAPP.view.appendChild(clip);
-
-        var gl = [];
-        Object.keys(GENRE_NAMES).forEach(function (id) {
-            id = parseInt(id, 10);
-            var movieOnly = [28, 12, 14, 36, 27, 10402, 878, 53, 10752, 10749].indexOf(id) >= 0;
-            var tvOnly = [10759, 10765, 10762, 10763, 10764, 10766, 10767, 10768].indexOf(id) >= 0;
-            if (tv ? movieOnly : tvOnly) return;
-            gl.push(id);
+        var scroll = pageScroll();
+        var base = tv ? 'discover/tv?' : 'discover/movie?';
+        heroFrom(scroll, (tv ? 'tv' : 'movie') + '/popular', tv);
+        lazyRow(scroll, tv ? L('\u041b\u044e\u0431\u0438\u043c\u044b\u0435 \u0438 \u043f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u044b\u0435 \u0441\u0435\u0440\u0438\u0430\u043b\u044b', 'Popular series') : L('\u041f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u044b\u0435 \u0444\u0438\u043b\u044c\u043c\u044b', 'Popular films'), base + 'sort_by=popularity.desc', { tv: tv });
+        lazyRow(scroll, tv ? L('\u0422\u043e\u043f-10 \u0441\u0435\u0440\u0438\u0430\u043b\u043e\u0432 \u0441\u0435\u0433\u043e\u0434\u043d\u044f', 'Top 10 series today') : L('\u0422\u043e\u043f-10 \u0444\u0438\u043b\u044c\u043c\u043e\u0432 \u0441\u0435\u0433\u043e\u0434\u043d\u044f', 'Top 10 films today'), 'trending/' + (tv ? 'tv' : 'movie') + '/day', { rank: true, tv: tv });
+        lazyRow(scroll, L('\u041d\u043e\u0432\u0438\u043d\u043a\u0438', 'New releases'), base + (tv ? 'sort_by=popularity.desc&first_air_date.gte=' + isoDay(-90) + '&first_air_date.lte=' : 'sort_by=popularity.desc&primary_release_date.gte=' + isoDay(-60) + '&primary_release_date.lte=') + isoDay(0) + '&vote_count.gte=10', { tv: tv });
+        lazyRow(scroll, L('\u0421 \u0432\u044b\u0441\u043e\u043a\u0438\u043c \u0440\u0435\u0439\u0442\u0438\u043d\u0433\u043e\u043c', 'Highest rated'), base + 'sort_by=vote_average.desc&vote_count.gte=800', { tv: tv });
+        var picks = tv ? [80, 18, 10765, 35, 9648, 99, 10759, 16] : [28, 53, 35, 878, 27, 18, 10749, 16, 12, 14];
+        picks.forEach(function (g) {
+            var nm = GENRE_NAMES[g];
+            if (!nm) return;
+            lazyRow(scroll, L(nm[0], nm[1]), base + 'sort_by=popularity.desc&vote_count.gte=100&with_genres=' + g, { tv: tv });
         });
-        var chips = head.querySelector('.n-chips');
-        var all = $('<div class="n-chip n-f is-on">' + esc(L('\u0412\u0441\u0435', 'All')) + '</div>');
-        chips.appendChild(all[0]);
-        gl.forEach(function (id) { chips.appendChild($('<div class="n-chip n-f" data-g="' + id + '">' + esc(L(GENRE_NAMES[id][0], GENRE_NAMES[id][1])) + '</div>')[0]); });
-
-        function fill(g) {
-            scroll.innerHTML = '';
-            scroll.style.transform = '';
-            var base = tv ? 'discover/tv?' : 'discover/movie?';
-            var gq = g ? '&with_genres=' + g : '';
-            lazyRow(scroll, L('\u041f\u043e\u043f\u0443\u043b\u044f\u0440\u043d\u043e\u0435', 'Popular'), base + 'sort_by=popularity.desc' + gq, { tv: tv, after: function (res) { if (!top.n_data) fillTop(top, res[0], false); } });
-            lazyRow(scroll, L('\u0421 \u0432\u044b\u0441\u043e\u043a\u0438\u043c \u0440\u0435\u0439\u0442\u0438\u043d\u0433\u043e\u043c', 'Highest rated'), base + 'sort_by=vote_average.desc&vote_count.gte=500' + gq, { tv: tv });
-            lazyRow(scroll, L('\u041d\u043e\u0432\u0438\u043d\u043a\u0438', 'New releases'), base + (tv ? 'sort_by=first_air_date.desc&first_air_date.lte=' : 'sort_by=primary_release_date.desc&primary_release_date.lte=') + isoDay(0) + '&vote_count.gte=20' + gq, { tv: tv });
-            lazyRow(scroll, L('\u0422\u043e\u043f-10', 'Top 10'), 'trending/' + (tv ? 'tv' : 'movie') + '/week', { rank: true, cls: 'n-row--rank' });
-        }
-        $(chips).find('.n-chip').each(function () {
-            var c = this;
-            $(c).on('n:enter', function () {
-                $(chips).find('.n-chip').removeClass('is-on');
-                c.classList.add('is-on');
-                top.n_data = null;
-                fill(c.getAttribute('data-g') || '');
-            });
-        });
-        fill('');
     }
 
     SCREENS.movies = function () { genreScreen('movies'); };
     SCREENS.series = function () { genreScreen('series'); };
 
     SCREENS.mylist = function () {
-        NAPP.view.classList.add('n-page');
-        var page = document.createElement('div');
-        page.className = 'n-pagewrap';
-        page.innerHTML = '<div class="n-ghead"><h1>' + esc(L('\u041c\u043e\u0439 \u0441\u043f\u0438\u0441\u043e\u043a', 'My list')) + '</h1><div class="n-chips"></div></div><div class="n-rows"><div class="n-scroll"></div></div>';
-        NAPP.view.appendChild(page);
-        var chips = page.querySelector('.n-chips');
-        var scroll = page.querySelector('.n-scroll');
+        var scroll = pageScroll('n-rows--page');
         var book = listCards('book');
         var hist = listCards('history');
-        [['all', L('\u0412\u0441\u0435', 'All') + ' ' + book.length], ['movie', L('\u0424\u0438\u043b\u044c\u043c\u044b', 'Films')], ['tv', L('\u0421\u0435\u0440\u0438\u0430\u043b\u044b', 'Series')]].forEach(function (x, i) {
-            var c = $('<div class="n-chip n-f' + (i === 0 ? ' is-on' : '') + '" data-k="' + x[0] + '">' + esc(x[1]) + '</div>');
-            c.on('n:enter', function () { $(chips).find('.n-chip').removeClass('is-on'); c[0].classList.add('is-on'); fill(x[0]); });
-            chips.appendChild(c[0]);
-        });
-        function fill(k) {
-            scroll.innerHTML = '';
-            scroll.style.transform = '';
-            var list = book.filter(function (d) { return k === 'all' || (k === 'tv') === isTv(d); });
-            var grid = document.createElement('section');
-            grid.className = 'n-sec n-grid';
-            if (!list.length) grid.innerHTML = '<div class="n-empty">' + esc(L('\u0417\u0434\u0435\u0441\u044c \u043f\u043e\u043a\u0430 \u043f\u0443\u0441\u0442\u043e. \u0414\u043e\u0431\u0430\u0432\u043b\u044f\u0439\u0442\u0435 \u0444\u0438\u043b\u044c\u043c\u044b \u043a\u043d\u043e\u043f\u043a\u043e\u0439 \u00ab\u041c\u043e\u0439 \u0441\u043f\u0438\u0441\u043e\u043a\u00bb.', 'Nothing here yet. Add titles with the My list button.')) + '</div>';
-            list.forEach(function (d) { grid.appendChild(makeTile(d)); });
-            scroll.appendChild(grid);
-            if (hist.length) scroll.appendChild(makeRow(L('\u0418\u0441\u0442\u043e\u0440\u0438\u044f', 'History'), hist.slice(0, 20)));
+        if (!book.length && !hist.length) {
+            var e = document.createElement('div');
+            e.className = 'n-empty';
+            e.textContent = L('\u0417\u0434\u0435\u0441\u044c \u043f\u043e\u043a\u0430 \u043f\u0443\u0441\u0442\u043e. \u0414\u043e\u0431\u0430\u0432\u043b\u044f\u0439\u0442\u0435 \u0444\u0438\u043b\u044c\u043c\u044b \u043a\u043d\u043e\u043f\u043a\u043e\u0439 \u00ab\u041c\u043e\u0439 \u0441\u043f\u0438\u0441\u043e\u043a\u00bb.', 'Nothing here yet. Add titles with the My list button.');
+            scroll.appendChild(e);
+            return;
         }
-        fill('all');
+        if (book.length) scroll.appendChild(makeRow(L('\u041c\u043e\u0439 \u0441\u043f\u0438\u0441\u043e\u043a', 'My list'), book));
+        var films = book.filter(function (d) { return !isTv(d); }), shows = book.filter(isTv);
+        if (films.length && shows.length) {
+            scroll.appendChild(makeRow(L('\u0424\u0438\u043b\u044c\u043c\u044b', 'Films'), films));
+            scroll.appendChild(makeRow(L('\u0421\u0435\u0440\u0438\u0430\u043b\u044b', 'Series'), shows));
+        }
+        if (hist.length) scroll.appendChild(makeRow(L('\u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c \u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440', 'Continue watching'), hist.slice(0, 30)));
     };
 
     /* New & popular */
@@ -2675,7 +2870,7 @@
         NAPP.view.classList.add('n-page');
         var page = document.createElement('div');
         page.className = 'n-pagewrap';
-        page.innerHTML = '<div class="n-ghead"><div class="n-chips"></div></div><div class="n-rows"><div class="n-scroll"></div></div>';
+        page.innerHTML = '<section class="n-sec n-ghead"><div class="n-chips"></div></section><div class="n-rows"><div class="n-scroll" data-mode="fit"></div></div>';
         NAPP.view.appendChild(page);
         var chips = page.querySelector('.n-chips');
         var scroll = page.querySelector('.n-scroll');
@@ -2772,8 +2967,8 @@
         var q = '';
         var wrap = document.createElement('div');
         wrap.className = 'n-sw';
-        wrap.innerHTML = '<div class="n-kb"><div class="n-kb__label">' + esc(L('\u041f\u043e\u0438\u0441\u043a \u0444\u0438\u043b\u044c\u043c\u043e\u0432, \u0441\u0435\u0440\u0438\u0430\u043b\u043e\u0432, \u0430\u043a\u0442\u0451\u0440\u043e\u0432', 'Search films, series, actors')) + '</div><div class="n-kb__input"></div><div class="n-kb__keys"></div><div class="n-kb__fn"></div></div>' +
-            '<div class="n-sres"><div class="n-rows"><div class="n-scroll"></div></div></div>';
+        wrap.innerHTML = '<div class="n-sec n-kb"><div class="n-kb__label">' + esc(L('\u041f\u043e\u0438\u0441\u043a \u0444\u0438\u043b\u044c\u043c\u043e\u0432, \u0441\u0435\u0440\u0438\u0430\u043b\u043e\u0432, \u0430\u043a\u0442\u0451\u0440\u043e\u0432', 'Search films, series, actors')) + '</div><div class="n-kb__input"></div><div class="n-kb__keys"></div><div class="n-kb__fn"></div></div>' +
+            '<div class="n-sres"><div class="n-rows"><div class="n-scroll" data-mode="fit"></div></div></div>';
         NAPP.view.appendChild(wrap);
         var input = wrap.querySelector('.n-kb__input');
         var keys = wrap.querySelector('.n-kb__keys');
@@ -2848,7 +3043,13 @@
         trending();
     };
 
-    /* \u2500\u2500 Details overlay \u2500\u2500 */
+    /* \u2500\u2500 Details page (full screen, Netflix style) \u2500\u2500 */
+
+    function menuItem(icon, text, fn) {
+        var it = $('<div class="n-mi n-f">' + icon + '<span>' + esc(text) + '</span></div>');
+        it.on('n:enter', function () { fn(it); });
+        return it;
+    }
 
     function openDetails(d) {
         if (!d) return;
@@ -2857,111 +3058,146 @@
         o.innerHTML = '';
         o.n_back = NAPP.focusEl;
         var tv = isTv(d);
-        var panel = document.createElement('div');
-        panel.className = 'n-det';
-        panel.innerHTML = '<div class="n-rows n-det__rows"><div class="n-scroll" data-keep="0">' +
-            '<section class="n-sec n-det__top"><div class="n-det__media"><img src="' + esc(backdrop(d, 'w1280')) + '" alt=""><div class="n-det__vid"></div><div class="n-det__shade"></div></div>' +
-            '<div class="n-det__head"><div class="n-det__title">' + esc(titleOf(d)) + '</div><div class="n-det__btns"></div></div></section>' +
-            '<section class="n-sec n-det__body"><div class="n-det__left"><div class="n-meta n-det__meta">' + metaHtml(d) + '</div><div class="n-det__rank"></div><p class="n-det__text">' + esc(d.overview || '') + '</p></div>' +
-            '<div class="n-det__right"></div></section>' +
-            '<div class="n-det__more"></div></div></div>';
-        o.appendChild(panel);
+        var page = document.createElement('div');
+        page.className = 'n-dp';
+        page.innerHTML = '<div class="n-dp__media"><img src="' + esc(backdrop(d, 'w1280')) + '" alt=""><div class="n-dp__vid"></div></div><div class="n-dp__shade"></div>' +
+            '<div class="n-rows n-dp__rows"><div class="n-scroll">' +
+            '<section class="n-sec n-dp__top"><div class="n-dp__info">' +
+            '<div class="n-dp__n"><b>N</b>' + esc(tv ? L('\u0421\u0415\u0420\u0418\u0410\u041b', 'SERIES') : L('\u0424\u0418\u041b\u042c\u041c', 'FILM')) + '</div>' +
+            '<div class="n-dp__title">' + esc(titleOf(d)) + '</div>' +
+            '<div class="n-meta n-dp__meta">' + metaHtml(d) + '</div>' +
+            '<div class="n-dp__bdgs">' + badgesHtml(d, 3) + '</div>' +
+            '<p class="n-dp__text">' + esc(d.overview || '') + '</p><div class="n-dp__cast"></div></div>' +
+            '<div class="n-dp__menu"></div></section>' +
+            '<div class="n-dp__more"></div></div></div>' +
+            '<div class="n-eps"></div>';
+        o.appendChild(page);
+        NAPP.eps = page.querySelector('.n-eps');
         o.classList.add('on');
         NAPP.el.classList.add('n-over-open');
+        var title = page.querySelector('.n-dp__title');
+        putLogo(title, d, function () { return overOn() && NAPP.over.contains(title); });
 
-        var btns = panel.querySelector('.n-det__btns');
-        var play = $('<div class="n-btn n-btn--main n-f"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>' + esc(L('\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c', 'Play')) + '</div>');
-        play.on('n:enter', function () { openFull(d); });
-        var list = $('<div class="n-btn n-btn--round n-f"></div>');
-        function listIcon() { list.html(inList(d) ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>'); }
-        listIcon();
-        list.on('n:enter', function () { toggleList(d); listIcon(); });
-        var trl = $('<div class="n-btn n-btn--round n-f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M10 9v6l5-3z" fill="currentColor"/></svg></div>');
-        trl.on('n:enter', function () { trailerFor(d, function (v) { if (v) playTrailer(v); }); });
-        btns.appendChild(play[0]); btns.appendChild(list[0]); btns.appendChild(trl[0]);
+        var menu = page.querySelector('.n-dp__menu');
+        var play = menuItem(ICONS.play, L('\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c', 'Play'), function () { openFull(d); });
+        menu.appendChild(play[0]);
+        var epsItem = null;
+        if (tv) { epsItem = menuItem(ICONS.eps, L('\u042d\u043f\u0438\u0437\u043e\u0434\u044b \u0438 \u0434\u0440\u0443\u0433\u043e\u0435', 'Episodes & more'), function () { if (page.n_full) openEps(page.n_full); }); menu.appendChild(epsItem[0]); }
+        menu.appendChild(menuItem(ICONS.film, L('\u0422\u0440\u0435\u0439\u043b\u0435\u0440', 'Trailer'), function () {
+            trailerFor(d, function (v) { if (v) playTrailer(v); else Lampa.Noty.show(L('\u0422\u0440\u0435\u0439\u043b\u0435\u0440 \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d', 'No trailer found')); });
+        })[0]);
+        var list = menuItem(ICONS.plus, '', function () { toggleList(d); listLabel(); });
+        function listLabel() {
+            var on = inList(d);
+            list.html((on ? ICONS.check : ICONS.plus) + '<span>' + esc(on ? L('\u0412 \u043c\u043e\u0451\u043c \u0441\u043f\u0438\u0441\u043a\u0435', 'In My list') : L('\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0432 \u041c\u043e\u0439 \u0441\u043f\u0438\u0441\u043e\u043a', 'Add to My list')) + '</span>');
+        }
+        listLabel();
+        menu.appendChild(list[0]);
+        var rel = cardRelease(d);
+        if (rel && rel > Date.now()) {
+            var rem = menuItem(ICONS.bell, '', function () {
+                var r = reminders();
+                if (r[d.id]) delete r[d.id]; else r[d.id] = { t: titleOf(d), date: d.release_date || d.first_air_date || '', tv: tv };
+                Lampa.Storage.set('ln_remind', r);
+                remLabel();
+            });
+            var remLabel = function () {
+                var on = !!reminders()[d.id];
+                rem.html((on ? ICONS.check : ICONS.bell) + '<span>' + esc(on ? L('\u041d\u0430\u043f\u043e\u043c\u043d\u044e \u043e \u0432\u044b\u0445\u043e\u0434\u0435', 'Reminder set') : L('\u041d\u0430\u043f\u043e\u043c\u043d\u0438\u0442\u044c', 'Remind me')) + '</span>');
+            };
+            remLabel();
+            menu.appendChild(rem[0]);
+        }
         setFocus(play[0], true);
 
-        var rank = TOP.label(d), wk = TOP.weeks(d);
-        if (wk >= 1) rank += (rank ? ' \u00b7 ' : '') + wk + L(' \u043d\u0435\u0434. \u0432 \u0422\u043e\u043f-10', ' wk in Top 10');
-        panel.querySelector('.n-det__rank').textContent = rank;
-
-        // trailer in the panel after a moment
-        var top = panel.querySelector('.n-det__top');
+        // trailer behind the page, then the page steps aside (cinema)
         NAPP.detTimer = setTimeout(function () {
-            if (!NAPP.over.classList.contains('on')) return;
+            if (!overOn()) return;
             trailerFor(d, function (v) {
-                if (!v || !NAPP.over.classList.contains('on')) return;
-                NAPP.detPlayer = playIn(panel.querySelector('.n-det__vid'), v, top, function (on) { top.classList.toggle('is-play', on); });
+                if (!v || !overOn() || !NAPP.over.contains(page)) return;
+                NAPP.detPlayer = playIn(page.querySelector('.n-dp__vid'), v, page, function (on) {
+                    page.classList.toggle('is-play', on);
+                    if (on) detArm();
+                });
             });
         }, 1500);
 
-        // full details: runtime, age, cast, logo, seasons
-        tmdb((tv ? 'tv/' : 'movie/') + d.id + '?append_to_response=credits,' + (tv ? 'content_ratings' : 'release_dates') + ',images&include_image_language=' + wantedLang() + ',en,null', function (full) {
-            if (!full || !NAPP.over.classList.contains('on')) return;
-            var meta = panel.querySelector('.n-det__meta');
+        tmdb((tv ? 'tv/' : 'movie/') + d.id + '?append_to_response=credits,' + (tv ? 'content_ratings' : 'release_dates'), function (full) {
+            if (!full || !overOn() || !NAPP.over.contains(page)) return;
+            page.n_full = full;
             var extra = [];
             var age = '';
             try {
                 if (tv) (full.content_ratings.results || []).forEach(function (r) { if (!age && (r.iso_3166_1 === 'RU' || r.iso_3166_1 === 'US') && r.rating) age = r.rating; });
                 else (full.release_dates.results || []).forEach(function (r) { if (!age && (r.iso_3166_1 === 'RU' || r.iso_3166_1 === 'US')) (r.release_dates || []).forEach(function (x) { if (!age && x.certification) age = x.certification; }); });
             } catch (e) {}
-            if (age) extra.push('<span class="n-age">' + esc(/^\d+$/.test(age) ? age + '+' : age) + '</span>');
             var mins = full.runtime || (full.episode_run_time && full.episode_run_time[0]) || 0;
-            if (tv && full.number_of_seasons) extra.push('<span>' + full.number_of_seasons + ' ' + esc(L('\u0441\u0435\u0437.', full.number_of_seasons > 1 ? 'seasons' : 'season')) + '</span>');
+            if (tv && full.number_of_seasons) extra.push('<span>' + full.number_of_seasons + ' ' + esc(L(full.number_of_seasons === 1 ? '\u0441\u0435\u0437\u043e\u043d' : full.number_of_seasons < 5 ? '\u0441\u0435\u0437\u043e\u043d\u0430' : '\u0441\u0435\u0437\u043e\u043d\u043e\u0432', full.number_of_seasons > 1 ? 'seasons' : 'season')) + '</span>');
             else if (mins) extra.push('<span>' + Math.floor(mins / 60) + L(' \u0447 ', ' h ') + (mins % 60) + L(' \u043c\u0438\u043d', ' min') + '</span>');
-            if (mins && bool(field('ln_ends_at'))) {
+            if (age) extra.push('<span class="n-age">' + esc(/^\d+$/.test(age) ? age + '+' : age) + '</span>');
+            if (mins && !tv && bool(field('ln_ends_at'))) {
                 var e2 = new Date(Date.now() + mins * 60000);
                 extra.push('<span>' + esc(L('\u0417\u0430\u043a\u043e\u043d\u0447\u0438\u0442\u0441\u044f \u0432 ', 'Ends at ')) + ('0' + e2.getHours()).slice(-2) + ':' + ('0' + e2.getMinutes()).slice(-2) + '</span>');
             }
-            if (tv && full.next_episode_to_air && full.next_episode_to_air.air_date) extra.push('<span class="n-hot">' + esc(L('\u041d\u043e\u0432\u0430\u044f \u0441\u0435\u0440\u0438\u044f ', 'New episode ')) + esc(full.next_episode_to_air.air_date) + '</span>');
-            meta.innerHTML = metaHtml(full) + extra.join('');
+            if (tv && full.next_episode_to_air && full.next_episode_to_air.air_date) extra.push('<span class="n-hot">' + esc(L('\u041d\u043e\u0432\u0430\u044f \u0441\u0435\u0440\u0438\u044f ', 'New episode ')) + esc(shortDate(full.next_episode_to_air.air_date)) + '</span>');
+            page.querySelector('.n-dp__meta').innerHTML = metaHtml(full) + extra.join('');
 
-            var right = panel.querySelector('.n-det__right');
-            var cast = ((full.credits && full.credits.cast) || []).slice(0, 5).map(function (c) { return esc(c.name); }).join(', ');
-            var genres = (full.genres || []).map(function (g) { return esc(g.name); }).join(', ');
-            right.innerHTML = (cast ? '<div><i>' + esc(L('\u0412 \u0440\u043e\u043b\u044f\u0445:', 'Cast:')) + '</i> ' + cast + '</div>' : '') + (genres ? '<div><i>' + esc(L('\u0416\u0430\u043d\u0440\u044b:', 'Genres:')) + '</i> ' + genres + '</div>' : '');
+            var cast = ((full.credits && full.credits.cast) || []).slice(0, 4).map(function (c) { return esc(c.name); }).join(', ');
+            var crew = ((full.credits && full.credits.crew) || []).filter(function (c) { return c.job === 'Director' || c.job === 'Creator'; }).slice(0, 2).map(function (c) { return esc(c.name); }).join(', ');
+            if (tv && full.created_by && full.created_by.length) crew = full.created_by.slice(0, 2).map(function (c) { return esc(c.name); }).join(', ');
+            page.querySelector('.n-dp__cast').innerHTML = (cast ? '<div><i>' + esc(L('\u0412 \u0440\u043e\u043b\u044f\u0445: ', 'Cast: ')) + '</i>' + cast + '</div>' : '') +
+                (crew ? '<div><i>' + esc(tv ? L('\u0421\u043e\u0437\u0434\u0430\u0442\u0435\u043b\u0438: ', 'Creators: ') : L('\u0420\u0435\u0436\u0438\u0441\u0441\u0451\u0440: ', 'Director: ')) + '</i>' + crew + '</div>' : '');
 
-            var logos = (full.images && full.images.logos) || [];
-            if (logos.length && bool(field('ln_logo'))) {
-                var lang = wantedLang(), best = null, sc = -1;
-                logos.forEach(function (l) { var s = l.iso_639_1 === lang ? 3 : l.iso_639_1 === 'en' ? 2 : l.iso_639_1 == null ? 1 : 0; if (s > sc) { sc = s; best = l; } });
-                if (best && sc > 0) {
-                    var img = new Image();
-                    img.onload = function () { var t = panel.querySelector('.n-det__title'); t.innerHTML = ''; t.appendChild(img); t.classList.add('has-logo'); };
-                    img.alt = titleOf(d);
-                    img.src = imgUrl('w500', best.file_path);
-                }
-            }
-
-            var more = panel.querySelector('.n-det__more');
-            if (tv && full.seasons && full.seasons.length) episodes(more, full);
-            else tmdb('movie/' + d.id + '/recommendations', function (j) {
-                var res = ((j && j.results) || []).filter(function (r) { return r.backdrop_path; }).slice(0, 12);
-                if (res.length && NAPP.over.classList.contains('on')) more.appendChild(makeRow(L('\u041f\u043e\u0445\u043e\u0436\u0435\u0435', 'More like this'), res));
+            var more = page.querySelector('.n-dp__more');
+            tmdb((tv ? 'tv/' : 'movie/') + d.id + '/recommendations', function (j) {
+                var res = ((j && j.results) || []).filter(function (r) { return r.backdrop_path; }).slice(0, 16);
+                if (tv) res.forEach(function (r) { if (!r.media_type) r.media_type = 'tv'; });
+                if (res.length && overOn() && NAPP.over.contains(page)) more.appendChild(makeRow(L('\u041f\u043e\u0445\u043e\u0436\u0435\u0435', 'More like this'), res));
             });
         });
     }
 
-    function episodes(box, show) {
-        var seasons = show.seasons.filter(function (s) { return s.season_number > 0 && s.episode_count > 0; });
+    /* cinema: after a while the page steps aside and the trailer plays clean */
+    function detArm() {
+        clearTimeout(NAPP.detIdle);
+        NAPP.detIdle = setTimeout(function () {
+            var p = NAPP.over && NAPP.over.querySelector('.n-dp');
+            if (p && overOn() && p.classList.contains('is-play') && !(NAPP.eps && NAPP.eps.classList.contains('on'))) p.classList.add('is-cinema');
+        }, 7000);
+    }
+
+    // returns true when the key only woke the page
+    function detWake() {
+        var p = overOn() && NAPP.over.querySelector('.n-dp');
+        if (!p) return false;
+        var was = p.classList.contains('is-cinema');
+        p.classList.remove('is-cinema');
+        if (p.classList.contains('is-play')) detArm();
+        return was;
+    }
+
+    function openEps(show) {
+        var box = NAPP.eps;
+        box.innerHTML = '<div class="n-eps__head"><div class="n-eps__title">' + esc(titleOf(show)) + '</div></div>' +
+            '<div class="n-rows n-eps__rows"><div class="n-scroll"><section class="n-sec n-eps__seasons"><div class="n-chips"></div></section><div class="n-eps__list"></div></div></div>';
+        box.classList.add('on');
+        box.n_back = NAPP.focusEl;
+        var page = NAPP.over.querySelector('.n-dp');
+        if (page) page.classList.add('is-eps');
+        var seasons = (show.seasons || []).filter(function (s) { return s.season_number > 0 && s.episode_count > 0; });
         if (!seasons.length) return;
         var cur = seasons[seasons.length - 1].season_number;
-        try {
-            var last = show.last_episode_to_air;
-            if (last) cur = last.season_number;
-        } catch (e) {}
-        var head = document.createElement('section');
-        head.className = 'n-sec n-eps__head';
-        head.innerHTML = '<h2 class="n-row__title">' + esc(L('\u042d\u043f\u0438\u0437\u043e\u0434\u044b', 'Episodes')) + '</h2><div class="n-chips"></div>';
-        box.appendChild(head);
-        var list = document.createElement('div');
-        box.appendChild(list);
-        var chips = head.querySelector('.n-chips');
+        try { if (show.last_episode_to_air) cur = show.last_episode_to_air.season_number; } catch (e) {}
+        var chips = box.querySelector('.n-chips');
+        var list = box.querySelector('.n-eps__list');
+        var first = null;
         seasons.forEach(function (s) {
             var c = $('<div class="n-chip n-f' + (s.season_number === cur ? ' is-on' : '') + '">' + esc(L('\u0421\u0435\u0437\u043e\u043d ', 'Season ')) + s.season_number + '</div>');
             c.on('n:enter', function () { $(chips).find('.n-chip').removeClass('is-on'); c[0].classList.add('is-on'); load(s.season_number); });
             chips.appendChild(c[0]);
+            if (s.season_number === cur) first = c[0];
         });
+        setFocus(first || chips.firstChild);
         function load(n) {
             list.innerHTML = '';
             tmdb('tv/' + show.id + '/season/' + n, function (j) {
@@ -2970,7 +3206,7 @@
                     sec.className = 'n-sec n-ep n-f';
                     var aired = ep.air_date && ep.air_date <= isoDay(0);
                     sec.innerHTML = '<span class="n-ep__n">' + ep.episode_number + '</span><div class="n-ep__img">' + (ep.still_path ? '<img loading="lazy" src="' + esc(imgUrl('w300', ep.still_path)) + '" alt="">' : '') + '</div>' +
-                        '<div class="n-ep__txt"><div class="n-ep__row"><b>' + esc(ep.name || '') + '</b><span>' + (ep.runtime ? ep.runtime + L(' \u043c\u0438\u043d', ' min') : esc(ep.air_date || '')) + '</span></div><p>' + esc(aired ? (ep.overview || '') : L('\u0412\u044b\u0439\u0434\u0435\u0442 ', 'Coming ') + (ep.air_date || '')) + '</p></div>';
+                        '<div class="n-ep__txt"><div class="n-ep__row"><b>' + esc(ep.name || '') + '</b><span>' + (ep.runtime ? ep.runtime + L(' \u043c\u0438\u043d', ' min') : esc(ep.air_date || '')) + '</span></div><p>' + esc(aired ? (ep.overview || '') : L('\u0412\u044b\u0439\u0434\u0435\u0442 ', 'Coming ') + shortDate(ep.air_date)) + '</p></div>';
                     $(sec).on('n:enter', function () { openFull(show); });
                     list.appendChild(sec);
                 });
@@ -2979,14 +3215,24 @@
         load(cur);
     }
 
+    function closeEps() {
+        var box = NAPP.eps;
+        if (!box) return;
+        box.classList.remove('on');
+        var page = NAPP.over.querySelector('.n-dp');
+        if (page) page.classList.remove('is-eps');
+        if (box.n_back && NAPP.over.contains(box.n_back)) setFocus(box.n_back);
+    }
+
     function closeDetails(silent) {
         clearTimeout(NAPP.detTimer);
+        clearTimeout(NAPP.detIdle);
         if (NAPP.detPlayer) { stopPlayer(NAPP.detPlayer); NAPP.detPlayer = null; }
-        if (!NAPP.over || !NAPP.over.classList.contains('on')) return;
+        if (!overOn()) return;
         NAPP.over.classList.remove('on');
         NAPP.el.classList.remove('n-over-open');
         var back = NAPP.over.n_back;
-        setTimeout(function () { if (!NAPP.over.classList.contains('on')) NAPP.over.innerHTML = ''; }, 300);
+        setTimeout(function () { if (!overOn()) { NAPP.over.innerHTML = ''; NAPP.eps = null; } }, 300);
         if (!silent && back && NAPP.el.contains(back)) setFocus(back);
     }
 
@@ -3048,15 +3294,23 @@
         var el = document.createElement('div');
         el.className = 'n-app';
         el.innerHTML = '<div class="n-view"></div><div class="n-over"></div>' +
+            '<div class="n-splash"><div class="n-splash__n">N</div><div class="n-splash__spin"></div></div>' +
             '<div class="n-saver"><div class="n-saver__img"></div><div class="n-saver__shade"></div><div class="n-saver__clock"><div class="n-saver__time"></div><div class="n-saver__date"></div></div>' +
             '<div class="n-saver__info"><div class="n-saver__label"></div><div class="n-saver__title"></div><div class="n-meta n-saver__meta"></div></div></div>';
-        NAPP.rail = buildRail();
-        el.insertBefore(NAPP.rail, el.firstChild);
+        NAPP.nav = buildNav();
+        el.insertBefore(NAPP.nav, el.firstChild);
+        NAPP.splash = el.querySelector('.n-splash');
+        setTimeout(hideSplash, 4000);
         NAPP.el = el;
         NAPP.view = el.querySelector('.n-view');
         NAPP.over = el.querySelector('.n-over');
         NAPP.saver = el.querySelector('.n-saver');
         document.body.appendChild(el);
+    }
+
+    function hideSplash() {
+        if (!NAPP.splash || NAPP.splash.classList.contains('off')) return;
+        setTimeout(function () { NAPP.splash.classList.add('off'); }, 500);
     }
 
     function showApp() {
