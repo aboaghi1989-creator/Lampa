@@ -67,7 +67,13 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
             else if (msg.type === 'pause') player.pauseVideo();
             else if (msg.type === 'play') player.playVideo();
             else if (msg.type === 'mute') player.mute();
-            else if (msg.type === 'unmute') { player.unMute(); player.setVolume(d.volume || 100); }
+            else if (msg.type === 'unmute') {
+                player.unMute(); player.setVolume(d.volume || 100);
+                // if the TV refuses sound without a click, keep the picture going silently
+                setTimeout(function () {
+                    try { if (cur && player.getPlayerState() === 2) { player.mute(); player.playVideo(); send('nosound', { key: cur }); } } catch (x) {}
+                }, 700);
+            }
             else if (msg.type === 'seek') player.seekTo(d.time || 0, true);
         } catch (e) { send('error', { error: 'cmd', key: cur }); }
     });
