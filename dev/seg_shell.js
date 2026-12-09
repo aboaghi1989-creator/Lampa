@@ -146,26 +146,53 @@
         } catch (e) {}
     }
 
-    // TEMPORARY (dev): send an outline of MODS's screen to the developer's Mac on the home network
-    function devOutline(tag) {
-        try {
-            var a = Lampa.Activity.active(), root = a && a.activity && a.activity.render ? a.activity.render()[0] || a.activity.render() : document.body;
-            var out = [], n = 0;
-            (function walk(el, d) {
-                if (!el || n > 5000 || d > 40) return;
-                n++;
-                var own = '';
-                for (var c = el.firstChild; c; c = c.nextSibling) if (c.nodeType === 3) own += c.nodeValue;
-                own = own.replace(/\s+/g, ' ').trim().slice(0, 60);
-                var attrs = '';
-                if (el.attributes) for (var i = 0; i < el.attributes.length; i++) { var at = el.attributes[i]; if (/^data-/.test(at.name)) attrs += ' ' + at.name + '=' + String(at.value).slice(0, 40); }
-                out.push(new Array(d + 1).join(' ') + el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().replace(/\s+/g, '.') : '') + attrs + (own ? ' "' + own + '"' : ''));
-                for (var k = el.firstElementChild; k; k = k.nextElementSibling) walk(k, d + 1);
-            })(root, 0);
-            var x = new XMLHttpRequest();
-            x.open('POST', 'http://192.168.1.12:8765/' + tag, true);
-            x.send('component=' + (a && a.component) + ' url=' + location.href + '\n' + out.join('\n'));
-        } catch (e) {}
+    /* MODS's opens a show at season 1: go to the season and episode picked in Lampa N and start it */
+    function modsEpisode(obj) {
+        var want = NAPP.wantEp;
+        NAPP.wantEp = null;
+        if (!want || Date.now() - want.t > 30000 || want.season == null || want.episode == null) return;
+        var tag = 'S' + want.season + ':E' + want.episode, n = 0, seasonTried = 0, lastTry = 0, done = false;
+        loadCover(true);
+        function finish() { if (done) return; done = true; setTimeout(function () { loadCover(false); }, 300); }
+        function root() {
+            var r = obj && obj.activity && obj.activity.render ? obj.activity.render() : null;
+            r = r && r.jquery ? r[0] : r;
+            return r || document;
+        }
+        function num(t) { var m = String(t || '').match(/(\d+)/); return m ? +m[1] : null; }
+        (function look() {
+            var a = Lampa.Activity.active && Lampa.Activity.active();
+            if (a !== obj || done) { finish(); return; }
+            var R = root();
+            // the episode's tile, when the right season is showing
+            var tiles = R.querySelectorAll('.online_modss');
+            for (var i = 0; i < tiles.length; i++) {
+                var lab = tiles[i].querySelector('.online_modss__episode-number-season');
+                if (lab && String(lab.textContent).replace(/\s+/g, '') === tag) {
+                    var t = tiles[i];
+                    try { Lampa.Controller.collectionFocus(t, $(R)); } catch (x) {}
+                    try { $(t).trigger('hover:focus'); } catch (x) {}
+                    setTimeout(function () { try { $(t).trigger('hover:enter'); } catch (x) {} finish(); }, 250);
+                    return;
+                }
+            }
+            // otherwise press the season chip once the list has loaded
+            if (tiles.length && seasonTried < 2 && Date.now() - lastTry > 3000) {
+                lastTry = Date.now();
+                var chips = R.querySelectorAll('.modss-seasons__item');
+                for (var k = 0; k < chips.length; k++) {
+                    var sp = chips[k].querySelector('span');
+                    if (sp && num(sp.textContent) === want.season) {
+                        if (!chips[k].classList.contains('modss-chip--active') || seasonTried) { try { $(chips[k]).trigger('hover:enter'); } catch (x) {} }
+                        seasonTried++;
+                        break;
+                    }
+                }
+                if (!chips.length) seasonTried = 9; // no season chips: the episode may still appear
+            }
+            if (++n < 70) setTimeout(look, 200);
+            else finish(); // not found: leave MODS's page as it is
+        })();
     }
 
     function initApp() {
@@ -181,7 +208,7 @@
         menuEntry();
         Lampa.Listener.follow('activity', function () { setTimeout(menuEntry, 50); });
         Lampa.Listener.follow('activity', function (e) {
-            if (e && e.type === 'start' && e.component !== 'lampa_n_app') { setTimeout(function () { devOutline(e.component + '_a'); }, 3000); setTimeout(function () { devOutline(e.component + '_b'); }, 8000); }
+            if (e && e.type === 'start' && /modss/i.test(String(e.component || ''))) modsEpisode(e.object);
         });
         try { Lampa.Listener.follow('menu', function () { setTimeout(menuEntry, 0); }); } catch (e) {}
         var tries = 0, mt = setInterval(function () { menuEntry(); if (++tries > 20) clearInterval(mt); }, 1000);

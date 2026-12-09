@@ -132,6 +132,8 @@
                 obj.ln_done = true;
                 setTimeout(function () {
                     var ctx = obj.ln_ctx && obj.ln_ctx.season != null ? { season: obj.ln_ctx.season } : {};
+                    // MODS's then gets taken to this exact episode (seg_shell modsEpisode)
+                    NAPP.wantEp = btn === found.mods && obj.ln_ctx && obj.ln_ctx.episode != null ? { season: obj.ln_ctx.season, episode: obj.ln_ctx.episode, t: Date.now() } : null;
                     try { $(btn).trigger('hover:enter', ctx); } catch (e) {}
                     // an online source by name (Filmix, BWA…): pick it in Lampa's source menu
                     if (want !== 'mods' && btn === found.play) pickFromMenu(want);
