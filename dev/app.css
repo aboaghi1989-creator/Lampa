@@ -144,6 +144,11 @@ body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}
 .n-row.is-act .n-tile.is-f .n-tile__shade{opacity:1}
 .n-row.is-act .n-tile.is-f .n-tile__bdgs{display:flex}
 .n-row.is-act .n-tile.is-f .n-tick{opacity:1}
+/* Netflix move: the new title's picture and its description fade in inside the fixed frame */
+@keyframes nIn{from{opacity:.25}to{opacity:1}}
+.n-row.is-act .n-tile.n-in .n-tile__media,.n-row.is-act .n-rank.n-in .n-rank__box .n-tile__media{animation:nIn .2s ease-out}
+.n-row.is-act .n-row__info.n-in{animation:nIn .2s ease-out}
+.n-row.is-act .n-tile.is-f,.n-row.is-act .n-rank.is-f{z-index:2}
 .n-tile.is-play .n-tile__vid{opacity:1}
 .n-tile.is-play .n-tile__shade{opacity:.6}
 

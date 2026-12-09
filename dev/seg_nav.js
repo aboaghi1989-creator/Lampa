@@ -102,20 +102,33 @@
             for (var p = 0; p < items.length; p++) if (items[p] === prev) back = p > idx;
         }
         var fwd = !back && prev && prev !== 'again' && prev.parentNode === track;
-        if (fwd) {
-            // moving right: the old title closes at once, the new one sits in the first place and opens to the right
-            var boxes = [prev].concat(Array.prototype.slice.call(prev.querySelectorAll('.n-rank__box')));
-            boxes.forEach(function (b) { b.style.transition = 'none'; });
-            void prev.offsetWidth;
+        if (back || fwd) {
+            // Netflix TV (measured from Tony's video): the white frame never moves or grows. The old title and the
+            // new one change size at once, the new picture fades in inside the frame (~.2 s) and the posters
+            // beside it slide one step (~.16 s).
+            var cur = items[idx];
+            var boxes = [prev, cur].concat(Array.prototype.slice.call(prev.querySelectorAll('.n-rank__box')), cur ? Array.prototype.slice.call(cur.querySelectorAll('.n-rank__box')) : []);
+            boxes.forEach(function (b) { if (b) b.style.transition = 'none'; });
+            void track.offsetWidth;
             x = 0;
             for (var k2 = 0; k2 < idx; k2++) x += (row.n_unit || items[k2].offsetWidth) + g;
-            setTimeout(function () { boxes.forEach(function (b) { b.style.transition = ''; }); }, 30);
-        }
-        if (back || fwd) {
             track.style.transition = 'none';
             track.style.transform = 'translateX(' + (-Math.max(0, x)) + 'px)';
+            var step = (row.n_unit || 0) + g, after = [];
+            for (var a = idx + 1; a < items.length && a <= idx + 8; a++) after.push(items[a]);
+            if (step > g) after.forEach(function (it) { it.style.transition = 'none'; it.style.transform = 'translateX(' + (fwd ? step : -step) + 'px)'; });
+            if (cur) { cur.classList.remove('n-in'); }
+            var info = row.querySelector('.n-row__info');
+            if (info) info.classList.remove('n-in');
             void track.offsetWidth;
             track.style.transition = '';
+            if (cur) cur.classList.add('n-in');
+            if (info) info.classList.add('n-in');
+            after.forEach(function (it) { it.style.transition = 'transform .16s cubic-bezier(.2,.8,.2,1)'; it.style.transform = ''; });
+            setTimeout(function () {
+                boxes.forEach(function (b) { if (b) b.style.transition = ''; });
+                after.forEach(function (it) { if (!it.style.transform) it.style.transition = ''; });
+            }, 200);
             return;
         }
         track.style.transform = 'translateX(' + (-Math.max(0, x)) + 'px)';
