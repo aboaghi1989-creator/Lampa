@@ -4490,6 +4490,16 @@
         Lampa.Activity.push({ url: '', title: 'Lampa N', component: 'lampa_n_app', page: 1 });
     }
 
+    function menuEntry() {
+        try {
+            var list = $('.menu .menu__list').eq(0);
+            if (!list.length || list.find('.ln-menu-n').length) return;
+            var item = $('<li class="menu__item selector ln-menu-n"><div class="menu__ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 20V4l12 16V4"/></svg></div><div class="menu__text">Lampa N</div></li>');
+            item.on('hover:enter', openApp);
+            list.prepend(item);
+        } catch (e) {}
+    }
+
     function initApp() {
         Lampa.Component.add('lampa_n_app', AppComponent);
         // Any other screen showing: keep the app hidden
@@ -4499,12 +4509,10 @@
                 setTimeout(function () { try { if (Lampa.Activity.active() === e.object) Lampa.Activity.backward(); } catch (x) {} }, 30);
             }
         });
-        // menu entry in classic Lampa to come back
-        try {
-            var item = $('<li class="menu__item selector"><div class="menu__ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 20V4l12 16V4"/></svg></div><div class="menu__text">Lampa N</div></li>');
-            item.on('hover:enter', openApp);
-            $('.menu .menu__list').eq(0).prepend(item);
-        } catch (e) {}
+        // menu entry in classic Lampa to come back (Lampa may build or rebuild its menu after plugins start)
+        menuEntry();
+        Lampa.Listener.follow('activity', function () { setTimeout(menuEntry, 50); });
+        var tries = 0, mt = setInterval(function () { menuEntry(); if (++tries > 20) clearInterval(mt); }, 1000);
         checkReminders();
         if (bool(field('ln_app'))) setTimeout(openApp, 200);
         else bootDrop();
