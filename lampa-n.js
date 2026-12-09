@@ -2891,7 +2891,9 @@
     /* \u2500\u2500 Digital Digest: clean trailers as plain video files (PeerTube, trailers.ddigest.com) \u2500\u2500 */
     var DD = 'https://trailers.ddigest.com';
     function ddNorm(s) { return String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ''); }
-    function ddFind(d, cb) {
+    function devRep(tag, o) { try { var x = new XMLHttpRequest(); x.open('POST', 'http://192.168.1.12:8765/' + tag, true); x.send(JSON.stringify(o)); } catch (e) {} } // TEMP
+    function ddFind(d, cb0) {
+        var cb = function (v) { devRep('dd', { t: titleOf(d), v: v }); cb0(v); }; // TEMP
         if (!bool(field('ln_dd')) || !d || !d.id) return cb(null);
         var tv = isTv(d), y = parseInt(yearOf(d), 10) || 0, done = false;
         function fin(v) { if (!done) { done = true; cb(v); } }
@@ -2899,7 +2901,9 @@
         function look(title) {
             var want = ddNorm(title);
             if (!want) return fin(null);
+            devRep('ddq', { t: title });
             getJSON(DD + '/api/v1/search/videos?search=' + encodeURIComponent(title) + '&count=25', function (j) {
+                devRep('ddj', { t: title, n: j && j.total, typ: typeof j, s: String(JSON.stringify(j)).slice(0, 300) });
                 var best = null, bs = -1;
                 ((j && j.data) || []).forEach(function (v) {
                     // names look like "DUNE: PART THREE (2026) - Final Trailer [4K Ultra HD]"
@@ -2925,7 +2929,7 @@
                     var f = files.filter(function (x) { return x.resolution.id <= 1080; })[0] || files[files.length - 1];
                     fin({ key: 'dd:' + best.uuid, url: f.fileUrl, q: f.resolution.label, name: best.name });
                 }, function () { fin(null); });
-            }, function () { fin(null); });
+            }, function (a, b) { devRep('dderr', { t: title, a: String(a && (a.status || a)), b: String(b) }); fin(null); });
         }
         var orig = tv ? d.original_name : d.original_title;
         if (d.original_language === 'en' && orig) return look(orig);
