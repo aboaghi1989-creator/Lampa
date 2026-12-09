@@ -136,10 +136,35 @@
     function menuEntry() {
         try {
             var list = $('.menu .menu__list').eq(0);
-            if (!list.length || list.find('.ln-menu-n').length) return;
+            if (!list.length) return;
+            var have = list.children('.ln-menu-n');
+            // Lampa sorts its menu by a saved order that puts new entries last: keep Lampa N first
+            if (have.length) { if (list.children().first()[0] !== have[0]) list.prepend(have); return; }
             var item = $('<li class="menu__item selector ln-menu-n"><div class="menu__ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 20V4l12 16V4"/></svg></div><div class="menu__text">Lampa N</div></li>');
             item.on('hover:enter', openApp);
             list.prepend(item);
+        } catch (e) {}
+    }
+
+    // TEMPORARY (dev): send an outline of MODS's screen to the developer's Mac on the home network
+    function devOutline(tag) {
+        try {
+            var a = Lampa.Activity.active(), root = a && a.activity && a.activity.render ? a.activity.render()[0] || a.activity.render() : document.body;
+            var out = [], n = 0;
+            (function walk(el, d) {
+                if (!el || n > 5000 || d > 40) return;
+                n++;
+                var own = '';
+                for (var c = el.firstChild; c; c = c.nextSibling) if (c.nodeType === 3) own += c.nodeValue;
+                own = own.replace(/\s+/g, ' ').trim().slice(0, 60);
+                var attrs = '';
+                if (el.attributes) for (var i = 0; i < el.attributes.length; i++) { var at = el.attributes[i]; if (/^data-/.test(at.name)) attrs += ' ' + at.name + '=' + String(at.value).slice(0, 40); }
+                out.push(new Array(d + 1).join(' ') + el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().replace(/\s+/g, '.') : '') + attrs + (own ? ' "' + own + '"' : ''));
+                for (var k = el.firstElementChild; k; k = k.nextElementSibling) walk(k, d + 1);
+            })(root, 0);
+            var x = new XMLHttpRequest();
+            x.open('POST', 'http://192.168.1.12:8765/' + tag, true);
+            x.send('component=' + (a && a.component) + ' url=' + location.href + '\n' + out.join('\n'));
         } catch (e) {}
     }
 
@@ -155,6 +180,10 @@
         // menu entry in classic Lampa to come back (Lampa may build or rebuild its menu after plugins start)
         menuEntry();
         Lampa.Listener.follow('activity', function () { setTimeout(menuEntry, 50); });
+        Lampa.Listener.follow('activity', function (e) {
+            if (e && e.type === 'start' && e.component !== 'lampa_n_app') { setTimeout(function () { devOutline(e.component + '_a'); }, 3000); setTimeout(function () { devOutline(e.component + '_b'); }, 8000); }
+        });
+        try { Lampa.Listener.follow('menu', function () { setTimeout(menuEntry, 0); }); } catch (e) {}
         var tries = 0, mt = setInterval(function () { menuEntry(); if (++tries > 20) clearInterval(mt); }, 1000);
         checkReminders();
         if (bool(field('ln_app'))) setTimeout(openApp, 200);
