@@ -13,6 +13,7 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 - TCL Android TV at **192.168.1.2** on the home Wi-Fi. Developer options + network debugging on.
 - Connect: install platform-tools (`winget install Google.PlatformTools` or `brew install android-platform-tools`), then `adb connect 192.168.1.2:5555` and accept "Allow USB debugging" on the TV.
+- Driving it: check where the focus is (screenshot) before sending a key sequence — OK on a Settings row toggles it. Screenshots take 1–2 s on this TV; macOS has no `timeout` command. Lampa's package is `top.rootu.lampa`; its WebView is **not** debuggable.
 - Useful: `adb exec-out screencap -p > shot.png` to see the screen; `adb shell input keyevent KEYCODE_DPAD_DOWN` (UP/LEFT/RIGHT/ENTER=23/BACK=4) to drive the remote; `adb logcat | grep -i chromium` for JS errors.
 - Lampa runs in a WebView. If it is debuggable, `adb forward tcp:9222 localabstract:webview_devtools_remote_<pid>` (find with `adb shell cat /proc/net/unix | grep devtools`) then open `chrome://inspect` to see the live DOM. This is what is needed to redesign MODS's screens and deep-link episodes.
 - Lampa's own source code is public (github.com/yumata/lampa-source): reference for its plugin API, templates and CSS classes.
@@ -20,7 +21,8 @@ Read this first. It carries everything from the earlier chat so work continues w
 ## How Lampa N loads (do not break this chain)
 
 1. In Lampa → Settings → Extensions the TV has the plugin URL `https://cdn.jsdelivr.net/gh/aboaghi1989-creator/Lampa@main/loader-n.js`.
-2. `loader-n.js` (never changes) downloads `lampa-n.js` from raw.githubusercontent (`?t=` cache-buster), falls back to jsDelivr `@main`, stores the code in localStorage `lampa_n_code`, and runs it. So **releasing = pushing a new `lampa-n.js` to `main`, then restarting Lampa.**
+2. `loader-n.js` (rarely changes) puts up a black "N" cover at once (`#ln-boot`, hides Lampa's own loading screen), downloads `lampa-n.js` from raw.githubusercontent (`?t=` cache-buster), falls back to jsDelivr `@main`, stores the code in localStorage `lampa_n_code`, and runs it. If Lampa becomes ready before GitHub answers, it runs the saved copy at once and keeps the fresh one for next start. So **releasing = pushing a new `lampa-n.js` to `main`, then restarting Lampa** (rarely a second restart). `lampa-n.js` removes the cover when its own splash is up (`bootDrop`).
+   - Changing `loader-n.js` reaches the TV only through jsDelivr: purge with `curl https://purge.jsdelivr.net/gh/aboaghi1989-creator/Lampa@main/loader-n.js` (throttled after a few purges for ~40 min; the branch copy otherwise refreshes within 12 h).
 3. `ln-yt.html` is the trailer player page, served by **GitHub Pages** at `https://aboaghi1989-creator.github.io/Lampa/ln-yt.html` (Pages is enabled on `main`, root). One persistent iframe that swaps videos with `loadVideoById`; protocol is `postMessage({lnb:id,type,data})`: commands `load/stop/pause/play/mute/unmute/seek`, events `hello/ready/state/error/nosound/fail`.
 4. Old plugin **Lampa Plus** (`lampa-plus.js`, `loader.js`) must stay switched off; Lampa N refuses to run alongside it.
 
@@ -36,22 +38,27 @@ Read this first. It carries everything from the earlier chat so work continues w
   - `seg_new` New & popular, `seg_search` search with on-screen keyboard, `seg_det` full-screen details page (menu: Play, Torrents, Episodes, Trailer, My list, Remind me; cinema mode after 7 s), episodes panel, **Netflix-style torrents page** (Lampa.Parser + Lampa.Torrent, episode/season filters), `seg_saver` screensaver, `seg_shell` app shell, splash, show/hide, Back-from-MODS's returns to the app.
 - `dev/app.css` — the app stylesheet, written in px for a 1280-wide design; the build converts px→vw (/12.8). Lines starting `body.ln-n .player` stay as written (Lampa's player, in em).
 - `dev/build.py` — `python dev/build.py` builds `lampa-n.js` from the above with the version in `dev/VERSION`. Bump VERSION for every release (it shows in Lampa's settings and the app).
-- `dev/test/` — Playwright harness: `h4.html` fakes Lampa (Storage, Activity, Controller, TMDB, Favorite…), `ownstub.html` fakes the trailer page, `t20.py` shared helpers. Run e.g. `python dev/test/t31.py` (needs `pip install playwright && playwright install chromium`). Screenshots go to /tmp. Tests: t30/t31 screens, t40 shared trailer player, t41 Play→MODS's→Back, t42 tile motion, t43 torrents, t44 settings + player, t45 episode→torrents.
+- `dev/test/` — Playwright harness: `h4.html` fakes Lampa (Storage, Activity, Controller, TMDB, Favorite…), `ownstub.html` fakes the trailer page, `t20.py` shared helpers. Run e.g. `python dev/test/t31.py` (needs `pip install playwright && playwright install chromium`). Screenshots go to /tmp. Tests: t30/t31 screens, t40 shared trailer player, t41 Play→MODS's→Back, t42 tile motion, t43 torrents, t44 settings + player, t45 episode→torrents, t46 avatar menu, start-up cover, episode marks, episode→Play→Back.
 
 ## Design preview
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State at handoff (v2.9)
+## State (v2.15, 9 Dec 2026)
+
+On the TV and confirmed. Since 2.9: avatar menu Up/Down works (Settings / Screensaver / Classic Lampa); screensaver's first key only wakes; start-up cover from the loader; home hero from a remembered list (`ln_hero_cache`) and fetched while Lampa starts; trailer player (YouTube) starts 1.5 s after home shows; rows load w300 backdrops, the focused tile gets a sharp w780 one; trailer lookups remembered for 7 days (`ln_tr_store`); tile previews 480p, reveal 0.5 s (measured on the TV: shown 2.8–3.4 s after focus); episodes show watched tick + progress (Lampa.Timeline), seasons switch on focus, no mixed seasons; Play keeps the details page underneath so Back returns to the episode; if MODS's failed to load, no 6 s wait (notice + Lampa's source menu), and closing that menu returns to Lampa N. **Settings → About shows start-up and trailer timings** measured on the device.
+
+TV source menu (for `pickFromMenu`): Torrents, BWA, Online (Filmix v1.0.7). MODS's sometimes fails to load at start (Lampa's own notice "some plugins could not be loaded (http://modss.tv/)").
+
+### Earlier state (v2.9)
 
 Done and on the TV up to 2.7 (2.8 and 2.9 built, need pushing): Netflix home with hero card and top nav, rows with wide focused tile + posters, Top 10, details page, episodes, search, New & popular, My list, settings screen, restyled player, splash, screensaver, fast trailers via GitHub Pages player with sound setting, logos and clean backdrops, Play → MODS's auto-press with black cover, dark theme over classic Lampa (CUB colour theme disabled while Netflix look is on), torrents page, default-source setting `ln_play_src` (mods / torrents / filmix / bwa / online / ask).
 
 ## Open work (in this order)
 
-1. Push `lampa-n.js` 2.9 and confirm on the TV (screenshots via adb).
-2. Measure real trailer start time and smoothness on the TV; tune `startTile` delay (350 ms), reveal delay (1100 ms), crop (1.42) and any lag while moving through posters.
+1. Confirm the new loader reached the TV (jsDelivr was throttled on 9 Dec): on restart the black N should show from ~7 s and Lampa's classic home must not flash; About shows a "loader" time.
+2. Start-up: after Lampa N opens, the TV is busy ~3.5 s (Lampa builds its classic home underneath, other plugins start). Ideas: build home rows after the hero, fewer rows at first.
 3. Inspect MODS's DOM live and build the approved **MODS** and **MODSVoice** designs (restyle or replace its pages; keep its playback).
 4. Episode deep link: picking an episode should start that exact episode in MODS's / Filmix (today it opens the show in the source). For season-pack torrents, auto-pick the episode's file in TorrServer's file list.
-5. Check source names in Lampa's play menu on the TV (Filmix, BWA, Online…) so `pickFromMenu` matches them; add any others he has.
-6. Player: "Next episode" card from the preview; verify the restyle against the real player DOM.
-7. Anything else from his photos: compare every screen with the preview one-to-one.
+5. Player: "Next episode" card from the preview; verify the restyle against the real player DOM.
+6. Anything else from his photos: compare every screen with the preview one-to-one.
