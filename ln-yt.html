@@ -77,6 +77,19 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
             });
         }
         setTimeout(function () { send('dbg', o); }, 300);
+        // progressive test, 20 s, in a hidden second video (only on the shared preview player)
+        if (id === 'lnpv') setTimeout(function () {
+            var tv = document.createElement('video'), t0 = Date.now();
+            tv.muted = true; tv.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0';
+            document.body.appendChild(tv);
+            ['loadstart', 'progress', 'loadedmetadata', 'loadeddata', 'canplay', 'playing', 'waiting', 'stalled', 'error'].forEach(function (ev) {
+                var n = 0;
+                tv.addEventListener(ev, function () { if (n++ < 2) send('dbg', { ev: 'P_' + ev, ms: Date.now() - t0, rs: tv.readyState, w: tv.videoWidth, b: tv.buffered.length ? tv.buffered.end(0) : 0, err: tv.error && (tv.error.code + ' ' + tv.error.message) }); });
+            });
+            tv.src = 'https://trailers.ddigest.com/static/streaming-playlists/hls/9195274c-3a98-4d90-b9f1-a6a216c75ac1/2a20507a-e84b-4dd5-8045-8bf96824f988-1080-fragmented.mp4';
+            tv.play()['catch'](function (e) { send('dbg', { ev: 'P_rej', e: String(e) }); });
+            setTimeout(function () { send('dbg', { ev: 'P_20s', rs: tv.readyState, ns: tv.networkState, t: tv.currentTime, w: tv.videoWidth, h: tv.videoHeight, b: tv.buffered.length ? tv.buffered.end(0) : 0, err: tv.error && tv.error.code }); tv.removeAttribute('src'); tv.load(); }, 20000);
+        }, 1500);
     } catch (e) {}
 
     var s = document.createElement('script');
