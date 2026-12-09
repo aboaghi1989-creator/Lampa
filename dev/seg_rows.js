@@ -510,6 +510,9 @@
         if (tint) tint.classList.remove('on');
         NAPP.view.innerHTML = '';
         NAPP.view.className = 'n-view';
+        // the old focus may sit in the top bar (avatar, a tab): take its ring off too
+        if (NAPP.focusEl) { NAPP.focusEl.classList.remove('is-f'); $(NAPP.focusEl).trigger('n:blur'); }
+        $(NAPP.nav).find('.is-f').removeClass('is-f');
         NAPP.focusEl = null;
         NAPP.lastContent = null;
     }

@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.33
+ * Lampa N v2.34
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.33';
+    var VERSION = '2.34';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2988,7 +2988,7 @@
     }
     OwnPlayer.prototype.url = function () {
         var base = Lampa.Storage.get('ln_yt_page', '') || 'https://aboaghi1989-creator.github.io/Lampa/ln-yt.html';
-        return base + '?v=8&id=' + encodeURIComponent(this.id);
+        return base + '?v=9&id=' + encodeURIComponent(this.id) + (this.ytDelay ? '&yd=' + this.ytDelay : '');
     };
     OwnPlayer.prototype.mount = function (holder) {
         var f = document.createElement('iframe');
@@ -3001,7 +3001,7 @@
         this.frame = f;
         var me = this;
         clearTimeout(this.check);
-        this.check = setTimeout(function () { if (!me.ready) { me.ok = false; dbg('own trailer player unreachable'); } }, 10000);
+        this.check = setTimeout(function () { if (!me.ready && !me.dready) { me.ok = false; dbg('own trailer player unreachable'); } }, 10000 + (this.ytDelay || 0));
         OwnPlayer.all[this.id] = this;
     };
     OwnPlayer.all = {};
@@ -3074,7 +3074,7 @@
         }
         if (m.type === 'dready') {
             // the page can play plain video files at once (YouTube's player may still be starting)
-            this.dready = true;
+            this.dready = true; this.ok = true;
             if (this.pending && this.key && this.vurl) { this.pending = false; this.send(); }
             return;
         }
@@ -3149,6 +3149,8 @@
             NAPP.el.insertBefore(w, NAPP.el.firstChild);
             this.el = w;
             this.p = new OwnPlayer('lnpv');
+            // at start-up the TV is busy: plain videos can play at once, YouTube's heavy player (now only the fallback) loads a little later
+            if (bool(field('ln_dd'))) this.p.ytDelay = 4000;
             this.p.mount(w.querySelector('.n-pv__in'));
         },
         usable: function () {
@@ -3825,6 +3827,9 @@
         if (tint) tint.classList.remove('on');
         NAPP.view.innerHTML = '';
         NAPP.view.className = 'n-view';
+        // the old focus may sit in the top bar (avatar, a tab): take its ring off too
+        if (NAPP.focusEl) { NAPP.focusEl.classList.remove('is-f'); $(NAPP.focusEl).trigger('n:blur'); }
+        $(NAPP.nav).find('.is-f').removeClass('is-f');
         NAPP.focusEl = null;
         NAPP.lastContent = null;
     }
@@ -4780,7 +4785,7 @@
         mark('hero');
         setTimeout(function () {
             NAPP.splash.classList.add('off'); mark('home');
-            setTimeout(function () { PV.init(); mark('pv'); }, 1500);
+            setTimeout(function () { PV.init(); mark('pv'); }, bool(field('ln_dd')) ? 200 : 1500);
         }, 150);
     }
 

@@ -25,7 +25,7 @@
         mark('hero');
         setTimeout(function () {
             NAPP.splash.classList.add('off'); mark('home');
-            setTimeout(function () { PV.init(); mark('pv'); }, 1500);
+            setTimeout(function () { PV.init(); mark('pv'); }, bool(field('ln_dd')) ? 200 : 1500);
         }, 150);
     }
 

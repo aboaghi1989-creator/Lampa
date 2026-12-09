@@ -147,7 +147,7 @@
     }
     OwnPlayer.prototype.url = function () {
         var base = Lampa.Storage.get('ln_yt_page', '') || 'https://aboaghi1989-creator.github.io/Lampa/ln-yt.html';
-        return base + '?v=8&id=' + encodeURIComponent(this.id);
+        return base + '?v=9&id=' + encodeURIComponent(this.id) + (this.ytDelay ? '&yd=' + this.ytDelay : '');
     };
     OwnPlayer.prototype.mount = function (holder) {
         var f = document.createElement('iframe');
@@ -160,7 +160,7 @@
         this.frame = f;
         var me = this;
         clearTimeout(this.check);
-        this.check = setTimeout(function () { if (!me.ready) { me.ok = false; dbg('own trailer player unreachable'); } }, 10000);
+        this.check = setTimeout(function () { if (!me.ready && !me.dready) { me.ok = false; dbg('own trailer player unreachable'); } }, 10000 + (this.ytDelay || 0));
         OwnPlayer.all[this.id] = this;
     };
     OwnPlayer.all = {};
@@ -233,7 +233,7 @@
         }
         if (m.type === 'dready') {
             // the page can play plain video files at once (YouTube's player may still be starting)
-            this.dready = true;
+            this.dready = true; this.ok = true;
             if (this.pending && this.key && this.vurl) { this.pending = false; this.send(); }
             return;
         }
@@ -308,6 +308,8 @@
             NAPP.el.insertBefore(w, NAPP.el.firstChild);
             this.el = w;
             this.p = new OwnPlayer('lnpv');
+            // at start-up the TV is busy: plain videos can play at once, YouTube's heavy player (now only the fallback) loads a little later
+            if (bool(field('ln_dd'))) this.p.ytDelay = 4000;
             this.p.mount(w.querySelector('.n-pv__in'));
         },
         usable: function () {
