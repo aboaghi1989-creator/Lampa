@@ -2158,6 +2158,25 @@
         return p.filter(function (x) { return x; }).map(function (x) { return '<span>' + x + '</span>'; }).join('');
     }
 
+    // seasons or running time and the age box, from a full TMDB answer (as Netflix's line under a title)
+    function ageOf(full, tv) {
+        var age = '';
+        try {
+            if (tv) ((full.content_ratings && full.content_ratings.results) || []).forEach(function (r) { if (!age && (r.iso_3166_1 === 'RU' || r.iso_3166_1 === 'US') && r.rating) age = r.rating; });
+            else ((full.release_dates && full.release_dates.results) || []).forEach(function (r) { if (!age && (r.iso_3166_1 === 'RU' || r.iso_3166_1 === 'US')) (r.release_dates || []).forEach(function (x) { if (!age && x.certification) age = x.certification; }); });
+        } catch (e) {}
+        return age;
+    }
+    function lengthBits(full, tv) {
+        var out = [], age = ageOf(full, tv);
+        var mins = full.runtime || (full.episode_run_time && full.episode_run_time[0]) || 0;
+        if (tv && full.number_of_seasons) out.push('<span>' + full.number_of_seasons + ' ' + esc(L(full.number_of_seasons === 1 ? '\u0441\u0435\u0437\u043e\u043d' : full.number_of_seasons < 5 ? '\u0441\u0435\u0437\u043e\u043d\u0430' : '\u0441\u0435\u0437\u043e\u043d\u043e\u0432', full.number_of_seasons > 1 ? 'seasons' : 'season')) + '</span>');
+        else if (mins) out.push('<span>' + (Math.floor(mins / 60) ? Math.floor(mins / 60) + L(' \u0447 ', ' h ') : '') + (mins % 60) + L(' \u043c\u0438\u043d', ' min') + '</span>');
+        if (age) out.push('<span class="n-age">' + esc(/^\d+$/.test(age) ? age + '+' : age) + '</span>');
+        return out;
+    }
+    function fullUrl(d) { var tv = isTv(d); return (tv ? 'tv/' : 'movie/') + d.id + '?append_to_response=credits,' + (tv ? 'content_ratings' : 'release_dates'); }
+
     /* \u2500\u2500 open the real Lampa card (MODS's lives there) \u2500\u2500 */
     // where Play goes: MODS's, Lampa N's torrents, an online source from Lampa's list (Filmix, BWA\u2026) or Lampa's own menu
     function playSource() { return String(field('ln_play_src') || 'mods'); }
@@ -3624,14 +3643,21 @@
             var info = row.querySelector('.n-row__info');
             if (info && info.n_data !== d) {
                 info.n_data = d;
-                info.innerHTML = '<div class="n-meta">' + metaHtml(d) + '</div><p>' + esc(d.overview || '') + '</p>';
-                // saved cards sometimes come without a description: fetch it
-                if (!d.overview && d.id) tmdb((isTv(d) ? 'tv/' : 'movie/') + d.id, function (j) {
-                    if (!j || info.n_data !== d) return;
-                    if (j.overview) d.overview = j.overview;
-                    if (!d.genre_ids && j.genres) d.genre_ids = j.genres.map(function (g) { return g.id; });
-                    info.innerHTML = '<div class="n-meta">' + metaHtml(d) + '</div><p>' + esc(d.overview || '') + '</p>';
-                });
+                var draw = function () { info.innerHTML = '<div class="n-meta">' + metaHtml(d) + (d.n_len || []).join('') + '</div><p>' + esc(d.overview || '') + '</p>'; };
+                draw();
+                // Netflix's line also has seasons or running time and the age box: fetched once the title is
+                // held a moment (not while the remote runs along the row); the details page reuses this answer
+                clearTimeout(NAPP.lenTimer);
+                if (!d.n_len && d.id) NAPP.lenTimer = setTimeout(function () {
+                    if (info.n_data !== d) return;
+                    tmdb(fullUrl(d), function (j) {
+                        if (!j) return;
+                        if (j.overview && !d.overview) d.overview = j.overview;
+                        if (!d.genre_ids && j.genres) d.genre_ids = j.genres.map(function (g) { return g.id; });
+                        d.n_len = lengthBits(j, isTv(d));
+                        if (info.n_data === d) draw();
+                    });
+                }, d.overview ? 600 : 50);
             }
         }
         startTile(el, d);
@@ -4353,7 +4379,7 @@
             });
         }, 400);
 
-        tmdb((tv ? 'tv/' : 'movie/') + d.id + '?append_to_response=credits,' + (tv ? 'content_ratings' : 'release_dates'), function (full) {
+        tmdb(fullUrl(d), function (full) {
             if (!full || !overOn() || !NAPP.over.contains(page)) return;
             page.n_full = full;
             if (opt.torrents) openTorrents(full, d, opt.ctx);

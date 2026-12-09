@@ -305,14 +305,21 @@
             var info = row.querySelector('.n-row__info');
             if (info && info.n_data !== d) {
                 info.n_data = d;
-                info.innerHTML = '<div class="n-meta">' + metaHtml(d) + '</div><p>' + esc(d.overview || '') + '</p>';
-                // saved cards sometimes come without a description: fetch it
-                if (!d.overview && d.id) tmdb((isTv(d) ? 'tv/' : 'movie/') + d.id, function (j) {
-                    if (!j || info.n_data !== d) return;
-                    if (j.overview) d.overview = j.overview;
-                    if (!d.genre_ids && j.genres) d.genre_ids = j.genres.map(function (g) { return g.id; });
-                    info.innerHTML = '<div class="n-meta">' + metaHtml(d) + '</div><p>' + esc(d.overview || '') + '</p>';
-                });
+                var draw = function () { info.innerHTML = '<div class="n-meta">' + metaHtml(d) + (d.n_len || []).join('') + '</div><p>' + esc(d.overview || '') + '</p>'; };
+                draw();
+                // Netflix's line also has seasons or running time and the age box: fetched once the title is
+                // held a moment (not while the remote runs along the row); the details page reuses this answer
+                clearTimeout(NAPP.lenTimer);
+                if (!d.n_len && d.id) NAPP.lenTimer = setTimeout(function () {
+                    if (info.n_data !== d) return;
+                    tmdb(fullUrl(d), function (j) {
+                        if (!j) return;
+                        if (j.overview && !d.overview) d.overview = j.overview;
+                        if (!d.genre_ids && j.genres) d.genre_ids = j.genres.map(function (g) { return g.id; });
+                        d.n_len = lengthBits(j, isTv(d));
+                        if (info.n_data === d) draw();
+                    });
+                }, d.overview ? 600 : 50);
             }
         }
         startTile(el, d);

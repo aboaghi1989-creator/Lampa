@@ -43,6 +43,25 @@
         return p.filter(function (x) { return x; }).map(function (x) { return '<span>' + x + '</span>'; }).join('');
     }
 
+    // seasons or running time and the age box, from a full TMDB answer (as Netflix's line under a title)
+    function ageOf(full, tv) {
+        var age = '';
+        try {
+            if (tv) ((full.content_ratings && full.content_ratings.results) || []).forEach(function (r) { if (!age && (r.iso_3166_1 === 'RU' || r.iso_3166_1 === 'US') && r.rating) age = r.rating; });
+            else ((full.release_dates && full.release_dates.results) || []).forEach(function (r) { if (!age && (r.iso_3166_1 === 'RU' || r.iso_3166_1 === 'US')) (r.release_dates || []).forEach(function (x) { if (!age && x.certification) age = x.certification; }); });
+        } catch (e) {}
+        return age;
+    }
+    function lengthBits(full, tv) {
+        var out = [], age = ageOf(full, tv);
+        var mins = full.runtime || (full.episode_run_time && full.episode_run_time[0]) || 0;
+        if (tv && full.number_of_seasons) out.push('<span>' + full.number_of_seasons + ' ' + esc(L(full.number_of_seasons === 1 ? 'сезон' : full.number_of_seasons < 5 ? 'сезона' : 'сезонов', full.number_of_seasons > 1 ? 'seasons' : 'season')) + '</span>');
+        else if (mins) out.push('<span>' + (Math.floor(mins / 60) ? Math.floor(mins / 60) + L(' ч ', ' h ') : '') + (mins % 60) + L(' мин', ' min') + '</span>');
+        if (age) out.push('<span class="n-age">' + esc(/^\d+$/.test(age) ? age + '+' : age) + '</span>');
+        return out;
+    }
+    function fullUrl(d) { var tv = isTv(d); return (tv ? 'tv/' : 'movie/') + d.id + '?append_to_response=credits,' + (tv ? 'content_ratings' : 'release_dates'); }
+
     /* ── open the real Lampa card (MODS's lives there) ── */
     // where Play goes: MODS's, Lampa N's torrents, an online source from Lampa's list (Filmix, BWA…) or Lampa's own menu
     function playSource() { return String(field('ln_play_src') || 'mods'); }

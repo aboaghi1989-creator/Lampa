@@ -98,7 +98,7 @@
             });
         }, 400);
 
-        tmdb((tv ? 'tv/' : 'movie/') + d.id + '?append_to_response=credits,' + (tv ? 'content_ratings' : 'release_dates'), function (full) {
+        tmdb(fullUrl(d), function (full) {
             if (!full || !overOn() || !NAPP.over.contains(page)) return;
             page.n_full = full;
             if (opt.torrents) openTorrents(full, d, opt.ctx);
