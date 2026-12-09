@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.31
+ * Lampa N v2.32
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.31';
+    var VERSION = '2.32';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2988,7 +2988,7 @@
     }
     OwnPlayer.prototype.url = function () {
         var base = Lampa.Storage.get('ln_yt_page', '') || 'https://aboaghi1989-creator.github.io/Lampa/ln-yt.html';
-        return base + '?v=7&id=' + encodeURIComponent(this.id);
+        return base + '?v=8&id=' + encodeURIComponent(this.id);
     };
     OwnPlayer.prototype.mount = function (holder) {
         var f = document.createElement('iframe');
@@ -3105,9 +3105,35 @@
         if (m.type === 'error') this.next('error ' + d.error);
     };
 
+    var keySynth = false, keyUpSeen = { k: 0, t: 0 };
+    window.addEventListener('keyup', function (e) { if (!keySynth) keyUpSeen = { k: e.keyCode, t: Date.now() }; }, true);
     window.addEventListener('message', function (e) {
         var m = e.data;
         if (!m || typeof m !== 'object' || !m.lnb) return;
+        if (m.type === 'key') {
+            // a remote key that went into a trailer frame: replay it here, where Lampa listens
+            try {
+                var k = (m.data && m.data.k) | 0;
+                var a = document.activeElement;
+                if (a && a.tagName === 'IFRAME') a.blur();
+                window.focus();
+                var t = m.data.t === 'keyup' ? 'keyup' : 'keydown';
+                // the release already reached the app by itself: a late press would read as a long press
+                // (OK acts on release in Lampa, so a late OK press is dropped; arrows act on press and still go through)
+                if (t === 'keydown' && keyUpSeen.k === k && Date.now() - keyUpSeen.t < 250 && /^(13|29443|65385|117)$/.test(String(k))) k = 0;
+                if (t === 'keyup' && keyUpSeen.k === k && Date.now() - keyUpSeen.t < 250) k = 0;
+                if (k) {
+                    keySynth = true;
+                    var ev = document.createEvent('Event');
+                    ev.initEvent(t, true, true);
+                    try { Object.defineProperty(ev, 'keyCode', { get: function () { return k; } }); Object.defineProperty(ev, 'which', { get: function () { return k; } }); } catch (x) {}
+                    window.dispatchEvent(ev);
+                    keySynth = false;
+                    if (t === 'keyup') keyUpSeen = { k: k, t: Date.now() };
+                }
+            } catch (x) {}
+            return;
+        }
         var p = OwnPlayer.all[m.lnb];
         if (p) p.onMsg(m);
     });

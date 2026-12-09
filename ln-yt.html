@@ -136,6 +136,17 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
         try { parent.postMessage({ lnb: id, type: type, data: data || {} }, '*'); } catch (e) {}
     }
 
+    // the remote belongs to Lampa N: a key that lands here is sent back, and focus goes back to the app
+    function giveBack() { try { window.blur(); parent.focus(); } catch (e) {} }
+    function passKey(e) {
+        e.preventDefault(); e.stopPropagation();
+        send('key', { k: e.keyCode || e.which || 0, t: e.type });
+        giveBack();
+    }
+    window.addEventListener('keydown', passKey, true);
+    window.addEventListener('keyup', passKey, true);
+    window.addEventListener('focus', giveBack);
+
     send('hello');
     send('dready');
 
