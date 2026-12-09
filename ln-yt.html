@@ -146,6 +146,14 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
     window.addEventListener('keydown', passKey, true);
     window.addEventListener('keyup', passKey, true);
     window.addEventListener('focus', giveBack);
+    // YouTube's own player (a frame inside this page) can take the focus when a video starts: the remote's keys
+    // would then go to YouTube and be lost. Take it back at once, and check often.
+    function noYtFocus() {
+        var a = document.activeElement;
+        if (a && a.tagName === 'IFRAME') { try { a.blur(); } catch (e) {} giveBack(); }
+    }
+    window.addEventListener('blur', function () { setTimeout(noYtFocus, 0); });
+    setInterval(noYtFocus, 250);
 
     send('hello');
     send('dready');
@@ -168,7 +176,11 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
                 modestbranding: 1, playsinline: 1, mute: 1, cc_load_policy: 0, cc_lang_pref: 'zz', hl: 'en', origin: location.origin
             },
             events: {
-                onReady: function () { ready = true; send('ready'); },
+                onReady: function () {
+                    ready = true;
+                    try { var yf = player.getIframe(); yf.setAttribute('tabindex', '-1'); yf.style.pointerEvents = 'none'; } catch (x) {}
+                    send('ready');
+                },
                 onStateChange: function (e) {
                     if (direct) return; // a plain video is playing: YouTube's player only stops
                     var q = '';
