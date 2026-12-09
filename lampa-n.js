@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.24
+ * Lampa N v2.25
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.24';
+    var VERSION = '2.25';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2135,6 +2135,7 @@
     }
 
     function backdrop(d, size) { return d && d.backdrop_path ? imgUrl(size || 'w780', d.backdrop_path) : (d && d.poster_path ? imgUrl('w500', d.poster_path) : ''); }
+    function bigArt(d) { return d && d.backdrop_path ? imgUrl('original', d.backdrop_path) : backdrop(d, 'w1280'); }
     function poster(d) { return d && d.poster_path ? imgUrl('w500', d.poster_path) : ''; }
     function titleOf(d) { return (d && (d.title || d.name)) || ''; }
     function yearOf(d) { return ((d && (d.release_date || d.first_air_date)) || '').slice(0, 4); }
@@ -2288,6 +2289,132 @@
 
     /* \u2500\u2500 focus: generic spatial navigation over .n-f elements \u2500\u2500 */
 
+
+    /* \u2500\u2500 picture store: pictures are kept on the TV (IndexedDB) so they show at once next time \u2500\u2500
+       The TV's own web cache is small (~20 MB) and the big pictures push the others out.
+       PIC.src(url): the stored copy if it is already read, else the web address.
+       PIC.get(url, cb): the stored copy when there is one (read from storage), else the web address;
+       a picture not stored yet is fetched and kept in the background. Oldest removed first over 300 MB. */
+    var PIC = {
+        db: null, keys: {}, mem: {}, q: [], busy: 0, total: 0, LIMIT: 300 * 1024 * 1024, opened: false,
+        waits: [],
+        open: function (cb0) {
+            if (PIC.ready) return cb0 && cb0();
+            if (cb0) PIC.waits.push(cb0);
+            if (PIC.opened) return;
+            PIC.opened = true;
+            function cb() { PIC.ready = true; var w = PIC.waits; PIC.waits = []; w.forEach(function (f) { try { f(); } catch (e) {} }); }
+            try {
+                if (!window.indexedDB) return cb && cb();
+                var rq = indexedDB.open('ln_pics', 1);
+                rq.onupgradeneeded = function () {
+                    var st = rq.result.createObjectStore('p', { keyPath: 'u' });
+                    st.createIndex('t', 't');
+                };
+                rq.onsuccess = function () {
+                    PIC.db = rq.result;
+                    PIC.total = parseInt(localStorage.getItem('ln_pic_total'), 10) || 0;
+                    try {
+                        var k = PIC.db.transaction('p').objectStore('p').getAllKeys();
+                        k.onsuccess = function () { (k.result || []).forEach(function (u) { PIC.keys[u] = 1; }); cb && cb(); PIC.pump(); };
+                        k.onerror = function () { cb && cb(); };
+                    } catch (e) { cb && cb(); }
+                };
+                rq.onerror = function () { cb && cb(); };
+            } catch (e) { cb && cb(); }
+        },
+        ok: function (url) { return url && /^https?:\/\/.*\/t\/p\/(w\d+|original)\//.test(url); },
+        src: function (url) { return (url && PIC.mem[url]) || url; },
+        // read stored pictures into memory before a row is drawn; cb runs when done or after `wait` ms
+        warm: function (urls, cb, wait) {
+            var need = (urls || []).filter(function (u) { return u && PIC.keys[u] && !PIC.mem[u]; }), done = false;
+            function fin() { if (!done) { done = true; cb && cb(); } }
+            if (!PIC.db || !need.length) return fin();
+            setTimeout(fin, wait || 150);
+            try {
+                var st = PIC.db.transaction('p').objectStore('p');
+                need.forEach(function (u) {
+                    var g = st.get(u);
+                    g.onsuccess = function () { if (g.result && g.result.b && !PIC.mem[u]) PIC.mem[u] = URL.createObjectURL(g.result.b); };
+                });
+                st.transaction.oncomplete = fin;
+                st.transaction.onerror = fin;
+            } catch (e) { fin(); }
+        },
+        get: function (url, cb) {
+            if (!url) return cb(url);
+            if (PIC.mem[url]) return cb(PIC.mem[url]);
+            if (PIC.keys[url] && PIC.db) return PIC.warm([url], function () { cb(PIC.mem[url] || url); }, 400);
+            cb(url);
+            PIC.keep(url);
+        },
+        // fetch and store a picture in the background (also how pictures are loaded ahead)
+        keep: function (url) {
+            if (!PIC.db || !PIC.ok(url) || PIC.keys[url] || PIC.q.indexOf(url) >= 0) return;
+            PIC.q.push(url);
+            if (PIC.q.length > 200) { PIC.q.pop(); return; }
+            PIC.pump();
+        },
+        pump: function () {
+            if (!PIC.db || PIC.busy >= 2 || !PIC.q.length) return;
+            var url = PIC.q.shift();
+            if (PIC.keys[url]) return PIC.pump();
+            PIC.busy++;
+            var x = new XMLHttpRequest(), fin = false;
+            function next() { if (fin) return; fin = true; PIC.busy--; setTimeout(PIC.pump, 30); }
+            try {
+                x.open('GET', url, true);
+                x.responseType = 'blob';
+                x.timeout = 20000;
+                x.onload = function () {
+                    var b = x.response;
+                    if (x.status !== 200 || !b || !b.size || !/image/.test(b.type || 'image')) return next();
+                    try {
+                        var tx = PIC.db.transaction('p', 'readwrite');
+                        tx.objectStore('p').put({ u: url, b: b, t: Date.now(), s: b.size });
+                        tx.oncomplete = function () {
+                            PIC.keys[url] = 1;
+                            PIC.total += b.size;
+                            try { localStorage.setItem('ln_pic_total', String(PIC.total)); } catch (e) {}
+                            if (PIC.total > PIC.LIMIT) PIC.trim();
+                            next();
+                        };
+                        tx.onerror = tx.onabort = next;
+                    } catch (e) { next(); }
+                };
+                x.onerror = x.ontimeout = x.onabort = next;
+                x.send();
+            } catch (e) { next(); }
+        },
+        trim: function () {
+            if (PIC.trimming) return;
+            PIC.trimming = true;
+            try {
+                var tx = PIC.db.transaction('p', 'readwrite'), goal = PIC.LIMIT * 0.85;
+                var cur = tx.objectStore('p').index('t').openCursor();
+                cur.onsuccess = function () {
+                    var c = cur.result;
+                    if (!c || PIC.total <= goal) return;
+                    PIC.total -= (c.value.s || 0);
+                    delete PIC.keys[c.value.u];
+                    if (PIC.mem[c.value.u]) { try { URL.revokeObjectURL(PIC.mem[c.value.u]); } catch (e) {} delete PIC.mem[c.value.u]; }
+                    c['delete']();
+                    c['continue']();
+                };
+                tx.oncomplete = tx.onerror = function () {
+                    PIC.trimming = false;
+                    try { localStorage.setItem('ln_pic_total', String(Math.max(0, PIC.total))); } catch (e) {}
+                };
+            } catch (e) { PIC.trimming = false; }
+        },
+        // how much is stored (for Settings \u2192 About)
+        info: function () { return Object.keys(PIC.keys).length + ' / ' + Math.round(PIC.total / 1048576) + ' MB'; },
+        clear: function () {
+            try { if (PIC.db) PIC.db.transaction('p', 'readwrite').objectStore('p').clear(); } catch (e) {}
+            PIC.keys = {}; PIC.total = 0;
+            try { localStorage.setItem('ln_pic_total', '0'); } catch (e) {}
+        }
+    };
     /* \u2500\u2500 focus: spatial navigation over .n-f elements, section by section \u2500\u2500 */
 
     function overOn() { return NAPP.over && NAPP.over.classList.contains('on'); }
@@ -2358,7 +2485,7 @@
 
     function loadPosters(row) {
         var imgs = row.querySelectorAll('img[data-src]');
-        for (var i = 0; i < imgs.length; i++) { imgs[i].src = imgs[i].getAttribute('data-src'); imgs[i].removeAttribute('data-src'); }
+        for (var i = 0; i < imgs.length; i++) { imgs[i].src = PIC.src(imgs[i].getAttribute('data-src')); imgs[i].removeAttribute('data-src'); }
     }
 
     function gapOf(track) {
@@ -2742,8 +2869,14 @@
                 var s = l.iso_639_1 === lang ? 3 : l.iso_639_1 === 'en' ? 2 : l.iso_639_1 == null ? 1 : 0;
                 if (s > score) { score = s; logo = l; }
             });
-            var clean = (j.backdrops || []).filter(function (b) { return b.iso_639_1 == null; })[0];
-            cb(logo && score > 0 ? imgUrl('w500', logo.file_path) : '', clean ? imgUrl('w1280', clean.file_path) : '');
+            var bds = (j.backdrops || []).filter(function (b) { return b.iso_639_1 == null; });
+            var clean = bds[0];
+            // the big picture: the TV draws 1920 pixels wide, so a full-size picture 1920\u20132560 wide is as sharp
+            // as it can show; a 3840 one looks the same and takes 4x the memory (2 GB TVs)
+            var big = bds.slice(0, 6).filter(function (b) { return b.width >= 1920 && b.width <= 2560; })[0] ||
+                bds.slice(0, 6).filter(function (b) { return b.width >= 1920; })[0] || clean;
+            cb(logo && score > 0 ? imgUrl('w500', logo.file_path) : '', clean ? imgUrl('w1280', clean.file_path) : '',
+                big ? imgUrl('original', big.file_path) : bigArt(d));
         });
     }
 
@@ -3063,9 +3196,11 @@
             bd.n_sharp = true;
             var want = backdrop(d, 'w780');
             if (!want || bd.getAttribute('src') === want) return;
-            var pre = new Image();
-            pre.onload = function () { if (!bd.n_clean) bd.src = want; };
-            pre.src = want;
+            PIC.get(want, function (u) {
+                var pre = new Image();
+                pre.onload = function () { if (!bd.n_clean) bd.src = u; };
+                pre.src = u;
+            });
         }, 120);
         // a short pause: while the remote is moving fast nothing heavy runs
         NAPP.tileTimer = setTimeout(function () {
@@ -3074,6 +3209,7 @@
             // then the text-free picture and the logo
             if (name && !name.n_logo) { name.n_logo = true; putLogo(name, d); cleanArt(bd, d, 'w780'); }
             prefetchAround(el);
+            artFor(d, function (logo, clean, big) { PIC.keep(big); });
             if (!bool(field('ln_expand_trailer'))) return;
             // inside a details page its own trailer plays; a second video at once crashes some TVs (TCL)
             if (NAPP.over && NAPP.over.contains(el)) return;
@@ -3110,12 +3246,15 @@
     // swap a picture for the clean one (no title written on it); size: a smaller picture for tiles
     function cleanArt(img, d, size) {
         if (!img) return;
-        artFor(d, function (logo, clean) {
-            var want = clean ? (size ? clean.replace('/w1280/', '/' + size + '/') : clean) : (size ? backdrop(d, size) : '');
-            if (!want || img.getAttribute('src') === want) return;
-            var pre = new Image();
-            pre.onload = function () { img.n_clean = true; img.src = want; };
-            pre.src = want;
+        artFor(d, function (logo, clean, big) {
+            var want = size ? (clean ? clean.replace('/w1280/', '/' + size + '/') : backdrop(d, size)) : (big || clean);
+            if (!want || img.getAttribute('src') === want || img.n_want === want) return;
+            img.n_want = want;
+            PIC.get(want, function (u) {
+                var pre = new Image();
+                pre.onload = function () { img.n_clean = true; img.src = u; };
+                pre.src = u;
+            });
         });
     }
 
@@ -3129,7 +3268,7 @@
                 box.classList.add('has-logo');
             };
             img.alt = titleOf(d);
-            img.src = url;
+            PIC.get(url, function (u) { img.src = u; });
         });
     }
 
@@ -3298,8 +3437,8 @@
         var top = TOP.info(d);
         var b = badges(d)[0];
         return '<div class="n-tile__media' + (b && (b[0] === 'new' || b[0] === 'soon') ? ' has-strip' : '') + '">' +
-            '<img class="n-tile__bd" src="' + esc(backdrop(d, 'w300')) + '" alt="">' +
-            (poster(d) ? '<img class="n-tile__po" data-src="' + esc(poster(d)) + '" alt="">' : '') +
+            '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
+            (poster(d) ? '<img class="n-tile__po" data-src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name">' + esc(titleOf(d)) + '</div>' +
             '<div class="n-tile__bdgs">' + badgesHtml(d, 2) + '</div>' +
@@ -3327,8 +3466,8 @@
         el.className = 'n-rank n-f';
         el.innerHTML = '<span class="n-rank__num">' + rank + '</span>' +
             '<div class="n-rank__box"><div class="n-tile__media">' +
-            '<img class="n-tile__bd" src="' + esc(backdrop(d, 'w300')) + '" alt="">' +
-            (poster(d) ? '<img class="n-tile__po" src="' + esc(poster(d)) + '" alt="">' : '') +
+            '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
+            (poster(d) ? '<img class="n-tile__po" src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name">' + esc(titleOf(d)) + '</div><div class="n-tile__bdgs">' + badgesHtml(d, 2) + '</div></div></div>';
         el.n_data = d;
@@ -3368,6 +3507,8 @@
             if (!d) return;
             track.appendChild(opt.rank ? makeRank(d, i + 1) : makeTile(d, opt.progress ? { progress: opt.progress(d) } : null));
         });
+        // keep this row's pictures on the TV (and so load the posters ahead)
+        setTimeout(function () { items.forEach(function (d) { if (d) { PIC.keep(backdrop(d, 'w300')); PIC.keep(poster(d)); } }); }, 1500);
         return sec;
     }
 
@@ -3423,9 +3564,14 @@
             res = res.slice(0, opt.rank ? 10 : 20);
             if (!holder.parentNode) return;
             if (!res.length) { holder.parentNode.removeChild(holder); return; }
-            var row = makeRow(title, res, opt);
-            holder.parentNode.replaceChild(row, holder);
-            if (opt.after) opt.after(res);
+            var urls = [];
+            res.forEach(function (d) { urls.push(backdrop(d, 'w300'), poster(d)); });
+            PIC.warm(urls, function () {
+                if (!holder.parentNode) return;
+                var row = makeRow(title, res, opt);
+                holder.parentNode.replaceChild(row, holder);
+                if (opt.after) opt.after(res);
+            });
         });
     }
 
@@ -3446,15 +3592,19 @@
         if (!url) return;
         var a = box.querySelector('img.a'), b = box.querySelector('img.b');
         var show = box.classList.contains('to-b') ? a : b;
-        if (show.getAttribute('src') === url) return;
-        show.onload = function () { box.classList.toggle('to-b'); };
-        show.src = url;
+        if (show.getAttribute('src') === url || box.n_url === url) return;
+        box.n_url = url;
+        PIC.get(url, function (u) {
+            if (box.n_url !== url) return;
+            show.onload = function () { box.classList.toggle('to-b'); };
+            show.src = u;
+        });
     }
 
     function fillHero(hero, d) {
         hero.n_data = d;
         setBg(hero.querySelector('.n-hero__bg'), backdrop(d, 'w1280'));
-        artFor(d, function (logo, clean) { if (clean && hero.n_data === d) setBg(hero.querySelector('.n-hero__bg'), clean); });
+        artFor(d, function (logo, clean, big) { if ((big || clean) && hero.n_data === d) setBg(hero.querySelector('.n-hero__bg'), big || clean); });
         var title = hero.querySelector('.n-hero__title');
         title.textContent = titleOf(d);
         title.classList.remove('has-logo');
@@ -3708,7 +3858,8 @@
                     }).join(' \u00b7 ') + '</p>' +
                     (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('\u0422\u0440\u0435\u0439\u043b\u0435\u0440\u044b (\u043f\u043e\u0438\u0441\u043a / \u0432\u0438\u0434\u0435\u043e / \u043f\u043e\u043a\u0430\u0437)', 'Trailers (found / video / shown)')) + ': ' + LNT.tr.map(function (x) {
                         return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s' + (x.q ? ' ' + esc(String(x.q).replace('hd', '').replace('large', '480').replace('medium', '360')) : '');
-                    }).join(' \u00b7 ') + '</p>' : '');
+                    }).join(' \u00b7 ') + '</p>' : '') +
+                    '<p class="n-set__tm">' + esc(L('\u041a\u0430\u0440\u0442\u0438\u043d\u043a\u0438 \u043d\u0430 \u0422\u0412', 'Pictures kept on the TV')) + ': ' + esc(PIC.info()) + '</p>';
                 var all = $('<div class="n-btn n-f">' + esc(L('\u0412\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 Lampa', 'All Lampa settings')) + '</div>');
                 all.on('n:enter', function () { try { Lampa.Controller.toggle('settings'); } catch (e) {} });
                 var cl = $('<div class="n-btn n-f">' + esc(L('\u041a\u043b\u0430\u0441\u0441\u0438\u0447\u0435\u0441\u043a\u0430\u044f Lampa', 'Classic Lampa')) + '</div>');
@@ -3946,7 +4097,7 @@
         var tv = isTv(d);
         var page = document.createElement('div');
         page.className = 'n-dp';
-        page.innerHTML = '<div class="n-dp__media"><img src="' + esc(backdrop(d, 'w1280')) + '" alt=""><div class="n-dp__vid"></div></div><div class="n-dp__shade"></div>' +
+        page.innerHTML = '<div class="n-dp__media"><img src="' + esc(PIC.src(backdrop(d, 'w1280'))) + '" alt=""><div class="n-dp__vid"></div></div><div class="n-dp__shade"></div>' +
             '<div class="n-rows n-dp__rows"><div class="n-scroll">' +
             '<section class="n-sec n-dp__top"><div class="n-dp__info">' +
             '<div class="n-dp__n"><b>N</b>' + esc(tv ? L('\u0421\u0415\u0420\u0418\u0410\u041b', 'SERIES') : L('\u0424\u0418\u041b\u042c\u041c', 'FILM')) + '</div>' +
@@ -4140,7 +4291,7 @@
                     var pct = Math.max(0, Math.min(100, parseFloat(seen.percent) || 0));
                     var bar = pct > 0 ? '<div class="n-prog"><i style="width:' + pct + '%"></i></div>' : '';
                     var tick = pct >= 90 ? '<div class="n-tick">' + ICONS.check + '</div>' : '';
-                    sec.innerHTML = '<span class="n-ep__n">' + ep.episode_number + '</span><div class="n-ep__img">' + (ep.still_path ? '<img src="' + esc(imgUrl('w300', ep.still_path)) + '" alt="">' : '') + tick + bar + '</div>' +
+                    sec.innerHTML = '<span class="n-ep__n">' + ep.episode_number + '</span><div class="n-ep__img">' + (ep.still_path ? '<img src="' + esc(PIC.src(imgUrl('w300', ep.still_path))) + '" alt="">' : '') + tick + bar + '</div>' +
                         '<div class="n-ep__txt"><div class="n-ep__row"><b>' + esc(ep.name || '') + '</b><span>' + (ep.runtime ? ep.runtime + L(' \u043c\u0438\u043d', ' min') : esc(ep.air_date || '')) + '</span></div><p>' + esc(aired ? (ep.overview || '') : L('\u0412\u044b\u0439\u0434\u0435\u0442 ', 'Coming ') + shortDate(ep.air_date)) + '</p></div>';
                     $(sec).on('n:enter', function () { openFull(show, { season: n, episode: ep.episode_number, name: ep.name }); });
                     list.appendChild(sec);
@@ -4336,10 +4487,17 @@
             function slide() {
                 if (!NAPP.saverOn) return;
                 var d = list[i++ % list.length], move = SAVER_MOVES[n++ % SAVER_MOVES.length];
+                // the next picture is fetched and kept while this one shows
+                var nd = list[i % list.length];
+                if (nd && nd !== d) artFor(nd, function (l, c, b) { PIC.keep(l); PIC.keep(b); });
                 var got = false;
-                function show(pic, logo) {
+                function show(pic0, logo) {
                     if (got || !NAPP.saverOn) return;
                     got = true;
+                    PIC.get(pic0, function (pic) { show2(pic, logo); });
+                }
+                function show2(pic, logo) {
+                    if (!NAPP.saverOn) return;
                     var next = imgs[cur ^ 1], prev = imgs[cur];
                     next.style.animation = 'none';
                     next.src = pic;
@@ -4368,11 +4526,11 @@
                 }
                 // the text-free picture and the film's logo when TMDB has them; the plain picture otherwise
                 var fallback = setTimeout(function () { show(backdrop(d, 'w1280'), ''); }, 2500);
-                artFor(d, function (logo, clean) {
+                artFor(d, function (logo, clean0, clean) {
                     clearTimeout(fallback);
-                    if (!logo) return show(clean || backdrop(d, 'w1280'), '');
+                    if (!logo) return show(clean || bigArt(d), '');
                     var li = new Image();
-                    li.onload = li.onerror = function () { show(clean || backdrop(d, 'w1280'), li.naturalWidth ? logo : ''); };
+                    li.onload = li.onerror = function () { show(clean || bigArt(d), li.naturalWidth ? logo : ''); };
                     li.src = logo;
                 });
             }
@@ -4443,6 +4601,7 @@
     }
 
     function prefetchHome() {
+        PIC.open();
         try {
             if (String(localStorage.getItem('ln_app')) === 'false') return;
             // a remembered title is ready at once; its pictures load now
@@ -4451,7 +4610,8 @@
                 var s0 = saved[Math.floor(Math.random() * Math.min(4, saved.length))];
                 NAPP.heroPick = s0;
                 new Image().src = backdrop(s0, 'w1280');
-                artFor(s0, function (logo, clean) { if (logo) new Image().src = logo; if (clean) new Image().src = clean; });
+                artFor(s0, function (logo, clean, big) { PIC.open(function () { PIC.keep(logo); PIC.keep(big); }); });
+                saved.slice(0, 6).forEach(function (h) { artFor(h, function (l, c, b) { PIC.open(function () { PIC.keep(b); }); }); });
                 mark('prefetch');
                 return;
             }
@@ -4462,7 +4622,7 @@
                 if (!d || NAPP.heroUsed) return;
                 NAPP.heroPick = d;
                 new Image().src = backdrop(d, 'w1280');
-                artFor(d, function (logo, clean) { if (logo) new Image().src = logo; if (clean) new Image().src = clean; });
+                artFor(d, function (logo, clean, big) { PIC.open(function () { PIC.keep(logo); PIC.keep(big); }); });
                 mark('prefetch');
             });
         } catch (e) {}
@@ -4586,6 +4746,7 @@
     }
 
     function initApp() {
+        PIC.open();
         Lampa.Component.add('lampa_n_app', AppComponent);
         // Any other screen showing: keep the app hidden
         Lampa.Listener.follow('activity', function (e) {

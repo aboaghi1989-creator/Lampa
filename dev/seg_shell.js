@@ -53,6 +53,7 @@
     }
 
     function prefetchHome() {
+        PIC.open();
         try {
             if (String(localStorage.getItem('ln_app')) === 'false') return;
             // a remembered title is ready at once; its pictures load now
@@ -61,7 +62,8 @@
                 var s0 = saved[Math.floor(Math.random() * Math.min(4, saved.length))];
                 NAPP.heroPick = s0;
                 new Image().src = backdrop(s0, 'w1280');
-                artFor(s0, function (logo, clean) { if (logo) new Image().src = logo; if (clean) new Image().src = clean; });
+                artFor(s0, function (logo, clean, big) { PIC.open(function () { PIC.keep(logo); PIC.keep(big); }); });
+                saved.slice(0, 6).forEach(function (h) { artFor(h, function (l, c, b) { PIC.open(function () { PIC.keep(b); }); }); });
                 mark('prefetch');
                 return;
             }
@@ -72,7 +74,7 @@
                 if (!d || NAPP.heroUsed) return;
                 NAPP.heroPick = d;
                 new Image().src = backdrop(d, 'w1280');
-                artFor(d, function (logo, clean) { if (logo) new Image().src = logo; if (clean) new Image().src = clean; });
+                artFor(d, function (logo, clean, big) { PIC.open(function () { PIC.keep(logo); PIC.keep(big); }); });
                 mark('prefetch');
             });
         } catch (e) {}
@@ -196,6 +198,7 @@
     }
 
     function initApp() {
+        PIC.open();
         Lampa.Component.add('lampa_n_app', AppComponent);
         // Any other screen showing: keep the app hidden
         Lampa.Listener.follow('activity', function (e) {

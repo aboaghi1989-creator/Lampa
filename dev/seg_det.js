@@ -16,7 +16,7 @@
         var tv = isTv(d);
         var page = document.createElement('div');
         page.className = 'n-dp';
-        page.innerHTML = '<div class="n-dp__media"><img src="' + esc(backdrop(d, 'w1280')) + '" alt=""><div class="n-dp__vid"></div></div><div class="n-dp__shade"></div>' +
+        page.innerHTML = '<div class="n-dp__media"><img src="' + esc(PIC.src(backdrop(d, 'w1280'))) + '" alt=""><div class="n-dp__vid"></div></div><div class="n-dp__shade"></div>' +
             '<div class="n-rows n-dp__rows"><div class="n-scroll">' +
             '<section class="n-sec n-dp__top"><div class="n-dp__info">' +
             '<div class="n-dp__n"><b>N</b>' + esc(tv ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '</div>' +
@@ -210,7 +210,7 @@
                     var pct = Math.max(0, Math.min(100, parseFloat(seen.percent) || 0));
                     var bar = pct > 0 ? '<div class="n-prog"><i style="width:' + pct + '%"></i></div>' : '';
                     var tick = pct >= 90 ? '<div class="n-tick">' + ICONS.check + '</div>' : '';
-                    sec.innerHTML = '<span class="n-ep__n">' + ep.episode_number + '</span><div class="n-ep__img">' + (ep.still_path ? '<img src="' + esc(imgUrl('w300', ep.still_path)) + '" alt="">' : '') + tick + bar + '</div>' +
+                    sec.innerHTML = '<span class="n-ep__n">' + ep.episode_number + '</span><div class="n-ep__img">' + (ep.still_path ? '<img src="' + esc(PIC.src(imgUrl('w300', ep.still_path))) + '" alt="">' : '') + tick + bar + '</div>' +
                         '<div class="n-ep__txt"><div class="n-ep__row"><b>' + esc(ep.name || '') + '</b><span>' + (ep.runtime ? ep.runtime + L(' мин', ' min') : esc(ep.air_date || '')) + '</span></div><p>' + esc(aired ? (ep.overview || '') : L('Выйдет ', 'Coming ') + shortDate(ep.air_date)) + '</p></div>';
                     $(sec).on('n:enter', function () { openFull(show, { season: n, episode: ep.episode_number, name: ep.name }); });
                     list.appendChild(sec);

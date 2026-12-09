@@ -29,6 +29,7 @@
     }
 
     function backdrop(d, size) { return d && d.backdrop_path ? imgUrl(size || 'w780', d.backdrop_path) : (d && d.poster_path ? imgUrl('w500', d.poster_path) : ''); }
+    function bigArt(d) { return d && d.backdrop_path ? imgUrl('original', d.backdrop_path) : backdrop(d, 'w1280'); }
     function poster(d) { return d && d.poster_path ? imgUrl('w500', d.poster_path) : ''; }
     function titleOf(d) { return (d && (d.title || d.name)) || ''; }
     function yearOf(d) { return ((d && (d.release_date || d.first_air_date)) || '').slice(0, 4); }
@@ -182,3 +183,129 @@
 
     /* ── focus: generic spatial navigation over .n-f elements ── */
 
+
+    /* ── picture store: pictures are kept on the TV (IndexedDB) so they show at once next time ──
+       The TV's own web cache is small (~20 MB) and the big pictures push the others out.
+       PIC.src(url): the stored copy if it is already read, else the web address.
+       PIC.get(url, cb): the stored copy when there is one (read from storage), else the web address;
+       a picture not stored yet is fetched and kept in the background. Oldest removed first over 300 MB. */
+    var PIC = {
+        db: null, keys: {}, mem: {}, q: [], busy: 0, total: 0, LIMIT: 300 * 1024 * 1024, opened: false,
+        waits: [],
+        open: function (cb0) {
+            if (PIC.ready) return cb0 && cb0();
+            if (cb0) PIC.waits.push(cb0);
+            if (PIC.opened) return;
+            PIC.opened = true;
+            function cb() { PIC.ready = true; var w = PIC.waits; PIC.waits = []; w.forEach(function (f) { try { f(); } catch (e) {} }); }
+            try {
+                if (!window.indexedDB) return cb && cb();
+                var rq = indexedDB.open('ln_pics', 1);
+                rq.onupgradeneeded = function () {
+                    var st = rq.result.createObjectStore('p', { keyPath: 'u' });
+                    st.createIndex('t', 't');
+                };
+                rq.onsuccess = function () {
+                    PIC.db = rq.result;
+                    PIC.total = parseInt(localStorage.getItem('ln_pic_total'), 10) || 0;
+                    try {
+                        var k = PIC.db.transaction('p').objectStore('p').getAllKeys();
+                        k.onsuccess = function () { (k.result || []).forEach(function (u) { PIC.keys[u] = 1; }); cb && cb(); PIC.pump(); };
+                        k.onerror = function () { cb && cb(); };
+                    } catch (e) { cb && cb(); }
+                };
+                rq.onerror = function () { cb && cb(); };
+            } catch (e) { cb && cb(); }
+        },
+        ok: function (url) { return url && /^https?:\/\/.*\/t\/p\/(w\d+|original)\//.test(url); },
+        src: function (url) { return (url && PIC.mem[url]) || url; },
+        // read stored pictures into memory before a row is drawn; cb runs when done or after `wait` ms
+        warm: function (urls, cb, wait) {
+            var need = (urls || []).filter(function (u) { return u && PIC.keys[u] && !PIC.mem[u]; }), done = false;
+            function fin() { if (!done) { done = true; cb && cb(); } }
+            if (!PIC.db || !need.length) return fin();
+            setTimeout(fin, wait || 150);
+            try {
+                var st = PIC.db.transaction('p').objectStore('p');
+                need.forEach(function (u) {
+                    var g = st.get(u);
+                    g.onsuccess = function () { if (g.result && g.result.b && !PIC.mem[u]) PIC.mem[u] = URL.createObjectURL(g.result.b); };
+                });
+                st.transaction.oncomplete = fin;
+                st.transaction.onerror = fin;
+            } catch (e) { fin(); }
+        },
+        get: function (url, cb) {
+            if (!url) return cb(url);
+            if (PIC.mem[url]) return cb(PIC.mem[url]);
+            if (PIC.keys[url] && PIC.db) return PIC.warm([url], function () { cb(PIC.mem[url] || url); }, 400);
+            cb(url);
+            PIC.keep(url);
+        },
+        // fetch and store a picture in the background (also how pictures are loaded ahead)
+        keep: function (url) {
+            if (!PIC.db || !PIC.ok(url) || PIC.keys[url] || PIC.q.indexOf(url) >= 0) return;
+            PIC.q.push(url);
+            if (PIC.q.length > 200) { PIC.q.pop(); return; }
+            PIC.pump();
+        },
+        pump: function () {
+            if (!PIC.db || PIC.busy >= 2 || !PIC.q.length) return;
+            var url = PIC.q.shift();
+            if (PIC.keys[url]) return PIC.pump();
+            PIC.busy++;
+            var x = new XMLHttpRequest(), fin = false;
+            function next() { if (fin) return; fin = true; PIC.busy--; setTimeout(PIC.pump, 30); }
+            try {
+                x.open('GET', url, true);
+                x.responseType = 'blob';
+                x.timeout = 20000;
+                x.onload = function () {
+                    var b = x.response;
+                    if (x.status !== 200 || !b || !b.size || !/image/.test(b.type || 'image')) return next();
+                    try {
+                        var tx = PIC.db.transaction('p', 'readwrite');
+                        tx.objectStore('p').put({ u: url, b: b, t: Date.now(), s: b.size });
+                        tx.oncomplete = function () {
+                            PIC.keys[url] = 1;
+                            PIC.total += b.size;
+                            try { localStorage.setItem('ln_pic_total', String(PIC.total)); } catch (e) {}
+                            if (PIC.total > PIC.LIMIT) PIC.trim();
+                            next();
+                        };
+                        tx.onerror = tx.onabort = next;
+                    } catch (e) { next(); }
+                };
+                x.onerror = x.ontimeout = x.onabort = next;
+                x.send();
+            } catch (e) { next(); }
+        },
+        trim: function () {
+            if (PIC.trimming) return;
+            PIC.trimming = true;
+            try {
+                var tx = PIC.db.transaction('p', 'readwrite'), goal = PIC.LIMIT * 0.85;
+                var cur = tx.objectStore('p').index('t').openCursor();
+                cur.onsuccess = function () {
+                    var c = cur.result;
+                    if (!c || PIC.total <= goal) return;
+                    PIC.total -= (c.value.s || 0);
+                    delete PIC.keys[c.value.u];
+                    if (PIC.mem[c.value.u]) { try { URL.revokeObjectURL(PIC.mem[c.value.u]); } catch (e) {} delete PIC.mem[c.value.u]; }
+                    c['delete']();
+                    c['continue']();
+                };
+                tx.oncomplete = tx.onerror = function () {
+                    PIC.trimming = false;
+                    try { localStorage.setItem('ln_pic_total', String(Math.max(0, PIC.total))); } catch (e) {}
+                };
+            } catch (e) { PIC.trimming = false; }
+        },
+        // how much is stored (for Settings → About)
+        info: function () { return Object.keys(PIC.keys).length + ' / ' + Math.round(PIC.total / 1048576) + ' MB'; },
+        clear: function () {
+            try { if (PIC.db) PIC.db.transaction('p', 'readwrite').objectStore('p').clear(); } catch (e) {}
+            PIC.keys = {}; PIC.total = 0;
+            try { localStorage.setItem('ln_pic_total', '0'); } catch (e) {}
+        }
+    };

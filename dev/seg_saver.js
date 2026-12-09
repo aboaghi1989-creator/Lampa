@@ -50,10 +50,17 @@
             function slide() {
                 if (!NAPP.saverOn) return;
                 var d = list[i++ % list.length], move = SAVER_MOVES[n++ % SAVER_MOVES.length];
+                // the next picture is fetched and kept while this one shows
+                var nd = list[i % list.length];
+                if (nd && nd !== d) artFor(nd, function (l, c, b) { PIC.keep(l); PIC.keep(b); });
                 var got = false;
-                function show(pic, logo) {
+                function show(pic0, logo) {
                     if (got || !NAPP.saverOn) return;
                     got = true;
+                    PIC.get(pic0, function (pic) { show2(pic, logo); });
+                }
+                function show2(pic, logo) {
+                    if (!NAPP.saverOn) return;
                     var next = imgs[cur ^ 1], prev = imgs[cur];
                     next.style.animation = 'none';
                     next.src = pic;
@@ -82,11 +89,11 @@
                 }
                 // the text-free picture and the film's logo when TMDB has them; the plain picture otherwise
                 var fallback = setTimeout(function () { show(backdrop(d, 'w1280'), ''); }, 2500);
-                artFor(d, function (logo, clean) {
+                artFor(d, function (logo, clean0, clean) {
                     clearTimeout(fallback);
-                    if (!logo) return show(clean || backdrop(d, 'w1280'), '');
+                    if (!logo) return show(clean || bigArt(d), '');
                     var li = new Image();
-                    li.onload = li.onerror = function () { show(clean || backdrop(d, 'w1280'), li.naturalWidth ? logo : ''); };
+                    li.onload = li.onerror = function () { show(clean || bigArt(d), li.naturalWidth ? logo : ''); };
                     li.src = logo;
                 });
             }

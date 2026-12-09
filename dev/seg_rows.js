@@ -17,9 +17,11 @@
             bd.n_sharp = true;
             var want = backdrop(d, 'w780');
             if (!want || bd.getAttribute('src') === want) return;
-            var pre = new Image();
-            pre.onload = function () { if (!bd.n_clean) bd.src = want; };
-            pre.src = want;
+            PIC.get(want, function (u) {
+                var pre = new Image();
+                pre.onload = function () { if (!bd.n_clean) bd.src = u; };
+                pre.src = u;
+            });
         }, 120);
         // a short pause: while the remote is moving fast nothing heavy runs
         NAPP.tileTimer = setTimeout(function () {
@@ -28,6 +30,7 @@
             // then the text-free picture and the logo
             if (name && !name.n_logo) { name.n_logo = true; putLogo(name, d); cleanArt(bd, d, 'w780'); }
             prefetchAround(el);
+            artFor(d, function (logo, clean, big) { PIC.keep(big); });
             if (!bool(field('ln_expand_trailer'))) return;
             // inside a details page its own trailer plays; a second video at once crashes some TVs (TCL)
             if (NAPP.over && NAPP.over.contains(el)) return;
@@ -64,12 +67,15 @@
     // swap a picture for the clean one (no title written on it); size: a smaller picture for tiles
     function cleanArt(img, d, size) {
         if (!img) return;
-        artFor(d, function (logo, clean) {
-            var want = clean ? (size ? clean.replace('/w1280/', '/' + size + '/') : clean) : (size ? backdrop(d, size) : '');
-            if (!want || img.getAttribute('src') === want) return;
-            var pre = new Image();
-            pre.onload = function () { img.n_clean = true; img.src = want; };
-            pre.src = want;
+        artFor(d, function (logo, clean, big) {
+            var want = size ? (clean ? clean.replace('/w1280/', '/' + size + '/') : backdrop(d, size)) : (big || clean);
+            if (!want || img.getAttribute('src') === want || img.n_want === want) return;
+            img.n_want = want;
+            PIC.get(want, function (u) {
+                var pre = new Image();
+                pre.onload = function () { img.n_clean = true; img.src = u; };
+                pre.src = u;
+            });
         });
     }
 
@@ -83,7 +89,7 @@
                 box.classList.add('has-logo');
             };
             img.alt = titleOf(d);
-            img.src = url;
+            PIC.get(url, function (u) { img.src = u; });
         });
     }
 
@@ -252,8 +258,8 @@
         var top = TOP.info(d);
         var b = badges(d)[0];
         return '<div class="n-tile__media' + (b && (b[0] === 'new' || b[0] === 'soon') ? ' has-strip' : '') + '">' +
-            '<img class="n-tile__bd" src="' + esc(backdrop(d, 'w300')) + '" alt="">' +
-            (poster(d) ? '<img class="n-tile__po" data-src="' + esc(poster(d)) + '" alt="">' : '') +
+            '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
+            (poster(d) ? '<img class="n-tile__po" data-src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name">' + esc(titleOf(d)) + '</div>' +
             '<div class="n-tile__bdgs">' + badgesHtml(d, 2) + '</div>' +
@@ -281,8 +287,8 @@
         el.className = 'n-rank n-f';
         el.innerHTML = '<span class="n-rank__num">' + rank + '</span>' +
             '<div class="n-rank__box"><div class="n-tile__media">' +
-            '<img class="n-tile__bd" src="' + esc(backdrop(d, 'w300')) + '" alt="">' +
-            (poster(d) ? '<img class="n-tile__po" src="' + esc(poster(d)) + '" alt="">' : '') +
+            '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
+            (poster(d) ? '<img class="n-tile__po" src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name">' + esc(titleOf(d)) + '</div><div class="n-tile__bdgs">' + badgesHtml(d, 2) + '</div></div></div>';
         el.n_data = d;
@@ -322,6 +328,8 @@
             if (!d) return;
             track.appendChild(opt.rank ? makeRank(d, i + 1) : makeTile(d, opt.progress ? { progress: opt.progress(d) } : null));
         });
+        // keep this row's pictures on the TV (and so load the posters ahead)
+        setTimeout(function () { items.forEach(function (d) { if (d) { PIC.keep(backdrop(d, 'w300')); PIC.keep(poster(d)); } }); }, 1500);
         return sec;
     }
 
@@ -377,9 +385,14 @@
             res = res.slice(0, opt.rank ? 10 : 20);
             if (!holder.parentNode) return;
             if (!res.length) { holder.parentNode.removeChild(holder); return; }
-            var row = makeRow(title, res, opt);
-            holder.parentNode.replaceChild(row, holder);
-            if (opt.after) opt.after(res);
+            var urls = [];
+            res.forEach(function (d) { urls.push(backdrop(d, 'w300'), poster(d)); });
+            PIC.warm(urls, function () {
+                if (!holder.parentNode) return;
+                var row = makeRow(title, res, opt);
+                holder.parentNode.replaceChild(row, holder);
+                if (opt.after) opt.after(res);
+            });
         });
     }
 
@@ -400,15 +413,19 @@
         if (!url) return;
         var a = box.querySelector('img.a'), b = box.querySelector('img.b');
         var show = box.classList.contains('to-b') ? a : b;
-        if (show.getAttribute('src') === url) return;
-        show.onload = function () { box.classList.toggle('to-b'); };
-        show.src = url;
+        if (show.getAttribute('src') === url || box.n_url === url) return;
+        box.n_url = url;
+        PIC.get(url, function (u) {
+            if (box.n_url !== url) return;
+            show.onload = function () { box.classList.toggle('to-b'); };
+            show.src = u;
+        });
     }
 
     function fillHero(hero, d) {
         hero.n_data = d;
         setBg(hero.querySelector('.n-hero__bg'), backdrop(d, 'w1280'));
-        artFor(d, function (logo, clean) { if (clean && hero.n_data === d) setBg(hero.querySelector('.n-hero__bg'), clean); });
+        artFor(d, function (logo, clean, big) { if ((big || clean) && hero.n_data === d) setBg(hero.querySelector('.n-hero__bg'), big || clean); });
         var title = hero.querySelector('.n-hero__title');
         title.textContent = titleOf(d);
         title.classList.remove('has-logo');
@@ -662,7 +679,8 @@
                     }).join(' · ') + '</p>' +
                     (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('Трейлеры (поиск / видео / показ)', 'Trailers (found / video / shown)')) + ': ' + LNT.tr.map(function (x) {
                         return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s' + (x.q ? ' ' + esc(String(x.q).replace('hd', '').replace('large', '480').replace('medium', '360')) : '');
-                    }).join(' · ') + '</p>' : '');
+                    }).join(' · ') + '</p>' : '') +
+                    '<p class="n-set__tm">' + esc(L('Картинки на ТВ', 'Pictures kept on the TV')) + ': ' + esc(PIC.info()) + '</p>';
                 var all = $('<div class="n-btn n-f">' + esc(L('Все настройки Lampa', 'All Lampa settings')) + '</div>');
                 all.on('n:enter', function () { try { Lampa.Controller.toggle('settings'); } catch (e) {} });
                 var cl = $('<div class="n-btn n-f">' + esc(L('Классическая Lampa', 'Classic Lampa')) + '</div>');

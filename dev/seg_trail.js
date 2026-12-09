@@ -61,8 +61,14 @@
                 var s = l.iso_639_1 === lang ? 3 : l.iso_639_1 === 'en' ? 2 : l.iso_639_1 == null ? 1 : 0;
                 if (s > score) { score = s; logo = l; }
             });
-            var clean = (j.backdrops || []).filter(function (b) { return b.iso_639_1 == null; })[0];
-            cb(logo && score > 0 ? imgUrl('w500', logo.file_path) : '', clean ? imgUrl('w1280', clean.file_path) : '');
+            var bds = (j.backdrops || []).filter(function (b) { return b.iso_639_1 == null; });
+            var clean = bds[0];
+            // the big picture: the TV draws 1920 pixels wide, so a full-size picture 1920–2560 wide is as sharp
+            // as it can show; a 3840 one looks the same and takes 4x the memory (2 GB TVs)
+            var big = bds.slice(0, 6).filter(function (b) { return b.width >= 1920 && b.width <= 2560; })[0] ||
+                bds.slice(0, 6).filter(function (b) { return b.width >= 1920; })[0] || clean;
+            cb(logo && score > 0 ? imgUrl('w500', logo.file_path) : '', clean ? imgUrl('w1280', clean.file_path) : '',
+                big ? imgUrl('original', big.file_path) : bigArt(d));
         });
     }
 
