@@ -422,10 +422,17 @@
         if (NAPP.detPlayer) { stopPlayer(NAPP.detPlayer); NAPP.detPlayer = null; }
         if (NAPP.detOwn) { NAPP.detOwn.stop(true); delete OwnPlayer.all[NAPP.detOwn.id]; NAPP.detOwn = null; }
         if (!overOn()) return;
+        // Netflix: details fade out and home fades back in (~0.6 s); the row comes back dim and brightens,
+        // the nav bar appears last
+        if (!silent) {
+            NAPP.el.classList.add('n-back-in');
+            clearTimeout(NAPP.backInT);
+            NAPP.backInT = setTimeout(function () { NAPP.el.classList.remove('n-back-in'); }, 800);
+        }
         NAPP.over.classList.remove('on');
         NAPP.el.classList.remove('n-over-open');
         var back = NAPP.over.n_back;
-        setTimeout(function () { if (!overOn()) { NAPP.over.innerHTML = ''; NAPP.eps = null; } }, 300);
+        setTimeout(function () { if (!overOn()) { NAPP.over.innerHTML = ''; NAPP.eps = null; } }, 600);
         if (!silent && back && NAPP.el.contains(back)) setFocus(back);
     }
 
