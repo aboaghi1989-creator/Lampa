@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.14
+ * Lampa N v2.15
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.14';
+    var VERSION = '2.15';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2662,13 +2662,34 @@
 
     // Trailer lookup with memory: one quick TMDB call, the slower search only when it finds nothing
     NAPP.tr = {};
+    // trailers found before, kept between starts (7 days, newest 400 titles)
+    var TRS = null;
+    function trStore() {
+        if (!TRS) { try { TRS = JSON.parse(localStorage.getItem('ln_tr_store') || '{}') || {}; } catch (e) { TRS = {}; } }
+        return TRS;
+    }
+    function trRemember(sid, v) {
+        var st = trStore();
+        st[sid] = { t: Date.now(), v: { key: v.key, alts: (v.alts || []).map(function (a) { return { key: a.key }; }) } };
+        clearTimeout(trRemember.timer);
+        trRemember.timer = setTimeout(function () {
+            var out = {};
+            Object.keys(st).sort(function (a, b) { return st[b].t - st[a].t; }).slice(0, 400).forEach(function (k) { out[k] = st[k]; });
+            TRS = out;
+            try { localStorage.setItem('ln_tr_store', JSON.stringify(out)); } catch (e) {}
+        }, 2000);
+    }
+
     function trailerFor(d, cb) {
         var id = (isTv(d) ? 'tv' : 'movie') + d.id;
         var c = NAPP.tr[id];
         if (c && c.done) return cb(c.v);
         if (c) { c.wait.push(cb); return; }
+        var sid = id + ':' + wantedLang(), old = trStore()[sid];
+        if (old && old.v && Date.now() - old.t < 7 * 86400000) { NAPP.tr[id] = { done: true, v: old.v, wait: [] }; return cb(old.v); }
         c = NAPP.tr[id] = { done: false, v: null, wait: [cb] };
         function finish(v) {
+            if (v && v.key) trRemember(sid, v);
             c.done = true; c.v = v || null;
             var w = c.wait; c.wait = [];
             w.forEach(function (f) { try { f(c.v); } catch (e) {} });
