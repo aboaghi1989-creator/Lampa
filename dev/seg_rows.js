@@ -9,19 +9,30 @@
         stopTile();
         NAPP.tileEl = el;
         var t0 = Date.now();
+        // rows load small pictures; the focused tile gets a sharp one almost at once
+        var bd = el.querySelector('.n-tile__bd');
+        clearTimeout(NAPP.sharpTimer);
+        if (bd && !bd.n_sharp) NAPP.sharpTimer = setTimeout(function () {
+            if (NAPP.focusEl !== el || bd.n_sharp) return;
+            bd.n_sharp = true;
+            var want = backdrop(d, 'w780');
+            if (!want || bd.getAttribute('src') === want) return;
+            var pre = new Image();
+            pre.onload = function () { if (!bd.n_clean) bd.src = want; };
+            pre.src = want;
+        }, 120);
         // a short pause: while the remote is moving fast nothing heavy runs
         NAPP.tileTimer = setTimeout(function () {
             if (NAPP.focusEl !== el) return;
             var name = el.querySelector('.n-tile__name');
-            // rows load small pictures; the focused tile gets a sharp, text-free one
-            if (name && !name.n_logo) { name.n_logo = true; putLogo(name, d); cleanArt(el.querySelector('.n-tile__bd'), d, 'w780'); }
+            // then the text-free picture and the logo
+            if (name && !name.n_logo) { name.n_logo = true; putLogo(name, d); cleanArt(bd, d, 'w780'); }
             prefetchAround(el);
             if (!bool(field('ln_expand_trailer'))) return;
             trailerFor(d, function (v) {
                 if (!v || NAPP.focusEl !== el) return;
                 var media = el.querySelector('.n-rank__box') || el.querySelector('.n-tile__media') || el;
-                // tiles are small: 480p starts faster than 720p
-                if (PV.usable()) { PV.play(media, el, v, { muted: true, start: 3, q: 'large', volume: trVolume(), t0: t0, tl: Date.now() - t0, what: 'tile' }); return; }
+                if (PV.usable()) { PV.play(media, el, v, { muted: true, start: 3, volume: trVolume(), t0: t0, tl: Date.now() - t0, what: 'tile' }); return; }
                 var holder = el.querySelector('.n-tile__vid');
                 if (!holder) return;
                 NAPP.tilePlayer = playIn(holder, v, el, function (on) { el.classList.toggle('is-play', on); });
@@ -43,7 +54,7 @@
             var want = clean ? (size ? clean.replace('/w1280/', '/' + size + '/') : clean) : (size ? backdrop(d, size) : '');
             if (!want || img.getAttribute('src') === want) return;
             var pre = new Image();
-            pre.onload = function () { img.src = want; };
+            pre.onload = function () { img.n_clean = true; img.src = want; };
             pre.src = want;
         });
     }
@@ -460,7 +471,7 @@
                         return esc(x[1]) + ' ' + (LNT[x[0]] ? (LNT[x[0]] / 1000).toFixed(1) + ' s' : '–');
                     }).join(' · ') + '</p>' +
                     (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('Трейлеры (поиск / видео / показ)', 'Trailers (found / video / shown)')) + ': ' + LNT.tr.map(function (x) {
-                        return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s';
+                        return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s' + (x.q ? ' ' + esc(String(x.q).replace('hd', '').replace('large', '480').replace('medium', '360')) : '');
                     }).join(' · ') + '</p>' : '');
                 var all = $('<div class="n-btn n-f">' + esc(L('Все настройки Lampa', 'All Lampa settings')) + '</div>');
                 all.on('n:enter', function () { try { Lampa.Controller.toggle('settings'); } catch (e) {} });

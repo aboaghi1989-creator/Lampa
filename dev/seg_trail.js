@@ -147,6 +147,7 @@
             return;
         }
         if (m.type === 'fail') { this.ok = false; return; }
+        if (m.type === 'q') { (LNT.tr || []).forEach(function (x) { if (x.key === d.key) x.q = d.q; }); return; }
         if (!this.key || (d.key && d.key !== this.key)) return;
         if (m.type === 'state') {
             if (d.state === 1 && !this.playing) {
@@ -159,7 +160,7 @@
                 this.reveal = setTimeout(function () {
                     if (me.key !== key || !me.cb) return;
                     me.cb(true);
-                    if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what, look: (me.opt && me.opt.tl) || 0, play: tPlay, shown: Date.now() - t0 }]).slice(-6); }
+                    if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what, look: (me.opt && me.opt.tl) || 0, play: tPlay, shown: Date.now() - t0, key: key, q: d.q || '' }]).slice(-6); }
                 }, 500);
             }
             if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
@@ -191,19 +192,31 @@
             if (!this.p) return true; // not started yet: play() starts it and the video waits until it is ready
             return this.p.ok !== false && (this.p.ready || Lampa.Storage.get('ln_own_ok', false));
         },
+        // The player always has the size of the whole screen (YouTube then sends a sharp picture and draws
+        // its title bar and buttons small); it is shrunk onto the tile, so only the picture is redrawn.
+        lay: function () {
+            if (!this.L) {
+                var w = Math.min(1920, Math.max(960, window.innerWidth || 960));
+                this.L = { w: w, h: Math.round(w * 9 / 16) };
+                var fs = this.p.frame.style;
+                fs.left = '0px'; fs.top = '0px'; fs.width = this.L.w + 'px'; fs.height = this.L.h + 'px';
+                fs.transformOrigin = '0 0';
+            }
+            return this.L;
+        },
         place: function (target) {
             var r = target.getBoundingClientRect(), a = NAPP.el.getBoundingClientRect();
             var s = this.el.style;
             s.left = (r.left - a.left) + 'px'; s.top = (r.top - a.top) + 'px';
             s.width = r.width + 'px'; s.height = r.height + 'px';
             s.borderRadius = getComputedStyle(target).borderRadius;
-            // cover the box with a 16:9 picture, cropping YouTube's black bars
-            // oversized so YouTube's title bar and logo fall outside the box
-            var w = r.width * 1.42, h = Math.max(r.height * 1.42, w * 9 / 16);
-            if (h * 16 / 9 > w) w = h * 16 / 9;
-            var fs = this.p.frame.style;
-            fs.width = w + 'px'; fs.height = h + 'px';
-            fs.left = ((r.width - w) / 2) + 'px'; fs.top = ((r.height - h) / 2) + 'px';
+            // YouTube's title bar (top ~10%) and buttons (bottom ~11%) stay outside the box: only the
+            // middle 79% of the picture's height shows; wide boxes (hero) crop more and need no zoom
+            var L = this.lay();
+            var k = Math.max(r.width / L.w, r.height / (L.h * 0.79));
+            var vw = L.w * k, vh = L.h * k;
+            var tx = (r.width - vw) / 2, ty = (r.height - vh) / 2 + vh * 0.006;
+            this.p.frame.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + k.toFixed(4) + ')';
         },
         play: function (target, owner, video, opt) {
             var me = this;

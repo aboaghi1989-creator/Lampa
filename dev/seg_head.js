@@ -29,7 +29,7 @@
     }
 
     function backdrop(d, size) { return d && d.backdrop_path ? imgUrl(size || 'w780', d.backdrop_path) : (d && d.poster_path ? imgUrl('w500', d.poster_path) : ''); }
-    function poster(d) { return d && d.poster_path ? imgUrl('w342', d.poster_path) : ''; }
+    function poster(d) { return d && d.poster_path ? imgUrl('w500', d.poster_path) : ''; }
     function titleOf(d) { return (d && (d.title || d.name)) || ''; }
     function yearOf(d) { return ((d && (d.release_date || d.first_air_date)) || '').slice(0, 4); }
     function voteHtml(d) {

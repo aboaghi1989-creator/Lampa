@@ -36,12 +36,20 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
             height: '100%',
             playerVars: {
                 autoplay: 0, controls: 0, disablekb: 1, fs: 0, rel: 0, iv_load_policy: 3,
-                modestbranding: 1, playsinline: 1, mute: 1, cc_load_policy: 0, origin: location.origin
+                modestbranding: 1, playsinline: 1, mute: 1, cc_load_policy: 0, cc_lang_pref: 'zz', hl: 'en', origin: location.origin
             },
             events: {
                 onReady: function () { ready = true; send('ready'); },
                 onStateChange: function (e) {
-                    send('state', { state: e.data, key: cur });
+                    var q = '';
+                    try { q = player.getPlaybackQuality(); } catch (x) {}
+                    if (e.data === 1) {
+                        // no subtitles over a preview
+                        try { player.unloadModule('captions'); player.unloadModule('cc'); } catch (x) {}
+                        var k = cur;
+                        setTimeout(function () { try { if (cur === k) send('q', { key: k, q: player.getPlaybackQuality() }); } catch (x) {} }, 3000);
+                    }
+                    send('state', { state: e.data, key: cur, q: q });
                     if (e.data === 0 && loop && cur) { try { player.seekTo(start, true); player.playVideo(); } catch (x) {} }
                 },
                 onError: function (e) { send('error', { error: e.data, key: cur }); }
