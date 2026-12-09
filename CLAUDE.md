@@ -75,6 +75,7 @@ Done and on the TV up to 2.7 (2.8 and 2.9 built, need pushing): Netflix home wit
 ## Open work (in this order)
 
 Asked by Tony on 9 Dec 2026 for the next session (do these first):
+- **Make every screen and movement match Netflix TV: see `dev/NETFLIX_TV.md`** (studied frame by frame from Tony's recording of the real Netflix app; every row marked todo). Tony: "check every detail, logos, every detail, don't leave anything out".
 - **Sharper big pictures**: hero, details page and screensaver use TMDB w1280, stretched 1.5x on the TV (draws at 1920 wide). Use `original` (1920 or 3840 wide); on the 2 GB TCL keep only the picture on screen + the next one decoded.
 - **Keep pictures on the TV**: first check whether the image server's cache headers let the WebView keep them. Then save picture files on the TV's storage (IndexedDB blobs → object URLs; page is http://lampa.mx, so no Cache API / service worker), a few hundred MB, oldest removed first, survives restarts. Preload ahead: next tiles and rows below, hero list, the focused tile's details picture, the screensaver's next pictures.
 - **MODS's screens in the preview's MODS / MODSVoice design** (item 3 below). Tony is clear: everything must look one-to-one with the preview.
