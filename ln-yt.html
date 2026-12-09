@@ -20,77 +20,120 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
     var m = /[?&]id=([^&]+)/.exec(location.search);
     var id = m ? decodeURIComponent(m[1]) : '';
     var player = null, ready = false, cur = '', loop = true, start = 0;
-    // plain video files (Digital Digest): played here in a <video>, no YouTube involved
-    var v = document.getElementById('v'), direct = false, vol = 1;
+    // plain video files (Digital Digest), fed to a <video> in pieces (Media Source): on TVs like the TCL a
+    // plain src waits ~20 s before the first picture; fed in pieces it starts like YouTube does
+    var v = document.getElementById('v'), direct = false, G = 0, S = null, dcur = null;
+    var MIME = 'video/mp4; codecs="avc1.640028,mp4a.40.2"';
     function dStop() {
+        G++;
+        if (S) { try { if (S.x) S.x.abort(); } catch (e) {} clearInterval(S.tick); S = null; }
         try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
         v.style.display = 'none';
         direct = false;
     }
-    v.addEventListener('playing', function () { if (direct) send('state', { state: 1, key: cur, q: (v.videoHeight || '') + 'p' }); });
-    v.addEventListener('pause', function () { if (direct && cur && !v.ended) send('state', { state: 2, key: cur }); });
+    v.addEventListener('playing', function () {
+        if (!direct) return;
+        send('state', { state: 1, key: cur });
+        send('q', { key: cur, q: (v.videoHeight || '') + 'p' });
+    });
     v.addEventListener('ended', function () {
         if (!direct) return;
         send('state', { state: 0, key: cur });
-        if (loop && cur) { try { v.currentTime = start; v.play(); } catch (x) {} }
+        if (loop && cur && dcur) dLoad(dcur, true);
     });
-    ['loadstart', 'loadedmetadata', 'loadeddata', 'canplay', 'playing', 'waiting', 'stalled', 'suspend', 'abort', 'emptied'].forEach(function (ev) { // TEMP debug
-        v.addEventListener(ev, function () { if (direct) send('dbg', { ev: ev, rs: v.readyState, ns: v.networkState, t: v.currentTime, w: v.videoWidth, err: v.error && v.error.code, ms: Date.now() - (window.T0 || 0) }); });
-    });
-    v.addEventListener('error', function () { if (direct && cur) send('error', { error: 'video', key: cur }); });
-    function dLoad(d) {
+    v.addEventListener('error', function () { if (direct && cur) send('error', { error: 'video ' + (v.error && v.error.code), key: cur }); });
+    function dFail(why) { if (direct && cur) send('error', { error: why, key: cur }); }
+    function dLoad(d, again) {
         if (player && ready) { try { player.stopVideo(); } catch (e) {} }
         document.getElementById('p').style.visibility = 'hidden';
-        direct = true;
+        var keepMute = again ? v.muted : (d.muted !== false);
+        dStop();
+        direct = true; dcur = d;
+        var gen = G;
         v.style.display = 'block';
-        v.muted = d.muted !== false;
+        v.muted = keepMute;
         if (!v.muted) v.volume = Math.min(1, (d.volume || 100) / 100);
-        v.src = d.url + (start ? '#t=' + start : '');
-        window.T0 = Date.now();
+        if (!window.MediaSource || !MediaSource.isTypeSupported(MIME)) {
+            // no Media Source: the plain way
+            v.src = d.url + (start && !again ? '#t=' + start : '');
+            playNow();
+            return;
+        }
+        var ms = new MediaSource();
+        S = { ms: ms, pos: 0, size: 0, done: false, x: null, sb: null, q: [], started: false, sought: !!again || !start };
+        v.src = URL.createObjectURL(ms);
+        ms.addEventListener('sourceopen', function () {
+            if (gen !== G) return;
+            try { S.sb = ms.addSourceBuffer(MIME); } catch (e) { return dFail('mse'); }
+            S.sb.addEventListener('updateend', function () { if (gen === G) step(); });
+            S.sb.addEventListener('error', function () { if (gen === G) dFail('append'); });
+            fetchNext();
+            S.tick = setInterval(function () { if (gen === G) step(); }, 400);
+        });
+        function ahead() {
+            var b = v.buffered, t = v.currentTime;
+            for (var i = 0; i < b.length; i++) if (b.start(i) <= t + 0.3 && b.end(i) > t) return b.end(i) - t;
+            return 0;
+        }
+        function fetchNext() {
+            if (!S || S.x || S.done) return;
+            // the first piece is small so the picture comes quickly; then 2 MB pieces
+            var n = S.pos === 0 ? 700000 : 2000000;
+            var x = new XMLHttpRequest();
+            S.x = x;
+            x.open('GET', d.url, true);
+            x.responseType = 'arraybuffer';
+            x.setRequestHeader('Range', 'bytes=' + S.pos + '-' + (S.pos + n - 1));
+            x.timeout = 20000;
+            x.onload = function () {
+                if (gen !== G || !S) return;
+                S.x = null;
+                if (x.status !== 206 && x.status !== 200) return dFail('http ' + x.status);
+                var cr = /\/(\d+)/.exec(x.getResponseHeader('Content-Range') || '');
+                if (cr) S.size = parseInt(cr[1], 10);
+                var buf = x.response;
+                S.pos += buf.byteLength;
+                if (x.status === 200 || (S.size && S.pos >= S.size) || !buf.byteLength) S.done = true;
+                S.q.push(buf);
+                step();
+            };
+            x.onerror = x.ontimeout = function () { if (gen === G && S) { S.x = null; dFail('net'); } };
+            x.send();
+        }
+        function step() {
+            if (!S || !S.sb || gen !== G) return;
+            var sb = S.sb;
+            if (sb.updating) return;
+            // free what was already played (2 GB TVs)
+            if (v.currentTime > 20 && v.buffered.length && v.buffered.start(0) < v.currentTime - 15) {
+                try { sb.remove(0, v.currentTime - 10); return; } catch (e) {}
+            }
+            if (S.q.length) {
+                try { sb.appendBuffer(S.q[0]); S.q.shift(); }
+                catch (e) {
+                    if (e && e.name === 'QuotaExceededError') { try { sb.remove(0, Math.max(0, v.currentTime - 2)); } catch (x) {} }
+                    else dFail('append');
+                }
+                return;
+            }
+            if (S.done) {
+                if (S.ms.readyState === 'open') { try { S.ms.endOfStream(); } catch (e) {} }
+            } else if (ahead() < 25 || !S.started) fetchNext();
+            // skip the studio logos at the start, then play
+            if (!S.sought && v.buffered.length && v.buffered.end(0) > start + 1) { S.sought = true; try { v.currentTime = start; } catch (e) {} }
+            if (!S.started && S.sought && v.readyState >= 2) { S.started = true; playNow(); }
+        }
+    }
+    function playNow() {
         var pr = v.play();
-        if (pr && pr.then) pr.then(function () { send('dbg', { ev: 'play-ok' }); }, function (e) { send('dbg', { ev: 'play-rejected', e: String(e && (e.name + ' ' + e.message)) }); }); // TEMP
         if (pr && pr['catch']) pr['catch'](function () {
             // sound refused without a click: play silently
             if (!v.muted) { v.muted = true; send('nosound', { key: cur }); v.play()['catch'](function () {}); }
         });
     }
 
-    function send(type, data) {
-        try { parent.postMessage({ lnb: id, type: type, data: data || {} }, '*'); } catch (e) {}
-    }
-
     send('hello');
     send('dready');
-    try { // TEMP capability probe
-        var cs = ['avc1.640028', 'avc1.640032', 'avc1.640033', 'avc1.64002A', 'avc1.4d401f'], o = { ev: 'caps' };
-        cs.forEach(function (c) {
-            var t = 'video/mp4; codecs="' + c + ',mp4a.40.2"';
-            o[c] = (window.MediaSource && MediaSource.isTypeSupported(t) ? 'mse' : '-') + '/' + v.canPlayType(t);
-        });
-        o.hls = v.canPlayType('application/vnd.apple.mpegurl');
-        if (navigator.mediaCapabilities) {
-            navigator.mediaCapabilities.decodingInfo({ type: 'media-source', video: { contentType: 'video/mp4; codecs="avc1.640032"', width: 2580, height: 1080, bitrate: 3400000, framerate: 24 } }).then(function (r) {
-                send('dbg', { ev: 'mc2580', s: r.supported, sm: r.smooth, pe: r.powerEfficient });
-            });
-            navigator.mediaCapabilities.decodingInfo({ type: 'media-source', video: { contentType: 'video/mp4; codecs="avc1.640028"', width: 1920, height: 1080, bitrate: 3400000, framerate: 24 } }).then(function (r) {
-                send('dbg', { ev: 'mc1920', s: r.supported, sm: r.smooth, pe: r.powerEfficient });
-            });
-        }
-        setTimeout(function () { send('dbg', o); }, 300);
-        // progressive test, 20 s, in a hidden second video (only on the shared preview player)
-        if (id === 'lnpv') setTimeout(function () {
-            var tv = document.createElement('video'), t0 = Date.now();
-            tv.muted = true; tv.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0';
-            document.body.appendChild(tv);
-            ['loadstart', 'progress', 'loadedmetadata', 'loadeddata', 'canplay', 'playing', 'waiting', 'stalled', 'error'].forEach(function (ev) {
-                var n = 0;
-                tv.addEventListener(ev, function () { if (n++ < 2) send('dbg', { ev: 'P_' + ev, ms: Date.now() - t0, rs: tv.readyState, w: tv.videoWidth, b: tv.buffered.length ? tv.buffered.end(0) : 0, err: tv.error && (tv.error.code + ' ' + tv.error.message) }); });
-            });
-            tv.src = 'https://trailers.ddigest.com/static/streaming-playlists/hls/9195274c-3a98-4d90-b9f1-a6a216c75ac1/2a20507a-e84b-4dd5-8045-8bf96824f988-1080-fragmented.mp4';
-            tv.play()['catch'](function (e) { send('dbg', { ev: 'P_rej', e: String(e) }); });
-            setTimeout(function () { send('dbg', { ev: 'P_20s', rs: tv.readyState, ns: tv.networkState, t: tv.currentTime, w: tv.videoWidth, h: tv.videoHeight, b: tv.buffered.length ? tv.buffered.end(0) : 0, err: tv.error && tv.error.code }); tv.removeAttribute('src'); tv.load(); }, 20000);
-        }, 1500);
-    } catch (e) {}
 
     var s = document.createElement('script');
     s.src = 'https://www.youtube.com/iframe_api';

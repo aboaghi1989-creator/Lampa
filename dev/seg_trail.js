@@ -25,7 +25,8 @@
         var c = NAPP.tr[id];
         if (c && c.done) return cb(c.v);
         if (c) { c.wait.push(cb); return; }
-        var sid = 'v2:' + id + ':' + wantedLang() + (bool(field('ln_dd')) ? ':dd' : ''), old = trStore()[sid];
+        devRep('tf', { id: id, lang: wantedLang(), dd: field('ln_dd') });
+        var sid = 'v3:' + id + ':' + wantedLang() + (bool(field('ln_dd')) ? ':dd' : ''), old = trStore()[sid];
         if (old && old.v && Date.now() - old.t < 7 * 86400000) { NAPP.tr[id] = { done: true, v: old.v, wait: [] }; return cb(old.v); }
         c = NAPP.tr[id] = { done: false, v: null, wait: [cb] };
         // Digital Digest (clean English trailers, plain video) is looked up at the same time as YouTube's;
@@ -68,7 +69,9 @@
     /* ── Digital Digest: clean trailers as plain video files (PeerTube, trailers.ddigest.com) ── */
     var DD = 'https://trailers.ddigest.com';
     function ddNorm(s) { return String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ''); }
-    function ddFind(d, cb) {
+    function devRep(tag, o) { try { Lampa.Noty.show('DEV ' + tag + ' ' + JSON.stringify(o).slice(0, 160)); } catch (e) {} try { var x = new XMLHttpRequest(); x.open('POST', 'http://192.168.1.12:8765/' + tag, true); x.send(JSON.stringify(o)); } catch (e) {} } // TEMP
+    function ddFind(d, cb0) {
+        var cb = function (v) { devRep('dd', { t: titleOf(d), v: v }); cb0(v); }; // TEMP
         if (!bool(field('ln_dd')) || !d || !d.id) return cb(null);
         var tv = isTv(d), y = parseInt(yearOf(d), 10) || 0, done = false;
         function fin(v) { if (!done) { done = true; cb(v); } }
@@ -76,7 +79,9 @@
         function look(title) {
             var want = ddNorm(title);
             if (!want) return fin(null);
+            devRep('ddq', { t: title });
             getJSON(DD + '/api/v1/search/videos?search=' + encodeURIComponent(title) + '&count=25', function (j) {
+                devRep('ddj', { t: title, n: j && j.total, typ: typeof j, s: String(JSON.stringify(j)).slice(0, 300) });
                 var best = null, bs = -1;
                 ((j && j.data) || []).forEach(function (v) {
                     // names look like "DUNE: PART THREE (2026) - Final Trailer [4K Ultra HD]"
@@ -102,7 +107,7 @@
                     var f = files.filter(function (x) { return x.resolution.id <= 1080; })[0] || files[files.length - 1];
                     fin({ key: 'dd:' + best.uuid, url: f.fileUrl, q: f.resolution.label, name: best.name });
                 }, function () { fin(null); });
-            }, function () { fin(null); });
+            }, function (a, b) { devRep('dderr', { t: title, a: String(a && (a.status || a)), b: String(b) }); fin(null); });
         }
         var orig = tv ? d.original_name : d.original_title;
         if (d.original_language === 'en' && orig) return look(orig);
@@ -147,7 +152,7 @@
     }
     OwnPlayer.prototype.url = function () {
         var base = Lampa.Storage.get('ln_yt_page', '') || 'https://aboaghi1989-creator.github.io/Lampa/ln-yt.html';
-        return base + '?v=3&id=' + encodeURIComponent(this.id);
+        return base + '?v=7&id=' + encodeURIComponent(this.id);
     };
     OwnPlayer.prototype.mount = function (holder) {
         var f = document.createElement('iframe');
@@ -192,6 +197,7 @@
     };
     OwnPlayer.prototype.send = function () {
         var me = this, key = this.key;
+        devRep('send_' + this.id, { key: key, url: this.vurl }); // TEMP
         this.post('load', { key: key, url: this.vurl || '', start: this.opt.start || 0, muted: this.opt.muted !== false, q: this.opt.q || 'hd720' });
         clearTimeout(this.wait);
         this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, 7000);
@@ -215,6 +221,7 @@
     };
     OwnPlayer.prototype.onMsg = function (m) {
         var d = m.data || {};
+        if (m.type !== 'q') devRep('pm_' + this.id + '_' + m.type, { d: d, key: this.key, vurl: !!this.vurl, ready: this.ready, dready: this.dready }); // TEMP
         if (m.type === 'ready') {
             this.ready = true; this.ok = true;
             if (this.id === 'lnpv') mark('pvready');

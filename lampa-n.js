@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.27.6
+ * Lampa N v2.27.7
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.27.6';
+    var VERSION = '2.27.7';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2975,7 +2975,7 @@
     }
     OwnPlayer.prototype.url = function () {
         var base = Lampa.Storage.get('ln_yt_page', '') || 'https://aboaghi1989-creator.github.io/Lampa/ln-yt.html';
-        return base + '?v=6&id=' + encodeURIComponent(this.id);
+        return base + '?v=7&id=' + encodeURIComponent(this.id);
     };
     OwnPlayer.prototype.mount = function (holder) {
         var f = document.createElement('iframe');
