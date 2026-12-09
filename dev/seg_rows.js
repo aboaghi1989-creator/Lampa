@@ -29,6 +29,8 @@
             if (name && !name.n_logo) { name.n_logo = true; putLogo(name, d); cleanArt(bd, d, 'w780'); }
             prefetchAround(el);
             if (!bool(field('ln_expand_trailer'))) return;
+            // inside a details page its own trailer plays; a second video at once crashes some TVs (TCL)
+            if (NAPP.over && NAPP.over.contains(el)) return;
             trailerFor(d, function (v) {
                 if (!v || NAPP.focusEl !== el) return;
                 var media = el.querySelector('.n-rank__box') || el.querySelector('.n-tile__media') || el;

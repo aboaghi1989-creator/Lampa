@@ -81,6 +81,7 @@
             trailerFor(d, function (v) {
                 if (!v || !overOn() || !NAPP.over.contains(page)) return;
                 if (PV.usable()) {
+                    PV.stop(); // one video at a time
                     var own = new OwnPlayer('lndet' + Date.now());
                     own.mount(page.querySelector('.n-dp__vid'));
                     own.load(v, { muted: true, start: 3, q: 'hd720', volume: trVolume() }, function (on) {

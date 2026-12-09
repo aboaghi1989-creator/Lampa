@@ -1140,6 +1140,8 @@
 
     function playTrailer(video) {
         var mode = field('ln_trailer_mode');
+        // one video at a time: TVs like the TCL crash when two video decoders run together
+        try { if (typeof PV !== 'undefined' && PV) PV.stop(); if (typeof NAPP !== 'undefined' && NAPP.detOwn) NAPP.detOwn.stop(true); } catch (e) {}
 
         if (mode === 'clean') { TP.open(video); return; }
 
