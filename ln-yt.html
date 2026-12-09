@@ -34,6 +34,9 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
         send('state', { state: 0, key: cur });
         if (loop && cur) { try { v.currentTime = start; v.play(); } catch (x) {} }
     });
+    ['loadstart', 'loadedmetadata', 'loadeddata', 'canplay', 'playing', 'waiting', 'stalled', 'suspend', 'abort', 'emptied'].forEach(function (ev) { // TEMP debug
+        v.addEventListener(ev, function () { if (direct) send('dbg', { ev: ev, rs: v.readyState, ns: v.networkState, t: v.currentTime, w: v.videoWidth, err: v.error && v.error.code, ms: Date.now() - (window.T0 || 0) }); });
+    });
     v.addEventListener('error', function () { if (direct && cur) send('error', { error: 'video', key: cur }); });
     function dLoad(d) {
         if (player && ready) { try { player.stopVideo(); } catch (e) {} }
@@ -43,7 +46,9 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
         v.muted = d.muted !== false;
         if (!v.muted) v.volume = Math.min(1, (d.volume || 100) / 100);
         v.src = d.url + (start ? '#t=' + start : '');
+        window.T0 = Date.now();
         var pr = v.play();
+        if (pr && pr.then) pr.then(function () { send('dbg', { ev: 'play-ok' }); }, function (e) { send('dbg', { ev: 'play-rejected', e: String(e && (e.name + ' ' + e.message)) }); }); // TEMP
         if (pr && pr['catch']) pr['catch'](function () {
             // sound refused without a click: play silently
             if (!v.muted) { v.muted = true; send('nosound', { key: cur }); v.play()['catch'](function () {}); }
