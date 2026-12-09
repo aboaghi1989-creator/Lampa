@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.42
+ * Lampa N v2.43
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.42';
+    var VERSION = '2.43';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -5083,6 +5083,7 @@
                 var th = ex.querySelector('.explorer-card__head-img');
                 if (th) {
                     var tsrc = ((ex.querySelector('.filter--sort > div') || {}).textContent || '').trim();
+                    if (/^mods/i.test(tsrc)) tsrc = '';
                     var tmt = th.querySelector('.ln-mt');
                     if (!tmt) { tmt = document.createElement('div'); tmt.className = 'ln-mt'; th.insertBefore(tmt, th.firstChild); }
                     var thtml = '<div class="ln-mt__k">' + "MODS's" + (tsrc ? ' \u00b7 ' + esc(tsrc) : '') + '</div><div class="ln-mt__t">' + esc(titleOf(d) || '') + '</div><div class="ln-mt__m">' + this.meta(d) + '</div>';
@@ -5112,6 +5113,7 @@
             var head = ex.querySelector('.explorer-card__head-img');
             var src2 = '';
             try { src2 = (ex.querySelector('.filter--sort > div') || {}).textContent || ''; } catch (x) {}
+            src2 = src2.trim(); if (/^mods/i.test(src2)) src2 = '';
             var kick = voices ? "MODS's" + (src2 ? ' \u00b7 ' + src2 : '') : L('\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435, \u0433\u0434\u0435 \u0441\u043c\u043e\u0442\u0440\u0435\u0442\u044c', 'Choose where to watch');
             if (head) {
                 var mt = head.querySelector('.ln-mt');

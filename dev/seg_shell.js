@@ -323,6 +323,7 @@
                 var th = ex.querySelector('.explorer-card__head-img');
                 if (th) {
                     var tsrc = ((ex.querySelector('.filter--sort > div') || {}).textContent || '').trim();
+                    if (/^mods/i.test(tsrc)) tsrc = '';
                     var tmt = th.querySelector('.ln-mt');
                     if (!tmt) { tmt = document.createElement('div'); tmt.className = 'ln-mt'; th.insertBefore(tmt, th.firstChild); }
                     var thtml = '<div class="ln-mt__k">' + "MODS's" + (tsrc ? ' · ' + esc(tsrc) : '') + '</div><div class="ln-mt__t">' + esc(titleOf(d) || '') + '</div><div class="ln-mt__m">' + this.meta(d) + '</div>';
@@ -352,6 +353,7 @@
             var head = ex.querySelector('.explorer-card__head-img');
             var src2 = '';
             try { src2 = (ex.querySelector('.filter--sort > div') || {}).textContent || ''; } catch (x) {}
+            src2 = src2.trim(); if (/^mods/i.test(src2)) src2 = '';
             var kick = voices ? "MODS's" + (src2 ? ' · ' + src2 : '') : L('Выберите, где смотреть', 'Choose where to watch');
             if (head) {
                 var mt = head.querySelector('.ln-mt');
