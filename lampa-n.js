@@ -5049,11 +5049,21 @@
             if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(function (e) { log('storage used=' + Math.round(e.usage / 1e6) + 'MB quota=' + Math.round(e.quota / 1e6) + 'MB'); });
             if (Lampa.Cache && Lampa.Cache.getData) Lampa.Cache.getData('other', 'ln_probe', -1, true).then(function (r) { log('Lampa cache read ok'); })['catch'](function (e) { log('Lampa cache read error ' + e); });
             if (PIC.db) { var g = PIC.db.transaction('p').objectStore('p').count(); g.onsuccess = function () { log('pic count ' + g.result); }; }
-            Lampa.Api.full({ method: 'movie', id: 580489, source: 'tmdb', card: { id: 580489, source: 'tmdb' } }, function (d) { log('Api.full ok'); }, function (e) { log('Api.full error'); });
+            var T = Lampa.Api.sources.tmdb, C = Lampa.Api.sources.cub, P = { method: 'movie', id: 580489, source: 'tmdb' };
+            function part(n, f) { try { f(function () { log(n + ' ok'); }, function () { log(n + ' err'); }); } catch (e) { log(n + ' threw ' + e.message); } }
+            part('main', function (o, e) { T.get('movie/580489?append_to_response=content_ratings,release_dates,external_ids,keywords,alternative_titles,images&include_image_language=ru,en,null', P, o, e, { life: 1 }); });
+            part('credits', function (o, e) { T.get('movie/580489/credits', P, o, e, { life: 1 }); });
+            part('recom', function (o, e) { T.get('movie/580489/recommendations', P, o, e, { life: 1 }); });
+            part('similar', function (o, e) { T.get('movie/580489/similar', P, o, e, { life: 1 }); });
+            part('videos', function (o, e) { T.videos(P, o, e); });
+            part('reactions', function (o, e) { C.reactionsGet(P, o); });
+            part('metadata', function (o, e) { C.metadataGet(P, o, e); });
+            part('discuss', function (o, e) { C.discussGet(P, o, e); });
+            log('only_released=' + Lampa.Storage.field('tmdb_only_released') + ' lang=' + Lampa.Storage.field('tmdb_lang') + ' acc=' + (window.lampa_settings && window.lampa_settings.account_use));
             setTimeout(function () { log('done'); }, 30000);
         } catch (e) { log('probe threw ' + e.message); }
     }, delay); }
-    probe('A', 3000); probe('B', 30000); probe('C', 90000);
+    probe('A', 40000);
     function imp(el, props) { for (var k in props) { try { el.style.setProperty(k, props[k], 'important'); } catch (x) {} } }
     var MODS = {
         obj: null, timer: null,
