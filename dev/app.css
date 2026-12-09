@@ -84,6 +84,7 @@ body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}
 .n-bdg--soon{background:rgba(20,20,22,.78);color:#fff}
 /* coming to cinemas (icon) or to a streaming service (its app icon, or its white wordmark) */
 .n-bdg svg{width:16px;height:16px;flex:none}
+.n-tile__media .n-bdg img,.n-tile__media .n-strip img{position:static}
 .n-bdg img.n-wl{width:16px;height:16px;border-radius:4px;flex:none;object-fit:cover}
 .n-bdg img.n-wm{height:11px;width:auto;max-width:64px;flex:none;filter:brightness(0) invert(1)}
 .n-strip svg,.n-strip img{display:inline-block;vertical-align:-2px;margin-right:4px}
