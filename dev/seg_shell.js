@@ -30,6 +30,7 @@
         NAPP.visible = true;
         document.body.classList.add('n-app-on');
         NAPP.el.classList.add('on');
+        bootDrop(); // our own splash is up now: the start-up cover can go
         if (!NAPP.screen) go('home');
         else if (NAPP.focusEl) setFocus(NAPP.focusEl, true);
         armSaver();
@@ -93,6 +94,7 @@
             $('.menu .menu__list').eq(0).prepend(item);
         } catch (e) {}
         checkReminders();
-        if (bool(field('ln_app'))) setTimeout(openApp, 600);
+        if (bool(field('ln_app'))) setTimeout(openApp, 200);
+        else bootDrop();
     }
 

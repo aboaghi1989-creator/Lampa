@@ -150,6 +150,16 @@
         return was;
     }
 
+    // how much of an episode was watched, from Lampa's own history (the same marks Lampa's card shows)
+    function epWatched(show, s, e) {
+        try {
+            var T = Lampa.Timeline;
+            if (T.watchedEpisode) return T.watchedEpisode(show, s, e, true) || {};
+            var name = show.original_name || show.original_title || '';
+            return T.view(Lampa.Utils.hash([s, s > 10 ? ':' : '', e, name].join(''))) || {};
+        } catch (x) { return {}; }
+    }
+
     function openEps(show) {
         var box = NAPP.eps;
         box.innerHTML = '<div class="n-eps__head"><div class="n-eps__title">' + esc(titleOf(show)) + '</div></div>' +
@@ -173,14 +183,25 @@
             if (s.season_number === cur) first = c[0];
         });
         setFocus(first || chips.firstChild);
+        var loadId = 0;
         function load(n) {
-            list.innerHTML = '';
+            var my = ++loadId;
+            list.innerHTML = '<div class="n-tor__wait"><div class="n-splash__spin"></div></div>';
             tmdb('tv/' + show.id + '/season/' + n, function (j) {
-                ((j && j.episodes) || []).forEach(function (ep) {
+                // a newer season was picked meanwhile, or the panel closed: drop this answer
+                if (my !== loadId || !box.classList.contains('on') || box.classList.contains('n-tor')) return;
+                list.innerHTML = '';
+                var eps = (j && j.episodes) || [];
+                if (!eps.length) { list.innerHTML = '<div class="n-tor__wait">' + esc(L('Нет данных о сериях', 'No episode details yet')) + '</div>'; return; }
+                eps.forEach(function (ep) {
                     var sec = document.createElement('section');
                     sec.className = 'n-sec n-ep n-f';
                     var aired = ep.air_date && ep.air_date <= isoDay(0);
-                    sec.innerHTML = '<span class="n-ep__n">' + ep.episode_number + '</span><div class="n-ep__img">' + (ep.still_path ? '<img loading="lazy" src="' + esc(imgUrl('w300', ep.still_path)) + '" alt="">' : '') + '</div>' +
+                    var seen = epWatched(show, n, ep.episode_number);
+                    var pct = Math.max(0, Math.min(100, parseFloat(seen.percent) || 0));
+                    var bar = pct > 0 ? '<div class="n-prog"><i style="width:' + pct + '%"></i></div>' : '';
+                    var tick = pct >= 90 ? '<div class="n-tick">' + ICONS.check + '</div>' : '';
+                    sec.innerHTML = '<span class="n-ep__n">' + ep.episode_number + '</span><div class="n-ep__img">' + (ep.still_path ? '<img src="' + esc(imgUrl('w300', ep.still_path)) + '" alt="">' : '') + tick + bar + '</div>' +
                         '<div class="n-ep__txt"><div class="n-ep__row"><b>' + esc(ep.name || '') + '</b><span>' + (ep.runtime ? ep.runtime + L(' мин', ' min') : esc(ep.air_date || '')) + '</span></div><p>' + esc(aired ? (ep.overview || '') : L('Выйдет ', 'Coming ') + shortDate(ep.air_date)) + '</p></div>';
                     $(sec).on('n:enter', function () { openFull(show, { season: n, episode: ep.episode_number, name: ep.name }); });
                     list.appendChild(sec);

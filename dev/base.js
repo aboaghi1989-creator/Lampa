@@ -19,6 +19,28 @@
     var VERSION = '2.1';
     var COMPONENT = 'lampa_n';
 
+    // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
+    // Lampa N's own identical splash replaces it, so Lampa's loading screen is never seen.
+    function bootCover() {
+        try {
+            if (window.appready || document.getElementById('ln-boot')) return;
+            if (String(localStorage.getItem('ln_app')) === 'false') return;
+            var c = document.createElement('div');
+            c.id = 'ln-boot';
+            c.innerHTML = '<style>#ln-boot{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center}' +
+                '#ln-boot b{font:800 9.375vw/1 Manrope,Roboto,Arial,sans-serif;color:#e50914;letter-spacing:-.3vw;animation:lnbP 1.6s ease-in-out infinite}' +
+                '#ln-boot i{margin-top:2.344vw;width:2.656vw;height:2.656vw;border-radius:50%;border:3px solid rgba(229,9,20,.2);border-top-color:#e50914;animation:lnbS .9s linear infinite}' +
+                '@keyframes lnbS{to{transform:rotate(360deg)}}@keyframes lnbP{50%{transform:scale(.94);opacity:.85}}</style><b>N</b><i></i>';
+            (document.body || document.documentElement).appendChild(c);
+            setTimeout(bootDrop, 20000);
+        } catch (e) {}
+    }
+    function bootDrop() {
+        var c = document.getElementById('ln-boot');
+        if (c && c.parentNode) c.parentNode.removeChild(c);
+    }
+    bootCover();
+
     var THEMES = {
         violet:  { accent: '#8b5cf6', soft: 'rgba(139,92,246,0.28)', glow: 'rgba(139,92,246,0.55)' },
         crimson: { accent: '#e11d48', soft: 'rgba(225,29,72,0.28)',  glow: 'rgba(225,29,72,0.55)' },

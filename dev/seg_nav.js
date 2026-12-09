@@ -225,6 +225,15 @@
             if (l.length) setFocus(l[0]);
             return true;
         }
+        // avatar menu (Settings / Screensaver / Classic Lampa): up and down move inside it only
+        if (NAPP.popOpen) {
+            if (dir === 'up' || dir === 'down') {
+                var items = focusables(NAPP.pop), at0 = items.indexOf(cur);
+                var nx = items[at0 + (dir === 'down' ? 1 : -1)];
+                if (nx) setFocus(nx);
+            }
+            return true;
+        }
         // top menu
         if (inNav(cur)) {
             if (dir === 'left' || dir === 'right') { var n = nearest(focusables(NAPP.nav), cur, dir); if (n) setFocus(n); return true; }
@@ -266,8 +275,9 @@
     }
 
     function key(dir) {
+        var wasSaver = NAPP.saverOn;
         wakeSaver();
-        if (NAPP.saverOn) return;
+        if (wasSaver) return; // the first press only wakes the screen
         if (detWake()) return;
         if (dir === 'enter') { if (NAPP.focusEl) $(NAPP.focusEl).trigger('n:enter'); return; }
         if (dir === 'back') return back();

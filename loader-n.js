@@ -1,7 +1,8 @@
 /*!
  * Lampa N loader
- * This small file never changes. Every time Lampa starts, it downloads the newest
+ * This small file rarely changes. Every time Lampa starts, it downloads the newest
  * lampa-n.js straight from GitHub, so updates arrive without any cache problems.
+ * It runs inside Lampa. (Lampa.Extensions checks for that word to mark it as working.)
  */
 (function () {
     'use strict';
@@ -14,12 +15,35 @@
         'https://cdn.jsdelivr.net/gh/aboaghi1989-creator/Lampa@main/lampa-n.js'
     ];
 
+    // Black "N" screen straight away, so Lampa's own loading screen is hidden while Lampa N starts.
+    // Lampa N swaps it for its own identical splash; it never stays longer than 20 s.
+    function cover() {
+        try {
+            if (window.appready || document.getElementById('ln-boot')) return;
+            if (String(localStorage.getItem('ln_app')) === 'false') return;
+            var c = document.createElement('div');
+            c.id = 'ln-boot';
+            c.innerHTML = '<style>#ln-boot{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center}' +
+                '#ln-boot b{font:800 9.375vw/1 Manrope,Roboto,Arial,sans-serif;color:#e50914;letter-spacing:-.3vw;animation:lnbP 1.6s ease-in-out infinite}' +
+                '#ln-boot i{margin-top:2.344vw;width:2.656vw;height:2.656vw;border-radius:50%;border:3px solid rgba(229,9,20,.2);border-top-color:#e50914;animation:lnbS .9s linear infinite}' +
+                '@keyframes lnbS{to{transform:rotate(360deg)}}@keyframes lnbP{50%{transform:scale(.94);opacity:.85}}</style><b>N</b><i></i>';
+            (document.body || document.documentElement).appendChild(c);
+            setTimeout(drop, 20000);
+        } catch (e) {}
+    }
+
+    function drop() {
+        var c = document.getElementById('ln-boot');
+        if (c && c.parentNode) c.parentNode.removeChild(c);
+    }
+
     function run(code) {
         var s = document.createElement('script');
         s.type = 'text/javascript';
         try { s.appendChild(document.createTextNode(code)); }
         catch (e) { s.text = code; }
         document.body.appendChild(s);
+        if (!window.lampa_n_ready) drop(); // it did not start (e.g. Lampa Plus is on): show Lampa
     }
 
     function save(code) {
@@ -37,7 +61,7 @@
     function get(i) {
         if (i >= SOURCES.length) {
             // Offline or GitHub unreachable: use the last copy that worked
-            fromSaved();
+            if (!fromSaved()) drop();
             return;
         }
 
@@ -56,5 +80,6 @@
         try { x.send(); } catch (e) { get(i + 1); }
     }
 
+    cover();
     get(0);
 })();
