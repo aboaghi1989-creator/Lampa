@@ -4887,6 +4887,8 @@
                 left: function () { key('left'); },
                 right: function () { key('right'); },
                 enter: function () { if (!NAPP.justWoke) key('enter'); },
+                // Lampa counts OK as a long press when its release comes late (the TV was busy for 0.8 s): still OK
+                long: function () { if (!NAPP.justWoke) key('enter'); },
                 back: function () { if (NAPP.saverOn) return wakeSaver(); key('back'); }
             });
             Lampa.Controller.toggle('content');
@@ -5028,27 +5030,6 @@
                 var x = new XMLHttpRequest(); x.open('POST', 'http://192.168.1.12:8765/mods', true); x.send(s);
             } catch (e) {}
         }, 3000);
-    })();
-    // TEMP dev: log remote keys to the Mac
-    (function () {
-        var buf = [];
-        function rec(tag, e) {
-            try {
-                var a = document.activeElement, c = '';
-                try { c = Lampa.Controller.enabled().name; } catch (x) {}
-                buf.push(Date.now() % 100000 + ' ' + tag + ' ' + e.type + ' ' + (e.keyCode || '') + ' trusted=' + e.isTrusted + ' prev=' + e.defaultPrevented + ' act=' + (a ? a.tagName + (a.className ? '.' + String(a.className).slice(0, 20) : '') : '-') + ' ctrl=' + c + ' f=' + (NAPP.focusEl ? NAPP.focusEl.className.slice(0, 25) : '-'));
-            } catch (x) {}
-        }
-        window.addEventListener('keydown', function (e) { rec('cap', e); }, true);
-        window.addEventListener('keyup', function (e) { rec('cap', e); }, true);
-        window.addEventListener('keyup', function (e) { rec('bub', e); }, false);
-        window.addEventListener('message', function (e) { if (e.data && e.data.type === 'key') buf.push(Date.now() % 100000 + ' msg ' + JSON.stringify(e.data.data)); });
-        try { Lampa.Listener.follow('keypad', function (e) { buf.push(Date.now() % 100000 + ' lampa ' + (e && e.code)); }); } catch (x) {}
-        setInterval(function () {
-            if (!buf.length) return;
-            var s = buf.join('\n'); buf = [];
-            try { var x = new XMLHttpRequest(); x.open('POST', 'http://192.168.1.12:8765/keys', true); x.send(s); } catch (e) {}
-        }, 1500);
     })();
     var onFull = safe('card', function (e) {
         if (!e || e.type !== 'complite') return;
