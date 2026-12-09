@@ -67,7 +67,12 @@ Released 2.24–2.41 this session (all pushed to main). Checked on the TV unless
 - Debugging without devtools: temporary code POSTs to the Mac's receiver (`dumpsrv.py` on 192.168.1.12:8765). Always remove it before a release.
 - After a push, the TV often runs the old saved copy: wait ~60 s, then restart Lampa 2–3 times before judging.
 
-Next session, in this order:
+Later on 9 Dec:
+- 2.42: Back from MODS's no longer flashes Lampa's card page. The `ln-bounce` body class hides `.wrap`/`.head` while Lampa N steps back; checked on the TV.
+- 2.43: the MODS's heading no longer repeats "MODS's · MODS's".
+- adb lost the TV once ("No route to host"); `adb kill-server`, then connect, fixed it.
+
+Next session, in this order (Tony approves the list first):
 1. Restart the TV on 2.41. Check the MODS's series page (The Simpsons / Stranger Things) and the "where to watch" list (Avengers: Doomsday) on screen, one key at a time.
 2. Fix the focused tile going black ~1.5 s before its trailer (preload the sharp w780 picture before swapping).
 3. Remaining `dev/NETFLIX_TV.md` items:
