@@ -7,23 +7,55 @@
 <title>Lampa N player</title>
 <style>
 html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
-#p{position:absolute;left:0;top:0;width:100%;height:100%;border:0}
+#p,#v{position:absolute;left:0;top:0;width:100%;height:100%;border:0}
+#v{object-fit:cover;background:#000;display:none}
 </style>
 </head>
 <body>
 <div id="p"></div>
+<video id="v" muted playsinline preload="auto"></video>
 <script>
 // Lampa N trailer player: one light YouTube player that can switch videos without reloading.
 (function () {
     var m = /[?&]id=([^&]+)/.exec(location.search);
     var id = m ? decodeURIComponent(m[1]) : '';
     var player = null, ready = false, cur = '', loop = true, start = 0;
+    // plain video files (Digital Digest): played here in a <video>, no YouTube involved
+    var v = document.getElementById('v'), direct = false, vol = 1;
+    function dStop() {
+        try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+        v.style.display = 'none';
+        direct = false;
+    }
+    v.addEventListener('playing', function () { if (direct) send('state', { state: 1, key: cur, q: (v.videoHeight || '') + 'p' }); });
+    v.addEventListener('pause', function () { if (direct && cur && !v.ended) send('state', { state: 2, key: cur }); });
+    v.addEventListener('ended', function () {
+        if (!direct) return;
+        send('state', { state: 0, key: cur });
+        if (loop && cur) { try { v.currentTime = start; v.play(); } catch (x) {} }
+    });
+    v.addEventListener('error', function () { if (direct && cur) send('error', { error: 'video', key: cur }); });
+    function dLoad(d) {
+        if (player && ready) { try { player.stopVideo(); } catch (e) {} }
+        document.getElementById('p').style.visibility = 'hidden';
+        direct = true;
+        v.style.display = 'block';
+        v.muted = d.muted !== false;
+        if (!v.muted) v.volume = Math.min(1, (d.volume || 100) / 100);
+        v.src = d.url + (start ? '#t=' + start : '');
+        var pr = v.play();
+        if (pr && pr['catch']) pr['catch'](function () {
+            // sound refused without a click: play silently
+            if (!v.muted) { v.muted = true; send('nosound', { key: cur }); v.play()['catch'](function () {}); }
+        });
+    }
 
     function send(type, data) {
         try { parent.postMessage({ lnb: id, type: type, data: data || {} }, '*'); } catch (e) {}
     }
 
     send('hello');
+    send('dready');
 
     var s = document.createElement('script');
     s.src = 'https://www.youtube.com/iframe_api';
@@ -60,8 +92,29 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
     window.addEventListener('message', function (ev) {
         var msg = ev.data;
         if (!msg || msg.lnb !== id) return;
-        if (!player || !ready) return;
         var d = msg.data || {};
+        if (msg.type === 'load' && d.url) {
+            cur = d.key; loop = d.loop !== false; start = d.start || 0;
+            dLoad(d);
+            return;
+        }
+        if (direct) {
+            try {
+                if (msg.type === 'stop') { cur = ''; dStop(); document.getElementById('p').style.visibility = ''; }
+                else if (msg.type === 'pause') v.pause();
+                else if (msg.type === 'play') v.play()['catch'](function () {});
+                else if (msg.type === 'mute') v.muted = true;
+                else if (msg.type === 'unmute') {
+                    v.volume = Math.min(1, (d.volume || 100) / 100); v.muted = false;
+                    var pr = v.play();
+                    if (pr && pr['catch']) pr['catch'](function () { v.muted = true; v.play()['catch'](function () {}); send('nosound', { key: cur }); });
+                }
+                else if (msg.type === 'seek') v.currentTime = d.time || 0;
+            } catch (e) { send('error', { error: 'cmd', key: cur }); }
+            if (msg.type !== 'load') return;
+        }
+        if (msg.type === 'load' && direct) { dStop(); document.getElementById('p').style.visibility = ''; }
+        if (!player || !ready) return;
         try {
             if (msg.type === 'load') {
                 cur = d.key;

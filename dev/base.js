@@ -172,6 +172,8 @@
             ln_acc_violet: { ru: '\u0424\u0438\u043e\u043b\u0435\u0442\u043e\u0432\u044b\u0439', en: 'Violet' },
             ln_expand: { ru: '\u0423\u0432\u0435\u043b\u0438\u0447\u0435\u043d\u0438\u0435 \u043f\u043b\u0438\u0442\u043a\u0438', en: 'Tile grows when selected' },
             ln_expand_d: { ru: '\u0412\u044b\u0431\u0440\u0430\u043d\u043d\u0430\u044f \u043f\u043b\u0438\u0442\u043a\u0430 \u0443\u0432\u0435\u043b\u0438\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044f \u0438 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u044e', en: 'The selected tile grows and shows its info' },
+            ln_dd: { ru: '\u0427\u0438\u0441\u0442\u044b\u0435 \u0442\u0440\u0435\u0439\u043b\u0435\u0440\u044b (Digital Digest)', en: 'Clean trailers (Digital Digest)' },
+            ln_dd_d: { ru: '\u0410\u043d\u0433\u043b\u0438\u0439\u0441\u043a\u0438\u0435 \u0442\u0440\u0435\u0439\u043b\u0435\u0440\u044b \u0431\u0435\u0437 YouTube: \u0431\u0435\u0437 \u043d\u0430\u0434\u043f\u0438\u0441\u0435\u0439, \u0431\u044b\u0441\u0442\u0440\u0435\u0435, 1080p. YouTube \u2014 \u0435\u0441\u043b\u0438 \u0442\u0430\u043c \u043d\u0435\u0442', en: 'English trailers without YouTube: no overlays, faster, 1080p. YouTube when it has none' },
             ln_tr_next: { ru: '\u0413\u043e\u0442\u043e\u0432\u0438\u0442\u044c \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u0439 \u0442\u0440\u0435\u0439\u043b\u0435\u0440', en: 'Get the next trailer ready' },
             ln_tr_next_d: { ru: '\u0422\u0440\u0435\u0439\u043b\u0435\u0440 \u043f\u043b\u0438\u0442\u043a\u0438 \u0441\u043f\u0440\u0430\u0432\u0430 \u0437\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u0442\u0441\u044f \u0437\u0430\u0440\u0430\u043d\u0435\u0435: \u043f\u0435\u0440\u0435\u0445\u043e\u0434 \u0432\u043f\u0440\u0430\u0432\u043e \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u0435\u0433\u043e \u043f\u043e\u0447\u0442\u0438 \u0441\u0440\u0430\u0437\u0443. \u041d\u0443\u0436\u043d\u0430 \u043c\u043e\u0449\u043d\u0430\u044f \u043f\u0440\u0438\u0441\u0442\u0430\u0432\u043a\u0430: \u043d\u0430 TCL \u0441 2 \u0413\u0411 Lampa \u043f\u0430\u0434\u0430\u043b\u0430', en: 'The trailer of the tile on the right loads in advance, so moving right shows it almost at once. Needs a stronger box: it crashed Lampa on the 2 GB TCL' },
             ln_expand_trailer: { ru: '\u0422\u0440\u0435\u0439\u043b\u0435\u0440 \u0432 \u043f\u043b\u0438\u0442\u043a\u0435', en: 'Trailer inside the tile' },
@@ -1143,6 +1145,13 @@
         // one video at a time: TVs like the TCL crash when two video decoders run together
         try { if (typeof PV !== 'undefined' && PV) PV.stop(); if (typeof NAPP !== 'undefined' && NAPP.detOwn) NAPP.detOwn.stop(true); } catch (e) {}
 
+        // a plain video file (Digital Digest): Lampa's own player, full quality with sound
+        if (video && video.url && /^dd:/.test(String(video.key))) {
+            var it = { title: video.name || t('ln_btn_trailer'), url: video.url, youtube: false };
+            Lampa.Player.play(it);
+            Lampa.Player.playlist([it]);
+            return;
+        }
         if (mode === 'clean') { TP.open(video); return; }
 
         BG.stop();
@@ -3318,6 +3327,7 @@
         param('ln_expand_trailer', 'trigger', true, 'ln_expand_trailer', 'ln_expand_trailer_d');
         // a second paused video keeps a second hardware decoder open: the TCL (2 GB, Realtek) crashed with it, so only stronger boxes start with it on
         param('ln_tr_next', 'trigger', (navigator.deviceMemory || 2) > 2, 'ln_tr_next', 'ln_tr_next_d', null, function () { if (!bool(field('ln_tr_next'))) PV.dropNext(); });
+        param('ln_dd', 'trigger', true, 'ln_dd', 'ln_dd_d');
         param('ln_tr_sound', 'select', '60', 'ln_tr_sound', 'ln_tr_sound_d', { '0': t('ln_off'), '30': t('ln_vol_low'), '60': t('ln_vol_mid'), '100': t('ln_vol_full') });
         param('ln_wide', 'trigger', true, 'ln_wide', 'ln_wide_d');
         param('ln_showcase', 'trigger', true, 'ln_showcase', 'ln_showcase_d');

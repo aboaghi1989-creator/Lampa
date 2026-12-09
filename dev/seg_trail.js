@@ -10,7 +10,7 @@
     }
     function trRemember(sid, v) {
         var st = trStore();
-        st[sid] = { t: Date.now(), v: { key: v.key, alts: (v.alts || []).map(function (a) { return { key: a.key }; }) } };
+        st[sid] = { t: Date.now(), v: { key: v.key, url: v.url || undefined, q: v.q || undefined, alts: (v.alts || []).map(function (a) { return { key: a.key, url: a.url || undefined }; }) } };
         clearTimeout(trRemember.timer);
         trRemember.timer = setTimeout(function () {
             var out = {};
@@ -25,10 +25,25 @@
         var c = NAPP.tr[id];
         if (c && c.done) return cb(c.v);
         if (c) { c.wait.push(cb); return; }
-        var sid = id + ':' + wantedLang(), old = trStore()[sid];
+        var sid = 'v2:' + id + ':' + wantedLang() + (bool(field('ln_dd')) ? ':dd' : ''), old = trStore()[sid];
         if (old && old.v && Date.now() - old.t < 7 * 86400000) { NAPP.tr[id] = { done: true, v: old.v, wait: [] }; return cb(old.v); }
         c = NAPP.tr[id] = { done: false, v: null, wait: [cb] };
-        function finish(v) {
+        // Digital Digest (clean English trailers, plain video) is looked up at the same time as YouTube's;
+        // it wins unless the Lampa language is not English and a trailer in that language exists
+        var dd = { done: false, v: null }, yt = { done: false, v: null };
+        ddFind(d, function (x) { dd.done = true; dd.v = x; both(); });
+        function finish(v) { yt.done = true; yt.v = v || null; both(); }
+        function both() {
+            if (c.done || !yt.done || !dd.done) return;
+            var v = yt.v, lang = wantedLang();
+            if (dd.v && !(v && lang !== 'en' && v.iso_639_1 === lang)) {
+                var a = [];
+                if (v && v.key) { a.push({ key: v.key }); (v.alts || []).forEach(function (x) { a.push(x); }); }
+                v = { key: dd.v.key, url: dd.v.url, q: dd.v.q, name: dd.v.name, alts: a };
+            }
+            done(v);
+        }
+        function done(v) {
             if (v && v.key) trRemember(sid, v);
             c.done = true; c.v = v || null;
             var w = c.wait; c.wait = [];
@@ -48,6 +63,50 @@
                 ytSearch(obj, 'en', function (found) { finish(pickTrailer({ results: found })); });
             });
         });
+    }
+
+    /* ── Digital Digest: clean trailers as plain video files (PeerTube, trailers.ddigest.com) ── */
+    var DD = 'https://trailers.ddigest.com';
+    function ddNorm(s) { return String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ''); }
+    function ddFind(d, cb) {
+        if (!bool(field('ln_dd')) || !d || !d.id) return cb(null);
+        var tv = isTv(d), y = parseInt(yearOf(d), 10) || 0, done = false;
+        function fin(v) { if (!done) { done = true; cb(v); } }
+        setTimeout(function () { fin(null); }, 9000);
+        function look(title) {
+            var want = ddNorm(title);
+            if (!want) return fin(null);
+            getJSON(DD + '/api/v1/search/videos?search=' + encodeURIComponent(title) + '&count=25', function (j) {
+                var best = null, bs = -1;
+                ((j && j.data) || []).forEach(function (v) {
+                    // names look like "DUNE: PART THREE (2026) - Final Trailer [4K Ultra HD]"
+                    var m = /^(.*?)\s*\((\d{4})\)\s*-\s*(.*)$/.exec(String(v.name || ''));
+                    if (!m) return;
+                    var n = ddNorm(m[1]);
+                    if (n !== want && !(tv && n.indexOf(want) === 0 && /^(season)?\d+$/.test(n.slice(want.length)))) return;
+                    if (!tv && y && Math.abs(parseInt(m[2], 10) - y) > 1) return;
+                    var kind = m[3].toLowerCase();
+                    if (!/trailer|teaser/.test(kind) || /music|clip|featurette|behind|interview|review|recap|spot|scene|sneak|promo|making|reaction|vs\b/.test(kind)) return;
+                    var s = (/teaser/.test(kind) ? 1 : 3) + (/final|official|main/.test(kind) ? 1 : 0) - (/imax|dolby|red band|international|japan|chin|korea|uk |anime/.test(kind) ? 1 : 0);
+                    var sc = s * 1e13 + (Date.parse(v.publishedAt) || 0); // the best kind, then the newest
+                    if (sc > bs) { bs = sc; best = v; }
+                });
+                if (!best) return fin(null);
+                getJSON(DD + '/api/v1/videos/' + best.uuid, function (full) {
+                    var files = [];
+                    ((full && full.streamingPlaylists) || []).forEach(function (p) { files = files.concat(p.files || []); });
+                    files = files.concat((full && full.files) || []).filter(function (f) { return f && f.fileUrl && f.resolution && f.resolution.id > 0; });
+                    if (!files.length) return fin(null);
+                    // the TV draws 1080p; 4K files are 4x bigger for nothing
+                    files.sort(function (a, b) { return b.resolution.id - a.resolution.id; });
+                    var f = files.filter(function (x) { return x.resolution.id <= 1080; })[0] || files[files.length - 1];
+                    fin({ key: 'dd:' + best.uuid, url: f.fileUrl, q: f.resolution.label, name: best.name });
+                }, function () { fin(null); });
+            }, function () { fin(null); });
+        }
+        var orig = tv ? d.original_name : d.original_title;
+        if (d.original_language === 'en' && orig) return look(orig);
+        tmdb((tv ? 'tv/' : 'movie/') + d.id + '?language=en-US', function (j) { look(j && (j.title || j.name)); });
     }
 
     function trVolume() { var v = parseInt(field('ln_tr_sound'), 10); return isNaN(v) ? 60 : v; }
@@ -88,7 +147,7 @@
     }
     OwnPlayer.prototype.url = function () {
         var base = Lampa.Storage.get('ln_yt_page', '') || 'https://aboaghi1989-creator.github.io/Lampa/ln-yt.html';
-        return base + '?id=' + encodeURIComponent(this.id);
+        return base + '?v=3&id=' + encodeURIComponent(this.id);
     };
     OwnPlayer.prototype.mount = function (holder) {
         var f = document.createElement('iframe');
@@ -112,12 +171,13 @@
         opt = opt || {};
         this.stop(true);
         this.key = video.key;
+        this.vurl = video.url || '';
         this.alts = (video.alts || []).slice();
         this.opt = opt;
         this.cb = cb;
         this.playing = false;
         this.prepared = false;
-        if (!this.ready) { this.pending = true; return; }
+        if (!this.ready && !(this.vurl && this.dready)) { this.pending = true; return; }
         this.pending = false;
         this.send();
     };
@@ -132,14 +192,14 @@
     };
     OwnPlayer.prototype.send = function () {
         var me = this, key = this.key;
-        this.post('load', { key: key, start: this.opt.start || 0, muted: this.opt.muted !== false, q: this.opt.q || 'hd720' });
+        this.post('load', { key: key, url: this.vurl || '', start: this.opt.start || 0, muted: this.opt.muted !== false, q: this.opt.q || 'hd720' });
         clearTimeout(this.wait);
         this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, 7000);
     };
     OwnPlayer.prototype.next = function (why) {
         dbg('trailer ' + this.key + ' ' + why);
         var alt = this.alts.shift();
-        if (alt && alt.key) { this.key = alt.key; this.send(); return; }
+        if (alt && alt.key) { this.key = alt.key; this.vurl = alt.url || ''; if (!this.vurl && !this.ready) { this.pending = true; return; } this.send(); return; }
         var cb = this.cb;
         this.stop();
         if (cb) cb(false);
@@ -162,7 +222,13 @@
             if (this.pending && this.key) { this.pending = false; this.send(); }
             return;
         }
-        if (m.type === 'fail') { this.ok = false; return; }
+        if (m.type === 'dready') {
+            // the page can play plain video files at once (YouTube's player may still be starting)
+            this.dready = true;
+            if (this.pending && this.key && this.vurl) { this.pending = false; this.send(); }
+            return;
+        }
+        if (m.type === 'fail') { if (!this.dready) this.ok = false; return; }
         if (m.type === 'q') { (LNT.tr || []).forEach(function (x) { if (x.key === d.key) x.q = d.q; }); return; }
         if (!this.key || (d.key && d.key !== this.key)) return;
         if (m.type === 'state') {
@@ -176,13 +242,13 @@
                 var t0 = this.opt && this.opt.t0, tPlay = t0 ? Date.now() - t0 : 0, what = (this.opt && this.opt.what) || '';
                 var vol = this.opt && this.opt.volume, me = this, key = this.key;
                 if (vol > 0) this.post('unmute', { volume: vol });
-                // a short beat after the picture moves (the crop already hides YouTube's title bar)
+                // a short beat after the picture moves (the crop already hides YouTube's title bar); a plain video shows at once
                 clearTimeout(this.reveal);
                 this.reveal = setTimeout(function () {
                     if (me.key !== key || !me.cb) return;
                     me.cb(true);
-                    if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what, look: (me.opt && me.opt.tl) || 0, play: tPlay, shown: Date.now() - t0, key: key, q: d.q || '' }]).slice(-6); }
-                }, 500);
+                    if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what + (me.vurl ? ' DD' : ''), look: (me.opt && me.opt.tl) || 0, play: tPlay, shown: Date.now() - t0, key: key, q: d.q || '' }]).slice(-6); }
+                }, this.vurl ? 120 : 500);
             }
             if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
         }
@@ -211,7 +277,7 @@
         },
         usable: function () {
             if (!this.p) return true; // not started yet: play() starts it and the video waits until it is ready
-            return this.p.ok !== false && (this.p.ready || Lampa.Storage.get('ln_own_ok', false));
+            return this.p.ok !== false && (this.p.ready || this.p.dready || Lampa.Storage.get('ln_own_ok', false));
         },
         // The player always has the size of the whole screen (YouTube then sends a sharp picture and draws
         // its title bar and buttons small); it is shrunk onto the tile, so only the picture is redrawn.
@@ -265,7 +331,7 @@
             // YouTube's title bar (top ~10%) and buttons (bottom ~11%) stay outside the box: only the
             // middle 79% of the picture's height shows; wide boxes (hero) crop more and need no zoom
             var L = this.lay();
-            var k = Math.max(r.width / L.w, r.height / (L.h * 0.79));
+            var k = this.direct ? Math.max(r.width / L.w, r.height / L.h) : Math.max(r.width / L.w, r.height / (L.h * 0.79));
             var vw = L.w * k, vh = L.h * k;
             var tx = (r.width - vw) / 2, ty = (r.height - vh) / 2 + vh * 0.006;
             this.p.frame.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + k.toFixed(4) + ')';
@@ -273,6 +339,7 @@
         play: function (target, owner, video, opt, onShown) {
             var me = this;
             NAPP.busyUntil = Date.now() + 4000;
+            this.direct = !!video.url;
             if (!this.el) this.init();
             this.stop();
             this.owner = owner;

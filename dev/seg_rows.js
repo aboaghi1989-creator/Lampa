@@ -622,7 +622,7 @@
         ['look', 'Вид и цвет', 'Look & colour', 'Как выглядит Lampa N и обычная Lampa.', 'How Lampa N and classic Lampa look.',
             ['ln_ntheme', 'ln_accent', 'ln_logo', 'ln_rating_colors', 'ln_top_badge', 'ln_list_badge', 'ln_new_badge']],
         ['trailers', 'Трейлеры', 'Trailers', 'Как играют трейлеры на главной, в плитках и в карточке.', 'How trailers play on the home screen, on tiles and on the details screen.',
-            ['ln_bg_trailer', 'ln_expand_trailer', 'ln_tr_next', 'ln_tr_sound', 'ln_trailer_lang', 'ln_yt_search']],
+            ['ln_bg_trailer', 'ln_expand_trailer', 'ln_tr_next', 'ln_tr_sound', 'ln_trailer_lang', 'ln_dd', 'ln_yt_search']],
         ['home', 'Главная', 'Home rows', 'Что показывать на главной.', 'What the home screen shows.',
             ['ln_app', 'ln_top10', 'ln_best_month', 'ln_moods', 'ln_saver']],
         ['details', 'Карточка', 'Details screen', 'Что показывать в карточке фильма или сериала.', 'What the details screen shows.',
