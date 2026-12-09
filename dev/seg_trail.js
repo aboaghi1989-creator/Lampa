@@ -285,13 +285,26 @@
                 this.place(target);
                 q.frame.style.opacity = '1';
                 q.resume(opt, cb);
+                this.follow(target, owner);
                 return;
             }
             this.place(target);
             this.p.frame.style.opacity = '1';
             this.p.load(video, opt, cb);
+            this.follow(target, owner);
+        },
+        // the page may still be scrolling to the row when the trailer starts: keep the picture on its tile
+        follow: function (target, owner) {
+            var me = this, last = '';
+            clearInterval(this.fol);
+            this.fol = setInterval(function () {
+                if (me.owner !== owner || !target.isConnected) { clearInterval(me.fol); return; }
+                var r = target.getBoundingClientRect(), k = Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width) + ',' + Math.round(r.height);
+                if (k !== last) { last = k; me.place(target); }
+            }, 120);
         },
         stop: function () {
+            clearInterval(this.fol);
             if (this.owner) this.owner.classList.remove('is-play');
             this.owner = null;
             if (this.el) this.el.classList.remove('on');
