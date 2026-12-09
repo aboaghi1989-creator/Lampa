@@ -38,6 +38,7 @@ body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}
 .n-pv iframe{position:absolute;border:0}
 /* details trailer: a full-screen-size player (sharp, small YouTube bars), zoomed so its bars fall outside */
 .n-dp .n-dp__vid iframe{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform:translate(-50%,-50%) scale(1.27);border:0;pointer-events:none}
+.n-dp .n-dp__vid iframe.is-direct{transform:translate(-50%,-50%)}
 .n-load{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9998;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;font-family:Manrope,Roboto,sans-serif}
 .n-load.on{display:flex}
 .n-tile.is-play{background:transparent}

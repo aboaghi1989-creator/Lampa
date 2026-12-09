@@ -105,7 +105,7 @@
         if (rel && rel > Date.now()) out.push(['soon', L('Выходит ', 'Coming ') + shortDate(rel)]);
         else if (rel && Date.now() - rel < 14 * 86400000) out.push(['new', L('Недавно добавлено', 'Recently added')]);
         var r = TOP.info(d);
-        if (r) out.push(['top', '№' + r.rank + ' ' + (isTv(d) ? L('в сериалах', 'in Series') : L('в фильмах', 'in Films'))]);
+        if (r) out.push(['top', L('№', '#') + r.rank + ' ' + (isTv(d) ? L('в сериалах', 'in TV Shows') : L('в фильмах', 'in Movies'))]);
         var wk = TOP.weeks(d);
         if (wk >= 2) out.push(['wk', wk + ' ' + L('нед. в Топ-10', 'weeks in Top 10')]);
         return out;

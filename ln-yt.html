@@ -155,6 +155,7 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
             events: {
                 onReady: function () { ready = true; send('ready'); },
                 onStateChange: function (e) {
+                    if (direct) return; // a plain video is playing: YouTube's player only stops
                     var q = '';
                     try { q = player.getPlaybackQuality(); } catch (x) {}
                     if (e.data === 1) {
