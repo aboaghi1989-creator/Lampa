@@ -272,7 +272,7 @@
             try {
                 var a = Lampa.Activity.active();
                 if (!a || a.component === 'lampa_n_app') return;
-                var s = 'component=' + a.component + '\nerrs=' + errs.slice(-8).join(' | ') + '\nbody=' + document.body.className + '\n' + outline(document.body);
+                var nt = document.querySelector('.noty'); var s = 'component=' + a.component + ' source=' + a.source + ' method=' + a.method + ' id=' + a.id + ' cardsrc=' + (a.card && a.card.source) + '\nnoty=' + (nt ? nt.textContent : '') + '\nerrs=' + errs.slice(-8).join(' | ') + '\nbody=' + document.body.className + '\n' + outline(document.body);
                 if (s === last) return; last = s;
                 var x = new XMLHttpRequest(); x.open('POST', 'http://192.168.1.12:8765/mods', true); x.send(s);
             } catch (e) {}
