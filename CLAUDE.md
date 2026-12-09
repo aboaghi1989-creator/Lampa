@@ -44,7 +44,18 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v2.16, 9 Dec 2026)
+## State (v2.21, 9 Dec 2026)
+
+2.17–2.21 (all checked on the TV):
+- **Coming soon** shows where a title comes: a cinema icon ("In cinemas 15 December") or the streaming service's app icon/wordmark ("Netflix · coming 10 December"), on tiles, the hero, New & popular and details (`whereFor`/`applyWhere` in seg_rows, TMDB release_dates + watch/providers + networks, cached in `ln_where2`, providers in `ln_prov`). The home "Coming soon" row (`comingList`) also has streaming films and new series.
+- **Screensaver** rewritten (seg_saver): two images crossfade 1.8 s after the next one is decoded, slow drift/zoom (nKb1–4), film logo, progress line, info fades.
+- **Preload next trailer** setting (`ln_tr_next`): a 2nd paused player for the next tile. **Off by default on 2 GB TVs**: on the TCL two video decoders at once crash Lampa natively ("FORTIFY: pthread_mutex_lock called on a destroyed mutex", OMX_VDEC). Same rule everywhere now: **one video at a time** — no tile previews inside a details page, a full-screen trailer stops every other player.
+- **Episode deep link (MODS's)**: an episode picked in Lampa N is passed as `NAPP.wantEp`; when MODS's page (`modss_online`) starts, `modsEpisode` (seg_shell) presses the season chip (`.modss-seasons__item`, span "Сезон N") and then the tile whose `.online_modss__episode-number-season` is "S{s}:E{e}" (hover:enter plays it). TV: S2:E3 played straight away; Back → MODS's on that episode → Back → Lampa N on that episode. Filmix/BWA are not deep-linked yet.
+- The "Lampa N" entry in classic Lampa's side menu is kept first (Lampa re-sorts its menu by its saved order `menu_sort`).
+- Details page: after 7 s it steps aside for the trailer (cinema); the first key only brings it back — remember that when driving it with adb.
+- Torrents: "jac.red not responding" is the torrent parser server set in Lampa, not Lampa N.
+
+### v2.16
 
 2.16: the preview player (`PV`) is always laid out at full-screen size (`PV.lay`, 960x540 CSS on the TCL = 1080p from YouTube) and shrunk onto the tile with a transform; only the middle 79% of the picture height shows, so YouTube's title bar / channel logo (top ~10%) and buttons (bottom ~11%) are cut off. Measured: YouTube draws them ~52-60 CSS px tall whatever the player size, for ~3 s after each start; a small pause mark in the centre is the only thing left. `ln-yt.html` turns subtitles off and reports quality (`q`), shown in About. Tile previews on the TCL: shown ~4.2 s after focus at 1080p (were ~3 s at 480p with big overlays). Posters w500. Focused row: each title is its own GPU layer, opening .24 s. **Do not use `adb screenrecord` on the TCL: it killed Lampa (2 GB RAM).** TCL: 1920x1080, density 320 (CSS 960x540, dpr 2), WebView 99, 2 GB.
 
@@ -60,7 +71,7 @@ Done and on the TV up to 2.7 (2.8 and 2.9 built, need pushing): Netflix home wit
 
 1. Confirm the new loader reached the TV (jsDelivr was throttled on 9 Dec): on restart the black N should show from ~7 s and Lampa's classic home must not flash; About shows a "loader" time.
 2. Start-up: after Lampa N opens, the TV is busy ~3.5 s (Lampa builds its classic home underneath, other plugins start). Ideas: build home rows after the hero, fewer rows at first.
-3. Inspect MODS's DOM live and build the approved **MODS** and **MODSVoice** designs (restyle or replace its pages; keep its playback).
-4. Episode deep link: picking an episode should start that exact episode in MODS's / Filmix (today it opens the show in the source). For season-pack torrents, auto-pick the episode's file in TorrServer's file list.
+3. MODS's DOM is known now (see 2.21 above; outline captured by a temporary XHR to the Mac — the WebView is not debuggable). Build the approved **MODS** and **MODSVoice** designs (restyle or replace its pages; keep its playback).
+4. Episode deep link: done for MODS's (2.21). Still to do: Filmix/BWA, and for season-pack torrents auto-pick the episode's file in TorrServer's file list.
 5. Player: "Next episode" card from the preview; verify the restyle against the real player DOM.
 6. Anything else from his photos: compare every screen with the preview one-to-one.
