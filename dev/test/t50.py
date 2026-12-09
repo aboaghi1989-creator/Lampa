@@ -18,7 +18,7 @@ async def main():
         await ctx.route('https://www.youtube.com/embed/**', lambda r: r.fulfill(body=YTE,content_type='text/html'))
         await ctx.route('https://img.test/**', img)
         await ctx.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(body='',content_type='text/css'))
-        await pg.goto('http://lampa.test/h.html'); await pg.wait_for_timeout(9000)
+        await pg.goto('http://lampa.test/h.html'); await pg.wait_for_timeout(26000)
         n1=await pg.evaluate("new Promise(res=>{const q=indexedDB.open('ln_pics');q.onsuccess=()=>{const c=q.result.transaction('p').objectStore('p').count();c.onsuccess=()=>res(c.result)}})")
         print('first start: stored', n1, 'image requests', hits['n'])
         hits['n']=0

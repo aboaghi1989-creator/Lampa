@@ -272,6 +272,7 @@
         },
         play: function (target, owner, video, opt, onShown) {
             var me = this;
+            NAPP.busyUntil = Date.now() + 4000;
             if (!this.el) this.init();
             this.stop();
             this.owner = owner;

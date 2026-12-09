@@ -192,6 +192,7 @@
     var PIC = {
         db: null, keys: {}, mem: {}, q: [], busy: 0, total: 0, LIMIT: 300 * 1024 * 1024, opened: false,
         waits: [],
+        t0: Date.now(),
         open: function (cb0) {
             if (PIC.ready) return cb0 && cb0();
             if (cb0) PIC.waits.push(cb0);
@@ -251,6 +252,11 @@
         },
         pump: function () {
             if (!PIC.db || PIC.busy >= 2 || !PIC.q.length) return;
+            // start-up and the first trailer come first: background fetching waits ~20 s after Lampa starts
+            var wait = PIC.t0 + 20000 - Date.now();
+            if (wait > 0) { clearTimeout(PIC.later); PIC.later = setTimeout(PIC.pump, wait); return; }
+            // never while a video is starting or the remote is moving fast
+            if (typeof NAPP !== 'undefined' && (NAPP.busyUntil || 0) > Date.now()) { clearTimeout(PIC.later); PIC.later = setTimeout(PIC.pump, 800); return; }
             var url = PIC.q.shift();
             if (PIC.keys[url]) return PIC.pump();
             PIC.busy++;
