@@ -44,7 +44,47 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v2.23, 9 Dec 2026)
+## State (v2.41, 9 Dec 2026 evening) — read this first
+
+Released 2.24–2.41 this session (all pushed to main). Checked on the TV unless marked.
+- Sharper pictures, 4K screensaver, picture store on the TV (IndexedDB `ln_pics`, 300 MB cap, ~75 MB / 964 pictures on 9 Dec), Digital Digest trailers first with YouTube as fallback.
+- Torrents: when Lampa's parser fails, it switches to `jr.maxvol.pro` (`parserFix` in seg_det).
+- Lampa N is Lampa's first screen (`start_deep_link`), so the classic home is no longer built underneath.
+- Keys can no longer get stuck in a trailer frame: they are passed back from it, and since 2.38 YouTube's own player can't keep focus (ln-yt.html v=10).
+- OK also counts when Lampa reads it as a long press (busy TV).
+- **MODS's restyle** (`MODS` object at the end of seg_shell + MODS block in app.css): it waits until MODS's page is built, then:
+  - adds the film picture on the right;
+  - adds the title block;
+  - turns the buttons into one pill row (inline `!important` styles, because MODS's own rules beat any stylesheet);
+  - gives result rows a quality badge;
+  - shows voice-over pills.
+  - On the TV: the voice page is checked; the "where to watch" list and the series page (title block instead of MODS's poster, 2.41) are only checked in the Playwright replica (scratchpad `modsrep.py`).
+- **Card pages spinning for ever (found 9 Dec)**: the third-party extension `http://lampa.run/tmdbproxy.js`, installed on the TV, rewrites Lampa's TMDB requests to `<page host>/__showy/tmdb/...`.
+  - That path exists only on lampa.run, so on lampa.mx every request fails with 404.
+  - Lampa's card loader then never finishes: on that error it counts one part short (Status need/work).
+  - 2.40 `tmdbGuard` (seg_shell) sends those requests straight to api.themoviedb.org. Tony may also switch that extension off.
+  - Other extensions on the TV: lampa.run/cubproxy.js, fx.js, modss.tv, cub.red tmdb-proxy/collections/tracks/quality/trailers/cardify, tsynik e.js, hotkeys, logo.js.
+- Debugging without devtools: temporary code POSTs to the Mac's receiver (`dumpsrv.py` on 192.168.1.12:8765). Always remove it before a release.
+- After a push, the TV often runs the old saved copy: wait ~60 s, then restart Lampa 2–3 times before judging.
+
+Next session, in this order:
+1. Restart the TV on 2.41. Check the MODS's series page (The Simpsons / Stranger Things) and the "where to watch" list (Avengers: Doomsday) on screen, one key at a time.
+2. Fix the focused tile going black ~1.5 s before its trailer (preload the sharp w780 picture before swapping).
+3. Remaining `dev/NETFLIX_TV.md` items:
+   - details opening sequence and fade on Back;
+   - tab skeleton;
+   - badges and the meta line;
+   - Play naming the episode;
+   - More Like This;
+   - Episodes layout;
+   - compact search keyboard with a 4×2 grid;
+   - start-up crossfade.
+4. Update `dev/CHECKLIST.md`, then run a checker subagent over CHECKLIST.md and NETFLIX_TV.md (Tony asked for this "bot").
+5. Ask Tony:
+   - Should trailers be Russian or English? The TV is on English from testing.
+   - Russian trailers from VK need his VK login.
+
+## Earlier state (v2.23, 9 Dec 2026)
 
 2.22–2.23 (checked on the TV):
 - **Row move like Netflix TV**, measured frame by frame from Tony's screen recording of the real Netflix app (~31 fps): the white frame stays in the first place and never grows; on a key press the new title's picture fades in inside it (.25→1 in ~.2 s, `nIn`), its description fades in, the posters beside it slide one step (~.16 s, FLIP in `placeTrack`); the trailer starts ~2.5 s later with logo and badges kept over it. Test t49 measures it.
