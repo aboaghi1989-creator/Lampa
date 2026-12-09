@@ -5039,23 +5039,21 @@
         }, 3000);
     })();
 
-    // TEMP dev: probe Lampa's card loader
-    setTimeout(function () {
+    // TEMP dev: probe Lampa's card loader and storage
+    function probe(tag, delay) { setTimeout(function () {
         var out = [], t0 = Date.now();
         function post() { try { var x = new XMLHttpRequest(); x.open('POST', 'http://192.168.1.12:8765/probe', true); x.send(out.join('\n')); } catch (e) {} }
-        function log(m) { out.push(((Date.now() - t0) / 1000).toFixed(1) + 's ' + m); post(); }
+        function log(m) { out.push(tag + ' ' + ((Date.now() - t0) / 1000).toFixed(1) + 's ' + m); post(); }
         try {
-            log('proxy_tmdb=' + Lampa.Storage.field('proxy_tmdb') + ' api=' + Lampa.TMDB.api('movie/580489') + ' cub=' + (Lampa.Manifest && Lampa.Manifest.cub_domain));
-            var u = Lampa.TMDB.api('movie/580489?api_key=' + Lampa.TMDB.key() + '&language=ru');
-            var x = new XMLHttpRequest(); x.open('GET', u, true); x.timeout = 20000;
-            x.onload = function () { log('raw tmdb ' + x.status + ' len=' + (x.responseText || '').length); };
-            x.onerror = function () { log('raw tmdb error'); }; x.ontimeout = function () { log('raw tmdb timeout'); };
-            x.send();
-            Lampa.Api.full({ method: 'movie', id: 580489, source: 'tmdb', card: { id: 580489, source: 'tmdb' } }, function (d) { log('Api.full ok movie=' + !!(d && d.movie)); }, function (e) { log('Api.full error ' + e); });
-            Lampa.Api.full({ method: 'tv', id: 456, source: 'tmdb', card: { id: 456, source: 'tmdb' } }, function (d) { log('Api.full tv ok movie=' + !!(d && d.movie)); }, function (e) { log('Api.full tv error ' + e); });
-            setTimeout(function () { log('done'); }, 40000);
+            log('caching=' + Lampa.Storage.field('request_caching') + ' Cache=' + !!Lampa.Cache + ' db=' + !!(Lampa.Cache && Lampa.Cache.db) + ' pic=' + PIC.total + ' q=' + PIC.q.length + ' busy=' + PIC.busy);
+            if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(function (e) { log('storage used=' + Math.round(e.usage / 1e6) + 'MB quota=' + Math.round(e.quota / 1e6) + 'MB'); });
+            if (Lampa.Cache && Lampa.Cache.getData) Lampa.Cache.getData('other', 'ln_probe', -1, true).then(function (r) { log('Lampa cache read ok'); })['catch'](function (e) { log('Lampa cache read error ' + e); });
+            if (PIC.db) { var g = PIC.db.transaction('p').objectStore('p').count(); g.onsuccess = function () { log('pic count ' + g.result); }; }
+            Lampa.Api.full({ method: 'movie', id: 580489, source: 'tmdb', card: { id: 580489, source: 'tmdb' } }, function (d) { log('Api.full ok'); }, function (e) { log('Api.full error'); });
+            setTimeout(function () { log('done'); }, 30000);
         } catch (e) { log('probe threw ' + e.message); }
-    }, 25000);
+    }, delay); }
+    probe('A', 3000); probe('B', 30000); probe('C', 90000);
     function imp(el, props) { for (var k in props) { try { el.style.setProperty(k, props[k], 'important'); } catch (x) {} } }
     var MODS = {
         obj: null, timer: null,
