@@ -2988,7 +2988,7 @@
     }
     OwnPlayer.prototype.url = function () {
         var base = Lampa.Storage.get('ln_yt_page', '') || 'https://aboaghi1989-creator.github.io/Lampa/ln-yt.html';
-        return base + '?v=10&id=' + encodeURIComponent(this.id) + (this.ytDelay ? '&yd=' + this.ytDelay : '');
+        return base + '?v=11&id=' + encodeURIComponent(this.id) + (this.ytDelay ? '&yd=' + this.ytDelay : '');
     };
     OwnPlayer.prototype.mount = function (holder) {
         var f = document.createElement('iframe');
@@ -3098,7 +3098,9 @@
                     if (me.key !== key || !me.cb) return;
                     me.cb(true);
                     if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what + (me.vurl ? ' DD' : ''), look: (me.opt && me.opt.tl) || 0, play: tPlay, shown: Date.now() - t0, key: key, q: d.q || '' }]).slice(-6); }
-                }, this.vurl ? 120 : 500);
+                // YouTube draws a pause mark in the middle for ~3 s after a start: tiny on a tile, plain to see on the
+                // big home picture or a details page, so those keep their picture until it is gone
+                }, this.vurl ? 60 : (what === 'tile' ? 500 : 2800));
             }
             if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
         }
