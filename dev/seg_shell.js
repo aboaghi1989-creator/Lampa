@@ -299,6 +299,13 @@
             part('reactions', function (o, e) { C.reactionsGet(P, o); });
             part('metadata', function (o, e) { C.metadataGet(P, o, e); });
             part('discuss', function (o, e) { C.discussGet(P, o, e); });
+            ['http://api.themoviedb.org/3/movie/580489', 'https://api.themoviedb.org/3/movie/580489', Lampa.TMDB.api('movie/580489')].forEach(function (u, k) {
+                var x = new XMLHttpRequest(); x.open('GET', u + '?api_key=' + Lampa.TMDB.key() + '&language=en', true); x.timeout = 15000;
+                x.onload = function () { log('raw' + k + ' ' + u.slice(0, 60) + ' -> ' + x.status + ' ' + (x.responseText || '').replace(/\s+/g, ' ').slice(0, 300)); };
+                x.onerror = function () { log('raw' + k + ' error'); }; x.ontimeout = function () { log('raw' + k + ' timeout'); };
+                x.send();
+            });
+            log('key=' + Lampa.TMDB.key() + ' proto=' + Lampa.Utils.protocol());
             log('only_released=' + Lampa.Storage.field('tmdb_only_released') + ' lang=' + Lampa.Storage.field('tmdb_lang') + ' acc=' + (window.lampa_settings && window.lampa_settings.account_use));
             setTimeout(function () { log('done'); }, 30000);
         } catch (e) { log('probe threw ' + e.message); }
