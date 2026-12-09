@@ -405,8 +405,9 @@ body.ln-n.ln-mods .head{opacity:0;transition:opacity .2s}
 body.ln-n.ln-mods.ln-mods-head .head{opacity:1}
 /* the clock bar is hidden on MODS's pages: its space goes to the page (shown again with the bar when it has focus) */
 body.ln-n.ln-mods:not(.ln-mods-head) .wrap__content{padding-top:0!important}
-body.ln-mods .activity--active{position:relative;background:#000}
-body.ln-mods .activity--active .activity__body{position:relative;z-index:1;background:transparent!important}
+/* the film's picture: a layer inside MODS's page, added only once MODS's has built the page */
+html body.ln-n.ln-mods-ready .activity--active{position:relative;background-color:#000!important}
+html body.ln-n.ln-mods-ready .activity--active .activity__body{position:relative;z-index:1;background:transparent!important;background-color:transparent!important}
 .ln-mods-bg{position:absolute;left:0;top:0;right:0;bottom:0;z-index:0;pointer-events:none;background:#000}
 .ln-mods-bg i{position:absolute;left:34%;top:0;right:0;bottom:0;background:center 20%/cover no-repeat}
 .ln-mods-bg:after{content:'';position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(90deg,#000 0%,#000 30%,rgba(0,0,0,.82) 48%,rgba(0,0,0,.35) 100%),linear-gradient(0deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.6) 55%,rgba(0,0,0,0) 80%)}

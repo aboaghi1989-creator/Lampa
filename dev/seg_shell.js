@@ -259,7 +259,7 @@
         },
         off: function () {
             clearInterval(this.timer); this.timer = null; this.obj = null;
-            document.body.classList.remove('ln-mods', 'ln-mods-head');
+            document.body.classList.remove('ln-mods', 'ln-mods-head', 'ln-mods-ready');
         },
         root: function () {
             var o = this.obj, r = o && o.activity && o.activity.render ? o.activity.render() : null;
@@ -280,15 +280,14 @@
             var r = this.root();
             if (!r || !document.body.contains(r)) return;
             var d = this.card(), ex = r.querySelector('.explorer');
-            // the film's picture on the right, fading into black (the preview's look)
-            if (!r.querySelector('.ln-mods-bg')) {
-                var bg = document.createElement('div');
-                bg.className = 'ln-mods-bg';
-                var src = backdrop(d, 'w1280');
-                bg.innerHTML = '<i' + (src ? ' style="background-image:url(\'' + src + '\')"' : '') + '></i>';
-                r.insertBefore(bg, r.firstChild);
-            }
+            // nothing is touched until MODS's has built its page
             if (!ex) return;
+            // the film's picture on the right, fading into black (the preview's look): Lampa N's own layer behind Lampa
+            var bg = r.querySelector('.ln-mods-bg');
+            if (!bg) { bg = document.createElement('div'); bg.className = 'ln-mods-bg'; bg.innerHTML = '<i></i>'; r.insertBefore(bg, r.firstChild); }
+            var src = backdrop(d, 'w1280');
+            if (bg.n_src !== src) { bg.n_src = src; bg.firstChild.style.backgroundImage = src ? 'url("' + src + '")' : ''; }
+            document.body.classList.add('ln-mods-ready');
             var tiles = ex.classList.contains('modss-layout--tiles');
             ex.classList.toggle('ln-mods-tiles', tiles);
             ex.classList.toggle('ln-mods-list', !tiles);
