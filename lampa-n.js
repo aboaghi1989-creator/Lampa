@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.27.1
+ * Lampa N v2.27.2
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.27.1';
+    var VERSION = '2.27.2';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2849,7 +2849,7 @@
         if (c && c.done) return cb(c.v);
         if (c) { c.wait.push(cb); return; }
         devRep('tf', { id: id, lang: wantedLang(), dd: field('ln_dd') });
-        var sid = 'v2:' + id + ':' + wantedLang() + (bool(field('ln_dd')) ? ':dd' : ''), old = trStore()[sid];
+        var sid = 'v3:' + id + ':' + wantedLang() + (bool(field('ln_dd')) ? ':dd' : ''), old = trStore()[sid];
         if (old && old.v && Date.now() - old.t < 7 * 86400000) { NAPP.tr[id] = { done: true, v: old.v, wait: [] }; return cb(old.v); }
         c = NAPP.tr[id] = { done: false, v: null, wait: [cb] };
         // Digital Digest (clean English trailers, plain video) is looked up at the same time as YouTube's;
