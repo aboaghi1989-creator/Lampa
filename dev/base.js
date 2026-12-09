@@ -1395,6 +1395,7 @@
     /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 3.1: posters in rows (ratings, New badge, focus lift, trailer preview) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
     function cardRelease(d) {
+        if (d && d.ln_rel) return d.ln_rel; // a streaming premiere found for a film that was in cinemas before
         var s = d && (d.release_date || d.first_air_date || '');
         if (!s) return null;
         var t = new Date(s + 'T12:00:00').getTime();

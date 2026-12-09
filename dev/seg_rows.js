@@ -113,7 +113,7 @@
 
     var WHERE = { mem: null, prov: null, wait: {}, pwait: null };
     function whereStore() {
-        if (!WHERE.mem) { try { WHERE.mem = JSON.parse(localStorage.getItem('ln_where') || '{}') || {}; } catch (e) { WHERE.mem = {}; } }
+        if (!WHERE.mem) { try { WHERE.mem = JSON.parse(localStorage.getItem('ln_where2') || '{}') || {}; } catch (e) { WHERE.mem = {}; } }
         return WHERE.mem;
     }
     function whereSave() {
@@ -122,7 +122,7 @@
             var m = whereStore(), out = {};
             Object.keys(m).sort(function (a, b) { return m[b].t - m[a].t; }).slice(0, 300).forEach(function (k) { out[k] = m[k]; });
             WHERE.mem = out;
-            try { localStorage.setItem('ln_where', JSON.stringify(out)); } catch (e) {}
+            try { localStorage.setItem('ln_where2', JSON.stringify(out)); } catch (e) {}
         }, 1500);
     }
     // one name for every spelling of a service ("Amazon Prime Video", "Prime Video"...)
@@ -209,7 +209,7 @@
                         if (x.type === 2 && (!tl || t < tl)) tl = t;
                         if ((x.type === 4 || x.type === 6) && x.note) {
                             var b = byName(x.note);
-                            if (b && (!ts || t < ts)) { ts = t; stream = b; }
+                            if (b && (!ts || t < ts)) { ts = t; stream = b; stream.t = t; }
                         }
                     });
                 });
@@ -227,7 +227,8 @@
     function whereText(w, rel) {
         var day = shortDate(rel);
         if (w.k === 'cinema') return L('\u0412 \u043a\u0438\u043d\u043e ', 'In cinemas ') + day;
-        return (w.wm ? '' : esc(w.n) + ' \u00b7 ') + L('\u0432\u044b\u0445\u043e\u0434\u0438\u0442 ', 'coming ') + day;
+        var name = String(w.n || '').replace(/ (Premium|Standard)$/i, '').replace(/ Plus$/i, '+').replace(/^Amazon Prime Video$/i, 'Prime Video');
+        return (w.wm ? '' : name + ' \u00b7 ') + L('\u0432\u044b\u0445\u043e\u0434\u0438\u0442 ', 'coming ') + day;
     }
     // put the cinema icon / service logo on everything in el that says "coming"
     function applyWhere(el, d) {
@@ -323,12 +324,50 @@
     }
 
     // a row whose items load later
+    // Coming soon: films coming to cinemas, films premiering on streaming services, and new series
+    function comingList(cb) {
+        var parts = [
+            ['movie/upcoming', 'movie', 20],
+            ['discover/movie?sort_by=popularity.desc&with_release_type=4|6&release_date.gte=' + isoDay(1) + '&release_date.lte=' + isoDay(90), 'movie', 8],
+            ['discover/tv?sort_by=popularity.desc&first_air_date.gte=' + isoDay(1) + '&first_air_date.lte=' + isoDay(90), 'tv', 8]
+        ];
+        var got = [], left = parts.length;
+        function part() {
+            if (--left) return;
+            var seen = {}, now = Date.now();
+            var out = got.filter(function (r) {
+                var k = r.media_type + r.id, t = cardRelease(r);
+                if (seen[k]) return false;
+                seen[k] = 1;
+                return t && t > now - 86400000;
+            });
+            out.sort(function (a, b) { return cardRelease(a) - cardRelease(b); });
+            cb({ results: out.slice(0, 20) });
+        }
+        parts.forEach(function (p, pi) {
+            tmdb(p[0], function (j) {
+                var list = ((j && j.results) || []).filter(function (r) { return r && r.backdrop_path; }).slice(0, p[2]);
+                list.forEach(function (r) { r.media_type = p[1]; });
+                if (pi !== 1) { got = got.concat(list); return part(); }
+                // films coming to a streaming service: keep those whose premiere there is still ahead, on that date
+                var n = list.length;
+                if (!n) return part();
+                list.forEach(function (r) {
+                    whereFor(r, function (w) {
+                        if (w && w.k === 'stream' && w.t > Date.now()) { r.ln_rel = w.t; got.push(r); }
+                        if (!--n) part();
+                    });
+                });
+            });
+        });
+    }
+
     function lazyRow(parent, title, path, opt) {
         opt = opt || {};
         var holder = document.createElement('div');
         holder.className = 'n-hold';
         parent.appendChild(holder);
-        tmdb(path, function (j) {
+        (opt.load || function (f) { tmdb(path, f); })(function (j) {
             var res = ((j && j.results) || []).filter(function (r) { return r && r.backdrop_path && r.media_type !== 'person'; });
             if (opt.tv) res.forEach(function (r) { if (!r.name && r.title) r.name = r.title; if (!r.media_type) r.media_type = 'tv'; });
             if (opt.filter) res = res.filter(opt.filter);
@@ -500,6 +539,7 @@
         var hist = listCards('history');
         if (hist.length) scroll.appendChild(makeRow(L('Продолжить просмотр', 'Continue watching'), hist.slice(0, 20)));
         lazyRow(scroll, L('Скоро', 'Coming soon'), 'movie/upcoming', {
+            load: comingList,
             filter: function (r) { var t = cardRelease(r); return t && t > Date.now(); },
             sort: function (a, b) { return cardRelease(a) - cardRelease(b); }
         });

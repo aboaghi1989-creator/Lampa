@@ -21,7 +21,7 @@
         function fill(tab) {
             scroll.innerHTML = '';
             scroll.style.transform = '';
-            tmdb(tab[2], function (j) {
+            (tab[0] === 'soon' ? comingList : function (f) { tmdb(tab[2], f); })(function (j) {
                 var res = ((j && j.results) || []).filter(function (r) { return r.backdrop_path; });
                 if (tab[0] === 'soon') res = res.filter(function (r) { var t = cardRelease(r); return t && t > Date.now() - 86400000; }).sort(function (a, b) { return cardRelease(a) - cardRelease(b); });
                 if (tab[0] === 'tm' || tab[0] === 'tt') res = res.slice(0, 10);
