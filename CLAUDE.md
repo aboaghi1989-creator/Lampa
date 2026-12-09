@@ -44,7 +44,12 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v2.21, 9 Dec 2026)
+## State (v2.23, 9 Dec 2026)
+
+2.22–2.23 (checked on the TV):
+- **Row move like Netflix TV**, measured frame by frame from Tony's screen recording of the real Netflix app (~31 fps): the white frame stays in the first place and never grows; on a key press the new title's picture fades in inside it (.25→1 in ~.2 s, `nIn`), its description fades in, the posters beside it slide one step (~.16 s, FLIP in `placeTrack`); the trailer starts ~2.5 s later with logo and badges kept over it. Test t49 measures it.
+- Title logos on tiles were invisible (pushed below the tile by `.n-tile__media img{position:absolute…}`); fixed, and logo + badges now stay visible over the playing preview (only the backdrop/poster `>img` hide).
+- "Get the next trailer ready" had stayed On on the TCL from a test (saved value beats the new default) and crashed Lampa again; switched Off on the TV.
 
 2.17–2.21 (all checked on the TV):
 - **Coming soon** shows where a title comes: a cinema icon ("In cinemas 15 December") or the streaming service's app icon/wordmark ("Netflix · coming 10 December"), on tiles, the hero, New & popular and details (`whereFor`/`applyWhere` in seg_rows, TMDB release_dates + watch/providers + networks, cached in `ln_where2`, providers in `ln_prov`). The home "Coming soon" row (`comingList`) also has streaming films and new series.
