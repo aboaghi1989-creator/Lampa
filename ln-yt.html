@@ -132,6 +132,10 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
         });
     }
 
+    function send(type, data) {
+        try { parent.postMessage({ lnb: id, type: type, data: data || {} }, '*'); } catch (e) {}
+    }
+
     send('hello');
     send('dready');
 

@@ -15,9 +15,11 @@ async def main():
         mk=await ctx.new_page()
         webm=await mk.evaluate("""new Promise(res=>{const c=document.createElement('canvas');c.width=320;c.height=180;const g=c.getContext('2d');let i=0;
           const t=setInterval(()=>{g.fillStyle='hsl('+(i++*20)+',80%,50%)';g.fillRect(0,0,320,180)},50);
-          const r=new MediaRecorder(c.captureStream(20),{mimeType:'video/webm'});const ch=[];r.ondataavailable=e=>ch.push(e.data);
-          r.onstop=()=>{clearInterval(t);const fr=new FileReader();fr.onload=()=>res(fr.result.split(',')[1]);fr.readAsDataURL(new Blob(ch,{type:'video/webm'}))};r.start();setTimeout(()=>r.stop(),6000)})""")
-        webm=base64.b64decode(webm); await mk.close()
+          const st=c.captureStream(20);const ac=new AudioContext();const o=ac.createOscillator();const dst=ac.createMediaStreamDestination();o.connect(dst);o.start();st.addTrack(dst.stream.getAudioTracks()[0]);
+          const mt=MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.640028,mp4a.40.2')?'video/mp4;codecs=avc1.640028,mp4a.40.2':'video/webm';window.MT=mt;
+          const r=new MediaRecorder(st,{mimeType:mt});const ch=[];r.ondataavailable=e=>ch.push(e.data);
+          r.onstop=()=>{clearInterval(t);const fr=new FileReader();fr.onload=()=>res(fr.result.split(';base64,')[1]);fr.readAsDataURL(new Blob(ch,{type:mt}))};r.start();setTimeout(()=>r.stop(),6000)})""")
+        print('test video', await mk.evaluate('window.MT')); webm=base64.b64decode(webm); await mk.close()
         h=open(HERE+'/h4.html').read().replace("  if(u.includes('/videos'))", FAKE,1).replace('<script>','<script>window.DD=[];',1).replace("var store={language:'ru'}","var store={language:'en'}",1)
         assert 'ddigest' in h
         pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
@@ -27,7 +29,12 @@ async def main():
         await ctx.route('http://lampa.test/ln.js', lambda r: r.fulfill(path=ROOT+'/lampa-n.js',content_type='application/javascript'))
         await ctx.route('https://aboaghi1989-creator.github.io/**', lambda r: r.fulfill(path=ROOT+'/ln-yt.html',content_type='text/html'))
         await ctx.route('https://www.youtube.com/**', lambda r: r.fulfill(body='',content_type='application/javascript'))
-        def vid(r): got.append(r.request.url); return r.fulfill(body=webm,content_type='video/webm')
+        def vid(r):
+            got.append(r.request.url); rg=r.request.headers.get('range')
+            if rg:
+                a,b2=rg.split('=')[1].split('-'); a=int(a); b2=min(int(b2),len(webm)-1)
+                return r.fulfill(status=206,body=webm[a:b2+1],content_type='video/mp4',headers={'Content-Range':'bytes %d-%d/%d'%(a,b2,len(webm)),'Access-Control-Allow-Origin':'*'})
+            return r.fulfill(body=webm,content_type='video/mp4')
         await ctx.route('https://dd.test/**', vid)
         await ctx.route('https://img.test/**', lambda r: r.fulfill(body=png(r.request.url),content_type='image/png'))
         await ctx.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(body='',content_type='text/css'))
@@ -47,5 +54,5 @@ async def main():
         # a stored match is used next time without a search
         print('stored', await pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('ln_tr_store')||'{}')).filter(k=>k.endsWith(':dd')).length"))
         print('errors', errs); await b.close()
-        assert t and 'v1080' in st[1] and not st[2], 'DD trailer did not play'
+        assert t and got and 'v1080' in got[0] and not st[2] and st[4]>=2, 'DD trailer did not play'
 asyncio.run(main())
