@@ -154,6 +154,7 @@
         f.setAttribute('allow', 'autoplay; encrypted-media');
         f.setAttribute('tabindex', '-1');
         f.setAttribute('aria-hidden', 'true');
+        f.onload = function () { try { if (document.activeElement === f) { f.blur(); window.focus(); } } catch (e) {} };
         f.src = this.url();
         holder.appendChild(f);
         this.frame = f;
@@ -163,6 +164,13 @@
         OwnPlayer.all[this.id] = this;
     };
     OwnPlayer.all = {};
+    // a trailer frame must never keep the remote: on the TV the keys would then go into the frame
+    setInterval(function () {
+        try {
+            var a = document.activeElement;
+            if (a && a.tagName === 'IFRAME' && /ln-yt|youtube/.test(a.src || '')) { a.blur(); window.focus(); document.body.focus && document.body.focus(); }
+        } catch (e) {}
+    }, 300);
     OwnPlayer.prototype.post = function (type, data) {
         try { this.frame.contentWindow.postMessage({ lnb: this.id, type: type, data: data || {} }, '*'); } catch (e) {}
     };

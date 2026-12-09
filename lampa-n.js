@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.30
+ * Lampa N v2.31
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.30';
+    var VERSION = '2.31';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2995,6 +2995,7 @@
         f.setAttribute('allow', 'autoplay; encrypted-media');
         f.setAttribute('tabindex', '-1');
         f.setAttribute('aria-hidden', 'true');
+        f.onload = function () { try { if (document.activeElement === f) { f.blur(); window.focus(); } } catch (e) {} };
         f.src = this.url();
         holder.appendChild(f);
         this.frame = f;
@@ -3004,6 +3005,13 @@
         OwnPlayer.all[this.id] = this;
     };
     OwnPlayer.all = {};
+    // a trailer frame must never keep the remote: on the TV the keys would then go into the frame
+    setInterval(function () {
+        try {
+            var a = document.activeElement;
+            if (a && a.tagName === 'IFRAME' && /ln-yt|youtube/.test(a.src || '')) { a.blur(); window.focus(); document.body.focus && document.body.focus(); }
+        } catch (e) {}
+    }, 300);
     OwnPlayer.prototype.post = function (type, data) {
         try { this.frame.contentWindow.postMessage({ lnb: this.id, type: type, data: data || {} }, '*'); } catch (e) {}
     };
