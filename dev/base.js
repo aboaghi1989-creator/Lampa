@@ -172,6 +172,8 @@
             ln_acc_violet: { ru: '\u0424\u0438\u043e\u043b\u0435\u0442\u043e\u0432\u044b\u0439', en: 'Violet' },
             ln_expand: { ru: '\u0423\u0432\u0435\u043b\u0438\u0447\u0435\u043d\u0438\u0435 \u043f\u043b\u0438\u0442\u043a\u0438', en: 'Tile grows when selected' },
             ln_expand_d: { ru: '\u0412\u044b\u0431\u0440\u0430\u043d\u043d\u0430\u044f \u043f\u043b\u0438\u0442\u043a\u0430 \u0443\u0432\u0435\u043b\u0438\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044f \u0438 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u0438\u043d\u0444\u043e\u0440\u043c\u0430\u0446\u0438\u044e', en: 'The selected tile grows and shows its info' },
+            ln_tr_next: { ru: '\u0413\u043e\u0442\u043e\u0432\u0438\u0442\u044c \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u0439 \u0442\u0440\u0435\u0439\u043b\u0435\u0440', en: 'Get the next trailer ready' },
+            ln_tr_next_d: { ru: '\u0422\u0440\u0435\u0439\u043b\u0435\u0440 \u043f\u043b\u0438\u0442\u043a\u0438 \u0441\u043f\u0440\u0430\u0432\u0430 \u0437\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u0442\u0441\u044f \u0437\u0430\u0440\u0430\u043d\u0435\u0435: \u043f\u0435\u0440\u0435\u0445\u043e\u0434 \u0432\u043f\u0440\u0430\u0432\u043e \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u0435\u0433\u043e \u043f\u043e\u0447\u0442\u0438 \u0441\u0440\u0430\u0437\u0443. \u041d\u0443\u0436\u043d\u043e \u0447\u0443\u0442\u044c \u0431\u043e\u043b\u044c\u0448\u0435 \u043f\u0430\u043c\u044f\u0442\u0438', en: 'The trailer of the tile on the right loads in advance, so moving right shows it almost at once. Uses a little more memory' },
             ln_expand_trailer: { ru: '\u0422\u0440\u0435\u0439\u043b\u0435\u0440 \u0432 \u043f\u043b\u0438\u0442\u043a\u0435', en: 'Trailer inside the tile' },
             ln_expand_trailer_d: { ru: '\u0427\u0435\u0440\u0435\u0437 \u0441\u0435\u043a\u0443\u043d\u0434\u0443 \u0432 \u0443\u0432\u0435\u043b\u0438\u0447\u0435\u043d\u043d\u043e\u0439 \u043f\u043b\u0438\u0442\u043a\u0435 \u043f\u043b\u0430\u0432\u043d\u043e \u0437\u0430\u043f\u0443\u0441\u043a\u0430\u0435\u0442\u0441\u044f \u0442\u0438\u0445\u0438\u0439 \u0442\u0440\u0435\u0439\u043b\u0435\u0440', en: 'After a moment a muted trailer fades in inside the grown tile' },
             ln_wide: { ru: '\u0428\u0438\u0440\u043e\u043a\u0438\u0435 \u043f\u043b\u0438\u0442\u043a\u0438', en: 'Wide tiles' },
@@ -3311,6 +3313,7 @@
         }, applyN);
         param('ln_expand', 'trigger', true, 'ln_expand', 'ln_expand_d', null, function () { TX.close(true); });
         param('ln_expand_trailer', 'trigger', true, 'ln_expand_trailer', 'ln_expand_trailer_d');
+        param('ln_tr_next', 'trigger', true, 'ln_tr_next', 'ln_tr_next_d', null, function () { if (!bool(field('ln_tr_next'))) PV.dropNext(); });
         param('ln_tr_sound', 'select', '60', 'ln_tr_sound', 'ln_tr_sound_d', { '0': t('ln_off'), '30': t('ln_vol_low'), '60': t('ln_vol_mid'), '100': t('ln_vol_full') });
         param('ln_wide', 'trigger', true, 'ln_wide', 'ln_wide_d');
         param('ln_showcase', 'trigger', true, 'ln_showcase', 'ln_showcase_d');

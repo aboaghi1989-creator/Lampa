@@ -5,8 +5,8 @@
         el.className = 'n-app';
         el.innerHTML = '<div class="n-view"></div><div class="n-over"></div>' +
             '<div class="n-splash"><div class="n-splash__n">N</div><div class="n-splash__spin"></div></div>' +
-            '<div class="n-saver"><div class="n-saver__img"></div><div class="n-saver__shade"></div><div class="n-saver__clock"><div class="n-saver__time"></div><div class="n-saver__date"></div></div>' +
-            '<div class="n-saver__info"><div class="n-saver__label"></div><div class="n-saver__title"></div><div class="n-meta n-saver__meta"></div></div></div>';
+            '<div class="n-saver"><div class="n-saver__stage"><img class="n-saver__img" alt=""><img class="n-saver__img" alt=""></div><div class="n-saver__shade"></div><div class="n-saver__clock"><div class="n-saver__time"></div><div class="n-saver__date"></div></div>' +
+            '<div class="n-saver__info"><div class="n-saver__label"></div><div class="n-saver__title"></div><div class="n-meta n-saver__meta"></div><div class="n-saver__bar"><i></i></div></div></div>';
         NAPP.nav = buildNav();
         el.insertBefore(NAPP.nav, el.firstChild);
         NAPP.splash = el.querySelector('.n-splash');

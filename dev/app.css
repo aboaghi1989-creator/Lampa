@@ -82,6 +82,21 @@ body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}
 .n-bdg{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:5px;background:rgba(20,20,22,.78);font-size:12px;font-weight:700;color:#fff;white-space:nowrap}
 .n-bdg i{font-style:normal;width:14px;height:16px;border-radius:2px;background:#e50914;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800}
 .n-bdg--soon{background:rgba(20,20,22,.78);color:#fff}
+/* coming to cinemas (icon) or to a streaming service (its app icon, or its white wordmark) */
+.n-bdg svg{width:16px;height:16px;flex:none}
+.n-bdg img.n-wl{width:16px;height:16px;border-radius:4px;flex:none;object-fit:cover}
+.n-bdg img.n-wm{height:11px;width:auto;max-width:64px;flex:none;filter:brightness(0) invert(1)}
+.n-strip svg,.n-strip img{display:inline-block;vertical-align:-2px;margin-right:4px}
+.n-strip svg,.n-strip img.n-wl{width:9px;height:9px;border-radius:2px}
+.n-strip img.n-wm{height:7px;width:auto;max-width:28px;filter:brightness(0) invert(1)}
+.n-news__chip{position:absolute;right:10px;top:10px;height:34px;min-width:34px;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.55)}
+.n-news__chip.is-none{display:none}
+.n-news__chip.is-app img{width:34px;height:34px;object-fit:cover}
+.n-news__chip.is-cinema{background:rgba(10,10,12,.82);color:#fff}
+.n-news__chip.is-cinema svg{width:20px;height:20px}
+.n-news__chip.is-wm{background:rgba(10,10,12,.82);padding:0 10px}
+.n-news__chip.is-wm img{height:14px;width:auto;max-width:90px;filter:brightness(0) invert(1)}
+.n-news__where{margin-top:8px}
 .n-bdg--new{color:#fff}
 
 /* rows */
@@ -262,14 +277,24 @@ body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}
 /* screensaver */
 .n-saver{position:absolute;left:0;top:0;right:0;bottom:0;z-index:20;background:#000;opacity:0;pointer-events:none;transition:opacity .8s ease}
 .n-saver.on{opacity:1}
-.n-saver__img{position:absolute;left:-3%;top:-3%;width:106%;height:106%;background-size:cover;background-position:center}
-.n-saver__img.drift{animation:nDrift 30s linear forwards}
-@keyframes nDrift{from{transform:scale(1) translate(0,0)}to{transform:scale(1.06) translate(-1.5%,-1%)}}
+.n-saver__stage{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden}
+.n-saver__img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.8s cubic-bezier(.4,0,.2,1);will-change:transform,opacity;transform:scale(1.08)}
+.n-saver__img.on{opacity:1}
+@keyframes nKb1{from{transform:scale(1.05) translate3d(-1.2%,.4%,0)}to{transform:scale(1.15) translate3d(1.2%,-1%,0)}}
+@keyframes nKb2{from{transform:scale(1.15) translate3d(1%,1%,0)}to{transform:scale(1.05) translate3d(-1%,-.2%,0)}}
+@keyframes nKb3{from{transform:scale(1.07) translate3d(1.6%,-.6%,0)}to{transform:scale(1.13) translate3d(-1.6%,.6%,0)}}
+@keyframes nKb4{from{transform:scale(1.13) translate3d(0,-1.2%,0)}to{transform:scale(1.05) translate3d(.6%,1%,0)}}
+@keyframes nBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .n-saver__shade{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(0deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,0) 45%),linear-gradient(90deg,rgba(0,0,0,.5) 0%,rgba(0,0,0,0) 40%)}
 .n-saver__clock{position:absolute;right:60px;top:44px;text-align:right}
 .n-saver__time{font-size:64px;font-weight:300;line-height:1;letter-spacing:-2px}
 .n-saver__date{font-size:16px;color:#d4d4d8;margin-top:6px;text-transform:capitalize}
-.n-saver__info{position:absolute;left:60px;bottom:54px;width:620px}
+.n-saver__info{position:absolute;left:60px;bottom:54px;width:620px;opacity:0;transform:translate3d(0,18px,0);transition:opacity .8s ease,transform 1s cubic-bezier(.2,.8,.2,1)}
+.n-saver__info.in{opacity:1;transform:translate3d(0,0,0)}
+.n-saver__title.has-logo{margin:14px 0 16px}
+.n-saver__title img{display:block;max-width:460px;max-height:140px;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 4px 18px rgba(0,0,0,.6))}
+.n-saver__bar{margin-top:18px;width:120px;height:3px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden}
+.n-saver__bar i{display:block;height:100%;background:#fff;transform-origin:0 50%;transform:scaleX(0)}
 .n-saver__label{font-size:13px;font-weight:800;letter-spacing:2px;color:#fb7185;text-transform:uppercase}
 .n-saver__title{font-size:56px;line-height:.95;font-weight:800;letter-spacing:-2px;text-transform:uppercase;margin:10px 0 14px}
 

@@ -34,6 +34,8 @@
         var title = page.querySelector('.n-dp__title');
         cleanArt(page.querySelector('.n-dp__media img'), d);
         putLogo(title, d, function () { return overOn() && NAPP.over.contains(title); });
+        page.n_data = d;
+        applyWhere(page, d);
 
         var menu = page.querySelector('.n-dp__menu');
         var play = menuItem(ICONS.play, L('Смотреть', 'Play'), function () { openFull(d); });

@@ -110,9 +110,19 @@
         this.opt = opt;
         this.cb = cb;
         this.playing = false;
+        this.prepared = false;
         if (!this.ready) { this.pending = true; return; }
         this.pending = false;
         this.send();
+    };
+    // play a video that was prepared (loaded and paused)
+    OwnPlayer.prototype.resume = function (opt, cb) {
+        var me = this, key = this.key;
+        opt.start = this.opt.start;
+        this.opt = opt; this.cb = cb; this.playing = false;
+        this.post('play');
+        clearTimeout(this.wait);
+        this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, 7000);
     };
     OwnPlayer.prototype.send = function () {
         var me = this, key = this.key;
@@ -133,7 +143,7 @@
         clearTimeout(this.reveal);
         if (this.key) this.post('stop');
         var cb = this.cb, was = this.playing;
-        this.key = ''; this.cb = null; this.playing = false; this.pending = false;
+        this.key = ''; this.cb = null; this.playing = false; this.pending = false; this.prepared = false;
         if (!quiet && cb && was) cb(false);
         else if (quiet && cb && was) cb(false);
     };
@@ -150,6 +160,11 @@
         if (m.type === 'q') { (LNT.tr || []).forEach(function (x) { if (x.key === d.key) x.q = d.q; }); return; }
         if (!this.key || (d.key && d.key !== this.key)) return;
         if (m.type === 'state') {
+            if (d.state === 1 && this.opt && this.opt.prepare) {
+                // ready in the background: hold it at the first frame until it is wanted
+                if (!this.prepared) { this.prepared = true; clearTimeout(this.wait); this.post('pause'); }
+                return;
+            }
             if (d.state === 1 && !this.playing) {
                 this.playing = true; clearTimeout(this.wait);
                 var t0 = this.opt && this.opt.t0, tPlay = t0 ? Date.now() - t0 : 0, what = (this.opt && this.opt.what) || '';
@@ -198,11 +213,42 @@
             if (!this.L) {
                 var w = Math.min(1920, Math.max(960, window.innerWidth || 960));
                 this.L = { w: w, h: Math.round(w * 9 / 16) };
-                var fs = this.p.frame.style;
+            }
+            var p = this.p;
+            if (p && !p.laid) {
+                p.laid = true;
+                var fs = p.frame.style;
                 fs.left = '0px'; fs.top = '0px'; fs.width = this.L.w + 'px'; fs.height = this.L.h + 'px';
                 fs.transformOrigin = '0 0';
             }
             return this.L;
+        },
+        // the second player: holds the next tile's trailer, loaded and paused, out of sight
+        q: null,
+        prepare: function (video) {
+            if (!this.el || !this.p) return;
+            if (!this.q) {
+                this.q = new OwnPlayer('lnpv2');
+                this.q.mount(this.el.querySelector('.n-pv__in'));
+                this.q.frame.style.opacity = '0';
+            }
+            var q = this.q;
+            if (q.key === video.key) return;
+            if (!q.laid) {
+                var L = this.lay(), fs = q.frame.style;
+                q.laid = true;
+                fs.left = '0px'; fs.top = '0px'; fs.width = L.w + 'px'; fs.height = L.h + 'px'; fs.transformOrigin = '0 0';
+            }
+            q.frame.style.opacity = '0';
+            q.load(video, { muted: true, start: 3, prepare: true }, null);
+        },
+        dropNext: function () {
+            if (!this.q) return;
+            this.q.stop(true);
+            var f = this.q.frame;
+            if (f && f.parentNode) f.parentNode.removeChild(f);
+            delete OwnPlayer.all[this.q.id];
+            this.q = null;
         },
         place: function (target) {
             var r = target.getBoundingClientRect(), a = NAPP.el.getBoundingClientRect();
@@ -218,18 +264,32 @@
             var tx = (r.width - vw) / 2, ty = (r.height - vh) / 2 + vh * 0.006;
             this.p.frame.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + k.toFixed(4) + ')';
         },
-        play: function (target, owner, video, opt) {
+        play: function (target, owner, video, opt, onShown) {
             var me = this;
             if (!this.el) this.init();
             this.stop();
             this.owner = owner;
-            this.place(target);
-            this.p.load(video, opt, function (on) {
+            function cb(on) {
                 if (me.owner !== owner) return;
                 owner.classList.toggle('is-play', on);
                 me.el.classList.toggle('on', on);
                 if (!on) me.owner = null;
-            });
+                if (on && onShown) { var f = onShown; onShown = null; setTimeout(f, 1500); }
+            }
+            var q = this.q;
+            if (q && q.prepared && q.key === video.key) {
+                // the next trailer is already loaded: swap the two players and just press play
+                var old = this.p;
+                this.p = q; this.q = old;
+                old.frame.style.opacity = '0';
+                this.place(target);
+                q.frame.style.opacity = '1';
+                q.resume(opt, cb);
+                return;
+            }
+            this.place(target);
+            this.p.frame.style.opacity = '1';
+            this.p.load(video, opt, cb);
         },
         stop: function () {
             if (this.owner) this.owner.classList.remove('is-play');

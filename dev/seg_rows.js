@@ -32,12 +32,24 @@
             trailerFor(d, function (v) {
                 if (!v || NAPP.focusEl !== el) return;
                 var media = el.querySelector('.n-rank__box') || el.querySelector('.n-tile__media') || el;
-                if (PV.usable()) { PV.play(media, el, v, { muted: true, start: 3, volume: trVolume(), t0: t0, tl: Date.now() - t0, what: 'tile' }); return; }
+                if (PV.usable()) {
+                    PV.play(media, el, v, { muted: true, start: 3, volume: trVolume(), t0: t0, tl: Date.now() - t0, what: 'tile' }, function () { prepareNext(el); });
+                    return;
+                }
                 var holder = el.querySelector('.n-tile__vid');
                 if (!holder) return;
                 NAPP.tilePlayer = playIn(holder, v, el, function (on) { el.classList.toggle('is-play', on); });
             });
         }, 350);
+    }
+
+    // the tile on the right: its trailer waits, loaded and paused, in the second player
+    function prepareNext(el) {
+        if (!bool(field('ln_tr_next'))) return;
+        var nx = el.nextElementSibling;
+        while (nx && !nx.n_data) nx = nx.nextElementSibling;
+        if (!nx) return;
+        trailerFor(nx.n_data, function (v) { if (v && NAPP.focusEl === el) PV.prepare(v); });
     }
 
     /* ── logos (title artwork) ── */
@@ -97,6 +109,139 @@
         }).join('');
     }
 
+    /* ── where a coming title comes out: in cinemas, or on which streaming service ── */
+
+    var WHERE = { mem: null, prov: null, wait: {}, pwait: null };
+    function whereStore() {
+        if (!WHERE.mem) { try { WHERE.mem = JSON.parse(localStorage.getItem('ln_where') || '{}') || {}; } catch (e) { WHERE.mem = {}; } }
+        return WHERE.mem;
+    }
+    function whereSave() {
+        clearTimeout(WHERE.st);
+        WHERE.st = setTimeout(function () {
+            var m = whereStore(), out = {};
+            Object.keys(m).sort(function (a, b) { return m[b].t - m[a].t; }).slice(0, 300).forEach(function (k) { out[k] = m[k]; });
+            WHERE.mem = out;
+            try { localStorage.setItem('ln_where', JSON.stringify(out)); } catch (e) {}
+        }, 1500);
+    }
+    // one name for every spelling of a service ("Amazon Prime Video", "Prime Video"...)
+    function provKey(name) {
+        var n = String(name || '').toLowerCase().replace(/\+/g, 'plus').replace(/[^a-z0-9\u0430-\u044f]/g, '');
+        var map = [['netflix', 'netflix'], ['amazonprime', 'prime'], ['primevideo', 'prime'], ['amazon', 'prime'], ['appletv', 'appletv'], ['apple', 'appletv'], ['disney', 'disney'],
+            ['hbomax', 'max'], ['hbo', 'max'], ['max', 'max'], ['paramount', 'paramount'], ['peacock', 'peacock'], ['hulu', 'hulu'], ['skyshowtime', 'skyshowtime'],
+            ['kinopoisk', 'kinopoisk'], ['\u043a\u0438\u043d\u043e\u043f\u043e\u0438\u0441\u043a', 'kinopoisk'], ['okko', 'okko'], ['wink', 'wink'], ['start', 'start'], ['premier', 'premier'],
+            ['kion', 'kion'], ['ivi', 'ivi'], ['more', 'more'], ['crunchyroll', 'crunchyroll'], ['mubi', 'mubi'], ['nowtv', 'now'], ['now', 'now'], ['sky', 'sky']];
+        for (var i = 0; i < map.length; i++) if (n.indexOf(map[i][0]) === 0) return map[i][1];
+        return '';
+    }
+    // the services TMDB knows, with their square app icons (kept for two weeks)
+    function provList(cb) {
+        if (WHERE.prov) return cb(WHERE.prov);
+        if (WHERE.pwait) { WHERE.pwait.push(cb); return; }
+        try {
+            var c = JSON.parse(localStorage.getItem('ln_prov') || 'null');
+            if (c && c.l && Date.now() - c.t < 14 * 86400000) { WHERE.prov = c.l; return cb(c.l); }
+        } catch (e) {}
+        WHERE.pwait = [cb];
+        var out = {}, left = 3;
+        function add(j) {
+            ((j && j.results) || []).forEach(function (p) {
+                var k = provKey(p.provider_name), raw = String(p.provider_name || '').toLowerCase();
+                // the service's own app, not a channel inside Amazon / Apple / Roku, nor the "with ads" plan
+                if (!k || !p.logo_path || /channel|with ads|kids/.test(raw)) return;
+                var pr = function (x) { return (k === 'prime' && x.indexOf('prime') < 0 ? 100 : 0) + x.length; };
+                if (!out[k] || pr(raw) < pr(out[k].n.toLowerCase())) out[k] = { n: p.provider_name, l: p.logo_path };
+            });
+            if (--left) return;
+            WHERE.prov = out;
+            if (Object.keys(out).length) { try { localStorage.setItem('ln_prov', JSON.stringify({ t: Date.now(), l: out })); } catch (e) {} }
+            var w = WHERE.pwait; WHERE.pwait = null;
+            w.forEach(function (f) { try { f(out); } catch (e) {} });
+        }
+        tmdb('watch/providers/movie?watch_region=US', add);
+        tmdb('watch/providers/tv?watch_region=US', add);
+        tmdb('watch/providers/tv?watch_region=RU', add);
+    }
+    function provFrom(j, prov) {
+        var r = (j && j['watch/providers'] && j['watch/providers'].results) || {}, w = null;
+        ['RU', 'IE', 'GB', 'US'].some(function (c) {
+            var f = r[c] && r[c].flatrate;
+            if (f && f[0]) { var k = provKey(f[0].provider_name); w = { k: 'stream', n: f[0].provider_name, l: k && prov[k] ? prov[k].l : f[0].logo_path }; }
+            return !!w;
+        });
+        return w;
+    }
+    // cb({k:'cinema'}) or cb({k:'stream', n:name, l:logo path, wm:true for a wordmark}) or cb(null); kept 3 days
+    function whereFor(d, cb) {
+        var id = (isTv(d) ? 'tv' : 'movie') + d.id, st = whereStore(), c = st[id];
+        if (c && Date.now() - c.t < 3 * 86400000) return cb(c.w);
+        if (WHERE.wait[id]) { WHERE.wait[id].push(cb); return; }
+        WHERE.wait[id] = [cb];
+        function done(w, keep) {
+            if (keep !== false) { st[id] = { t: Date.now(), w: w }; whereSave(); }
+            var l = WHERE.wait[id]; delete WHERE.wait[id];
+            l.forEach(function (f) { try { f(w); } catch (e) {} });
+        }
+        provList(function (prov) {
+            function byName(name) { var k = provKey(name); return k && prov[k] ? { k: 'stream', n: prov[k].n, l: prov[k].l } : null; }
+            if (isTv(d)) {
+                tmdb('tv/' + d.id + '?append_to_response=watch/providers', function (j) {
+                    if (!j) return done(null, false);
+                    var w = null;
+                    (j.networks || []).some(function (nw) {
+                        w = byName(nw.name);
+                        if (!w && nw.logo_path) w = { k: 'stream', n: nw.name, l: nw.logo_path, wm: true };
+                        return !!w;
+                    });
+                    done(w || provFrom(j, prov));
+                });
+                return;
+            }
+            tmdb('movie/' + d.id + '?append_to_response=release_dates,watch/providers', function (j) {
+                if (!j) return done(null, false);
+                var since = Date.now() - 45 * 86400000, tc = 0, tl = 0, ts = 0, stream = null;
+                ((j.release_dates && j.release_dates.results) || []).forEach(function (r) {
+                    (r.release_dates || []).forEach(function (x) {
+                        var t = new Date(x.release_date).getTime();
+                        if (!(t > since)) return;
+                        if (x.type === 3 && (!tc || t < tc)) tc = t;
+                        if (x.type === 2 && (!tl || t < tl)) tl = t;
+                        if ((x.type === 4 || x.type === 6) && x.note) {
+                            var b = byName(x.note);
+                            if (b && (!ts || t < ts)) { ts = t; stream = b; }
+                        }
+                    });
+                });
+                // a streaming premiere (or one within ~6 weeks of a short cinema run) shows the service
+                var w = stream && (!tc || ts - tc < 45 * 86400000) ? stream : tc ? { k: 'cinema' } : (provFrom(j, prov) || (tl ? { k: 'cinema' } : null));
+                done(w);
+            });
+        });
+    }
+    function whereIcon(w, size) {
+        if (!w) return '';
+        if (w.k === 'cinema') return ICONS.cinema;
+        return '<img class="' + (w.wm ? 'n-wm' : 'n-wl') + '" src="' + esc(imgUrl(size || 'w92', w.l)) + '" alt="">';
+    }
+    function whereText(w, rel) {
+        var day = shortDate(rel);
+        if (w.k === 'cinema') return L('\u0412 \u043a\u0438\u043d\u043e ', 'In cinemas ') + day;
+        return (w.wm ? '' : esc(w.n) + ' \u00b7 ') + L('\u0432\u044b\u0445\u043e\u0434\u0438\u0442 ', 'coming ') + day;
+    }
+    // put the cinema icon / service logo on everything in el that says "coming"
+    function applyWhere(el, d) {
+        var rel = cardRelease(d);
+        if (!el || !d || !rel || rel <= Date.now()) return;
+        whereFor(d, function (w) {
+            if (!w || (el.n_data && el.n_data !== d)) return;
+            $(el).find('.n-bdg--soon').each(function () { this.innerHTML = whereIcon(w) + '<span>' + esc(whereText(w, rel)) + '</span>'; this.classList.add('n-bdg--where'); });
+            $(el).find('.n-strip--soon').each(function () { this.innerHTML = whereIcon(w) + esc(L('\u0421\u043a\u043e\u0440\u043e', 'Coming')); });
+            $(el).find('.n-news__chip').each(function () { this.innerHTML = whereIcon(w, 'w154'); this.className = 'n-news__chip is-' + (w.k === 'cinema' ? 'cinema' : w.wm ? 'wm' : 'app'); });
+            $(el).find('.n-news__where').each(function () { this.innerHTML = '<span class="n-bdg n-bdg--where">' + whereIcon(w) + '<span>' + esc(whereText(w, rel)) + '</span></span>'; });
+        });
+    }
+
     /* ── tiles and rows ── */
 
     function tileHtml(d, opt) {
@@ -121,6 +266,7 @@
         el.className = 'n-tile n-f';
         el.innerHTML = tileHtml(d, opt);
         el.n_data = d;
+        applyWhere(el, d);
         $(el).on('n:focus', function () { onTileFocus(el, d); });
         $(el).on('n:blur', function () { if (NAPP.tileEl === el) stopTile(); });
         $(el).on('n:enter', function () { openDetails(d); });
@@ -137,6 +283,7 @@
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name">' + esc(titleOf(d)) + '</div><div class="n-tile__bdgs">' + badgesHtml(d, 2) + '</div></div></div>';
         el.n_data = d;
+        applyWhere(el, d);
         $(el).on('n:focus', function () { onTileFocus(el, d); });
         $(el).on('n:blur', function () { if (NAPP.tileEl === el) stopTile(); });
         $(el).on('n:enter', function () { openDetails(d); });
@@ -228,6 +375,7 @@
         hero.querySelector('.n-hero__meta').innerHTML = metaHtml(d);
         hero.querySelector('.n-hero__text').textContent = d.overview || '';
         hero.querySelector('.n-hero__bdgs').innerHTML = badgesHtml(d, 2);
+        applyWhere(hero, d);
 
         var box = hero.querySelector('.n-hero__btns');
         box.innerHTML = '';
@@ -415,7 +563,7 @@
         ['look', 'Вид и цвет', 'Look & colour', 'Как выглядит Lampa N и обычная Lampa.', 'How Lampa N and classic Lampa look.',
             ['ln_ntheme', 'ln_accent', 'ln_logo', 'ln_rating_colors', 'ln_top_badge', 'ln_list_badge', 'ln_new_badge']],
         ['trailers', 'Трейлеры', 'Trailers', 'Как играют трейлеры на главной, в плитках и в карточке.', 'How trailers play on the home screen, on tiles and on the details screen.',
-            ['ln_bg_trailer', 'ln_expand_trailer', 'ln_tr_sound', 'ln_trailer_lang', 'ln_yt_search']],
+            ['ln_bg_trailer', 'ln_expand_trailer', 'ln_tr_next', 'ln_tr_sound', 'ln_trailer_lang', 'ln_yt_search']],
         ['home', 'Главная', 'Home rows', 'Что показывать на главной.', 'What the home screen shows.',
             ['ln_app', 'ln_top10', 'ln_best_month', 'ln_moods', 'ln_saver']],
         ['details', 'Карточка', 'Details screen', 'Что показывать в карточке фильма или сериала.', 'What the details screen shows.',

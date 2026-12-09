@@ -45,8 +45,11 @@
             day = dt.getDate();
         }
         var side = (tab === 'tm' || tab === 'tt') ? '<div class="n-news__num">' + (i + 1) + '</div>' : '<div class="n-news__date"><span>' + esc(mon) + '</span><b>' + day + '</b></div>';
-        sec.innerHTML = side + '<div class="n-news__img n-f"><img loading="lazy" src="' + esc(backdrop(d, 'w500')) + '" alt=""><div class="n-tile__name">' + esc(titleOf(d)) + '</div></div>' +
-            '<div class="n-news__txt"><div class="n-news__when"></div><div class="n-news__title">' + esc(titleOf(d)) + '</div><div class="n-meta">' + metaHtml(d) + '</div><p>' + esc(d.overview || '') + '</p><div class="n-news__btns"></div></div>';
+        var soon = rel && rel > Date.now();
+        sec.innerHTML = side + '<div class="n-news__img n-f"><img loading="lazy" src="' + esc(backdrop(d, 'w500')) + '" alt=""><div class="n-tile__name">' + esc(titleOf(d)) + '</div>' + (soon ? '<div class="n-news__chip is-none"></div>' : '') + '</div>' +
+            '<div class="n-news__txt"><div class="n-news__when"></div><div class="n-news__title">' + esc(titleOf(d)) + '</div><div class="n-meta">' + metaHtml(d) + '</div>' + (soon ? '<div class="n-news__where"></div>' : '') + '<p>' + esc(d.overview || '') + '</p><div class="n-news__btns"></div></div>';
+        sec.n_data = d;
+        if (soon) applyWhere(sec, d);
         var when = sec.querySelector('.n-news__when');
         if (rel && rel > Date.now()) {
             var dd = Math.round((rel - Date.now()) / 86400000);
