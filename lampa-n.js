@@ -5039,6 +5039,23 @@
         }, 3000);
     })();
 
+    // TEMP dev: probe Lampa's card loader
+    setTimeout(function () {
+        var out = [], t0 = Date.now();
+        function post() { try { var x = new XMLHttpRequest(); x.open('POST', 'http://192.168.1.12:8765/probe', true); x.send(out.join('\n')); } catch (e) {} }
+        function log(m) { out.push(((Date.now() - t0) / 1000).toFixed(1) + 's ' + m); post(); }
+        try {
+            log('proxy_tmdb=' + Lampa.Storage.field('proxy_tmdb') + ' api=' + Lampa.TMDB.api('movie/580489') + ' cub=' + (Lampa.Manifest && Lampa.Manifest.cub_domain));
+            var u = Lampa.TMDB.api('movie/580489?api_key=' + Lampa.TMDB.key() + '&language=ru');
+            var x = new XMLHttpRequest(); x.open('GET', u, true); x.timeout = 20000;
+            x.onload = function () { log('raw tmdb ' + x.status + ' len=' + (x.responseText || '').length); };
+            x.onerror = function () { log('raw tmdb error'); }; x.ontimeout = function () { log('raw tmdb timeout'); };
+            x.send();
+            Lampa.Api.full({ method: 'movie', id: 580489, source: 'tmdb', card: { id: 580489, source: 'tmdb' } }, function (d) { log('Api.full ok movie=' + !!(d && d.movie)); }, function (e) { log('Api.full error ' + e); });
+            Lampa.Api.full({ method: 'tv', id: 456, source: 'tmdb', card: { id: 456, source: 'tmdb' } }, function (d) { log('Api.full tv ok movie=' + !!(d && d.movie)); }, function (e) { log('Api.full tv error ' + e); });
+            setTimeout(function () { log('done'); }, 40000);
+        } catch (e) { log('probe threw ' + e.message); }
+    }, 25000);
     function imp(el, props) { for (var k in props) { try { el.style.setProperty(k, props[k], 'important'); } catch (x) {} } }
     var MODS = {
         obj: null, timer: null,
