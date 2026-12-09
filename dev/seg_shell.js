@@ -296,6 +296,12 @@
             var folders = ex.querySelectorAll('.torrent-list > .online_modss--folder').length;
             var voices = rows.length && !folders;
             ex.classList.toggle('ln-mods-voices', !!voices);
+            // MODS's buttons as one pill row under the title, whatever their container is called on this page
+            var left = ex.querySelector('.explorer__left'), btn = left && left.querySelector('.simple-button');
+            if (btn && btn.parentNode && !btn.parentNode.classList.contains('ln-mods-btnrow')) {
+                btn.parentNode.classList.add('ln-mods-btnrow');
+                for (var up = btn.parentNode.parentNode; up && up !== left; up = up.parentNode) up.classList.add('ln-mods-btnwrap');
+            }
             // title block where MODS's had its card picture
             var head = ex.querySelector('.explorer-card__head-img');
             var src2 = '';
