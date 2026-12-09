@@ -10,7 +10,7 @@ The checker bot verifies this file against the code and the TV at the end of the
 | 3 | Plugin disabled → turn it on | done | Lampa → Extensions |
 | 4 | "Check for the bugs… check everything" | ongoing | every release tested in the harness and on the TV |
 | 5 | Series / episodes "smooth as butter" | done 2.15–2.21 | marks, season switching, Play → MODS's exact episode → Back (TV, S2:E3) |
-| 6 | Remove Lampa's own loading screen before Lampa N's | todo-check | loader-n.js cover; jsDelivr still served the old loader ("loader –" in About) |
+| 6 | Remove Lampa's own loading screen before Lampa N's | done | loader time shows in About (4.3 s); Lampa N is the first screen since 2.33 |
 | 7 | Avatar menu: Settings / Screensaver / Classic Lampa | done | all three checked on the TV; Lampa N entry first in Lampa's menu (2.20) |
 | 8 | YouTube channel name/logo visible in tile trailers | done 2.16 | crop 79%; small pause mark ~3 s remains (YouTube) — goes away with Digital Digest (#22) |
 | 9 | Tile trailers too zoomed, "polished" | done 2.16 | 1.27 zoom; with Digital Digest no crop at all (#22) |
@@ -22,18 +22,21 @@ The checker bot verifies this file against the code and the TV at the end of the
 | 15 | Screensaver transition smooth, modern motion | done 2.18 | crossfade + drift + logo (TV) |
 | 16 | "Add option 2" (preload next trailer) | done, off on TCL | crashed the 2 GB TCL; setting in Trailers |
 | 17 | Option 3 (home box) + booklet for other TVs | open | no Raspberry Pi for now; booklet when Tony asks |
-| 18 | MODS's still shows its own look → the preview's MODS / MODSVoice design | todo | |
-| 19 | Big posters in 4K quality (hero, details) | todo | TMDB original |
-| 20 | Keep pictures stored so they don't load every time; preload | todo | |
-| 21 | Torrents don't work (parser errors in photos) | todo | jac-red.ru / spawn.pp.ua / jac.red fail |
-| 22 | Digital Digest trailers (English, clean, no YouTube) | todo | decided |
-| 23 | Screensaver pictures in 4K | todo | |
+| 18 | MODS's still shows its own look → the preview's MODS / MODSVoice design | done 2.35–2.43 / check | voice page checked on TV; "where to watch" list and series page checked in the replica only — check on TV |
+| 19 | Big posters in 4K quality (hero, details) | done | TMDB original for hero/details |
+| 20 | Keep pictures stored so they don't load every time; preload | done | picture store ln_pics (300 MB cap; 964 pictures / 75 MB on 9 Dec) |
+| 21 | Torrents don't work (parser errors in photos) | done | auto-switch to jr.maxvol.pro when Lampa's parser fails (TV: results shown) |
+| 22 | Digital Digest trailers (English, clean, no YouTube) | done | Digital Digest first, YouTube fallback |
+| 23 | Screensaver pictures in 4K | done | widest original backdrop |
 | 24 | Most Netflix-like trailers, less weight on the TV; my decision | decided | Digital Digest → YouTube fallback; VK on the TV itself if it works |
-| 25 | VK Russian trailers without a box | todo (test) | |
-| 26 | Netflix video: every movement, logos, every detail | todo | dev/NETFLIX_TV.md, all rows |
-| 27 | "No network connection" notice over the avatar | todo | |
+| 25 | VK Russian trailers without a box | open | needs Tony's VK login |
+| 26 | Netflix video: every movement, logos, every detail | ongoing | tonight on branch `next`: 1.3, 1.10, 2.8, 3.3 — see NETFLIX_TV.md |
+| 27 | "No network connection" notice over the avatar | done (check) | notice restyled as a bottom toast; check it on the TV when one appears |
 | 28 | Native-in-Lampa version? (opinion) | decided | keep the app; restyle Lampa's own screens in place |
 | 29 | Upload limit question | answered | app limit; AirDrop to the Mac works |
-| 30 | Stop Lampa building its hidden classic home while Lampa N is open | todo | from the native discussion (speed) |
-| 31 | Yellow frame on one Continue-watching poster | todo | seen on the TV |
-| 32 | A checker bot reviews everything at the end | todo | |
+| 30 | Stop Lampa building its hidden classic home while Lampa N is open | done 2.33 | start_deep_link |
+| 31 | Yellow frame on one Continue-watching poster | n/a | the frame is in the Cliff Booth poster artwork itself |
+| 32 | A checker bot reviews everything at the end | done 9 Dec night | checker bot reviewed branch `next`; its 4 findings fixed (t53) |
+| 33 | Back from MODS's showed Lampa's card page in between (photo) | done 2.42 | checked on the TV (Spider-Man) |
+| 34 | "MODS's · MODS's" heading | done 2.43 | |
+| 35 | Card pages spinning for ever | done 2.40 | lampa.run tmdbproxy.js extension broke Lampa's TMDB requests; Lampa N works around it; Tony may switch it off |
