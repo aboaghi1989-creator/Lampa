@@ -245,6 +245,7 @@
     /* ── MODS's pages in the approved preview design (artboards MODS and MODSVoice) ──
        MODS's keeps its own page and playback; Lampa N adds the film's picture and title block,
        and app.css turns its buttons into pills and its lists into the preview's rows */
+    function imp(el, props) { for (var k in props) { try { el.style.setProperty(k, props[k], 'important'); } catch (x) {} } }
     var MODS = {
         obj: null, timer: null,
         on: function (obj) {
@@ -298,9 +299,17 @@
             ex.classList.toggle('ln-mods-voices', !!voices);
             // MODS's buttons as one pill row under the title, whatever their container is called on this page
             var left = ex.querySelector('.explorer__left'), btn = left && left.querySelector('.simple-button');
-            if (btn && btn.parentNode && !btn.parentNode.classList.contains('ln-mods-btnrow')) {
-                btn.parentNode.classList.add('ln-mods-btnrow');
-                for (var up = btn.parentNode.parentNode; up && up !== left; up = up.parentNode) up.classList.add('ln-mods-btnwrap');
+            if (btn && btn.parentNode && btn.parentNode.n_row !== (voices ? 2 : 1)) {
+                // set on the elements themselves: MODS's own rules for these are stronger than any stylesheet
+                var prow = btn.parentNode;
+                prow.n_row = voices ? 2 : 1;
+                prow.classList.add('ln-mods-btnrow');
+                imp(prow, { display: 'flex', 'flex-direction': 'row', 'flex-wrap': 'nowrap', 'justify-content': 'flex-start', 'align-items': 'center', width: 'auto', height: 'auto', 'max-height': 'none', transform: 'none', padding: '0', margin: (voices ? '2.031vw' : '3.438vw') + ' 0 0 5vw', position: 'static' });
+                for (var up = prow.parentNode; up && up !== left; up = up.parentNode) {
+                    up.classList.add('ln-mods-btnwrap');
+                    imp(up, { display: 'block', width: 'auto', height: 'auto', 'max-height': 'none', transform: 'none', padding: '0', margin: '0', overflow: 'visible', 'text-align': 'left', '-webkit-mask-image': 'none', position: 'static' });
+                }
+                for (var c = prow.firstElementChild; c; c = c.nextElementSibling) imp(c, { width: 'auto', 'min-width': '0', margin: '0 0.625vw 0 0', flex: 'none' });
             }
             // title block where MODS's had its card picture
             var head = ex.querySelector('.explorer-card__head-img');

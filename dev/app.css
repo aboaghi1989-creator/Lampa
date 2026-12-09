@@ -409,7 +409,7 @@ body.ln-mods .activity--active{position:relative;background:#000}
 body.ln-mods .activity--active .activity__body{position:relative;z-index:1;background:transparent!important}
 .ln-mods-bg{position:absolute;left:0;top:0;right:0;bottom:0;z-index:0;pointer-events:none;background:#000}
 .ln-mods-bg i{position:absolute;left:34%;top:0;right:0;bottom:0;background:center 20%/cover no-repeat}
-.ln-mods-bg:after{content:'';position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(90deg,#000 0%,#000 30%,rgba(0,0,0,.82) 48%,rgba(0,0,0,.35) 100%),linear-gradient(0deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,0) 35%)}
+.ln-mods-bg:after{content:'';position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(90deg,#000 0%,#000 30%,rgba(0,0,0,.82) 48%,rgba(0,0,0,.35) 100%),linear-gradient(0deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.6) 55%,rgba(0,0,0,0) 80%)}
 body.ln-mods .explorer,body.ln-mods .explorer *{font-family:Manrope,Roboto,Arial,sans-serif}
 /* title block */
 .ln-mods-list{position:relative}
@@ -443,7 +443,7 @@ body.ln-mods .torrent-filter .filter--sort>span:after,body.ln-mods .ln-mods-btnr
 body.ln-mods .torrent-filter .simple-button>div,body.ln-mods .ln-mods-btnrow>.simple-button>div{background:none!important;padding:0!important;margin:0!important;border-radius:0!important;font-size:14px!important;font-weight:700!important;color:inherit!important;opacity:.9}
 body.ln-mods .torrent-filter .simple-button>svg,body.ln-mods .ln-mods-btnrow>.simple-button>svg{width:14px!important;height:14px!important;margin:0!important}
 body.ln-mods .torrent-filter .modss-filter-button--reset,body.ln-mods .ln-mods-btnrow>.modss-filter-button--reset{background:rgba(255,255,255,.06)!important;color:#a1a1aa!important}
-body.ln-mods .torrent-filter .simple-button.focus,body.ln-mods .ln-mods-btnrow>.simple-button.focus,body.ln-mods .modss-chip.focus{background:#fff!important;color:#000!important}
+body.ln-n.ln-mods .explorer .simple-button.selector.focus,body.ln-n.ln-mods .explorer .modss-chip.selector.focus{background:#fff!important;color:#000!important}
 /* the list */
 .ln-mods-found{position:absolute;left:64px;top:240px;z-index:2;font-size:16px;font-weight:700;color:#e4e4e7}
 .ln-mods-list .explorer__files{position:absolute!important;left:50px;right:66px;top:266px;width:auto!important;z-index:1}
@@ -456,7 +456,7 @@ body.ln-mods .torrent-filter .simple-button.focus,body.ln-mods .ln-mods-btnrow>.
 .ln-mods-list .torrent-list{padding:0 14px 40px!important}
 body.ln-mods .online_modss--folder{display:flex!important;align-items:center;gap:18px;padding:8px 14px!important;margin:0 0 8px!important;border-radius:8px!important;background:rgba(255,255,255,.05)!important;color:#fff!important;transform:none!important;box-shadow:none!important;width:auto!important;min-height:0!important}
 body.ln-mods .online_modss--folder:before,body.ln-mods .online_modss--folder:after{display:none!important}
-body.ln-mods .online_modss--folder.focus{background:#fff!important;color:#000!important}
+body.ln-n.ln-mods .explorer .torrent-list>.online_modss--folder.selector.focus{background:#fff!important;color:#000!important}
 body.ln-mods .online_modss__folder--poster{flex:none;width:128px!important;height:72px!important;padding:0!important;margin:0!important}
 body.ln-mods .online_modss--folder .online_modss__poster{width:128px!important;height:72px!important;margin:0!important;border-radius:6px!important;background-size:cover!important;background-position:center 25%!important}
 body.ln-mods .online_modss--folder .online_modss__body{flex:1;min-width:0;padding:0!important}
@@ -476,7 +476,7 @@ body.ln-mods .online_modss-split{font-size:5px!important;vertical-align:middle;m
 body.ln-mods .ln-mods-voices .online_modss{position:relative;display:flex!important;align-items:center;flex-wrap:wrap;min-height:46px;padding:8px 16px 8px 46px!important;margin:0 0 6px!important;border-radius:23px!important;background:rgba(255,255,255,.06)!important;color:#fff!important;transform:none!important;box-shadow:none!important;width:auto!important}
 body.ln-mods .ln-mods-voices .online_modss:after{display:none!important}
 body.ln-mods .ln-mods-voices .online_modss:before{content:'';position:absolute;left:16px;top:50%;width:18px;height:18px;margin-top:-9px;opacity:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
-body.ln-mods .ln-mods-voices .online_modss.focus{background:#fff!important;color:#000!important}
+body.ln-n.ln-mods .explorer.ln-mods-voices .torrent-list>.online_modss.selector.focus{background:#fff!important;color:#000!important}
 body.ln-mods .ln-mods-voices .online_modss.focus:before{opacity:1}
 body.ln-mods .ln-mods-voices .online_modss__img,body.ln-mods .ln-mods-voices .online_modss__folder{display:none!important}
 body.ln-mods .ln-mods-voices .online_modss__body{flex:1;min-width:0;padding:0!important}
@@ -488,7 +488,7 @@ body.ln-mods .modss-chips__title{font-size:13px!important;font-weight:700!import
 body.ln-mods .modss-chip{flex-direction:column;align-items:flex-start!important;justify-content:center;gap:0!important;height:auto!important;min-height:38px!important;padding:4px 16px!important;border-radius:19px!important;background:rgba(255,255,255,.1)!important}
 body.ln-mods .modss-chip>div{background:none!important;padding:0!important;font-size:11px!important;font-weight:600!important;color:inherit!important;opacity:.7}
 body.ln-mods .modss-chip--active{background:rgba(255,255,255,.3)!important}
-body.ln-mods .modss-chip.focus{background:#fff!important;color:#000!important}
+body.ln-n.ln-mods .explorer .modss-chip.selector.focus{background:#fff!important;color:#000!important}
 body.ln-mods .modss-continue__play{background:#fff!important;color:#000!important;border-radius:16px!important;font-weight:800}
 body.ln-mods .ln-mods-tiles .explorer-card__head-img{border-radius:8px!important;overflow:hidden}
 body.ln-mods .ln-mods-tiles .explorer-card__head-img.focus{box-shadow:0 0 0 3px #fff!important}
