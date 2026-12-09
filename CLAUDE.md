@@ -72,7 +72,27 @@ Later on 9 Dec:
 - 2.43: the MODS's heading no longer repeats "MODS's · MODS's".
 - adb lost the TV once ("No route to host"); `adb kill-server`, then connect, fixed it.
 
-Next session, in this order (Tony approves the list first):
+**Night of 9 Dec: work waiting on branch `next` (pushed, NOT on main, so not on the TV yet).** Tony approved tomorrow's list and asked for background work. On `next`:
+- tile keeps its picture until the trailer's frames are on screen (ln-yt.html v=11);
+- YouTube on the hero/details keeps the picture ~2.8 s while YouTube's pause mark shows; sound starts with the picture;
+- line under the big tile adds seasons/running time + age box (t52);
+- Play on a series says "Resume S2:E3" / "Play S1:E1", opens MODS's on that episode, and refreshes after watching (t53);
+- Back from details fades like Netflix;
+- the checker bot's 4 findings are fixed;
+- CHECKLIST.md is up to date.
+
+The tests pass. **Tomorrow, first:**
+1. `git merge next` into main.
+2. Bump VERSION to 2.44, build, push.
+3. Wait ~60 s; ln-yt.html changes also need GitHub Pages: check with `curl …/ln-yt.html | grep playTok`.
+4. Restart the TV 2–3 times.
+5. Check each item above on the TV.
+
+Then:
+- **Not yet fixed from the checker's report:** label refresh is only on showApp; ageOf takes RU or US, whichever comes first; a 400 ms bounce timer race (cosmetic).
+- **Checker's leftovers to add to the lists:** start-up busy ~3.5 s; Filmix/BWA episode deep link; season-pack torrent file pick; player "Next episode" card; GitHub Pages loader URL; avatar ▾ caret (NETFLIX 2.1 marked done but missing).
+
+Next session, in this order (Tony approved this list on 9 Dec):
 1. Restart the TV on 2.41. Check the MODS's series page (The Simpsons / Stranger Things) and the "where to watch" list (Avengers: Doomsday) on screen, one key at a time.
 2. Fix the focused tile going black ~1.5 s before its trailer (preload the sharp w780 picture before swapping).
 3. Remaining `dev/NETFLIX_TV.md` items:
