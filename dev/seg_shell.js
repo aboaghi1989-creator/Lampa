@@ -219,7 +219,9 @@
         Lampa.Listener.follow('activity', function () { setTimeout(menuEntry, 50); });
         Lampa.Listener.follow('activity', function (e) {
             if (e && e.type === 'start' && /modss/i.test(String(e.component || ''))) modsEpisode(e.object);
+            if (e && e.type === 'start') { if (/modss/i.test(String(e.component || ''))) MODS.on(e.object); else MODS.off(); }
         });
+        try { Lampa.Controller.listener.follow('toggle', function (e) { document.body.classList.toggle('ln-mods-head', !!(e && e.name === 'head')); }); } catch (e) {}
         try { Lampa.Listener.follow('menu', function () { setTimeout(menuEntry, 0); }); } catch (e) {}
         var tries = 0, mt = setInterval(function () { menuEntry(); if (++tries > 20) clearInterval(mt); }, 1000);
         checkReminders();
@@ -239,35 +241,95 @@
         else bootDrop();
     }
 
-    // TEMP dev: post MODS's page outline to the Mac (removed after capture)
-    (function () {
-        var last = '', t0 = Date.now();
-        function outline(root) {
-            var out = [];
-            (function walk(e, d) {
-                if (!e || d > 30 || out.length > 1500) return;
-                if (e.classList && (e.classList.contains('n-app') || e.id === 'ln-boot')) return;
-                var r = e.getBoundingClientRect ? e.getBoundingClientRect() : { width: 0, height: 0, left: 0, top: 0 };
-                if (r.width < 1 || r.height < 1) { if (e.tagName !== 'BODY' && d > 0) return; }
-                var txt = '';
-                for (var i = 0; i < e.childNodes.length; i++) if (e.childNodes[i].nodeType === 3) txt += e.childNodes[i].nodeValue;
-                txt = txt.replace(/\s+/g, ' ').trim().slice(0, 50);
-                var cs = window.getComputedStyle(e);
-                out.push(new Array(d + 1).join(' ') + e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().replace(/\s+/g, '.') : '') +
-                    ' [' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ']' +
-                    ' fs=' + cs.fontSize + ' bg=' + cs.backgroundColor + (cs.backgroundImage !== 'none' ? ' bgi' : '') + (txt ? ' "' + txt + '"' : ''));
-                for (var j = 0; j < e.children.length; j++) walk(e.children[j], d + 1);
-            })(root, 0);
-            return out.join('\n');
+
+    /* ── MODS's pages in the approved preview design (artboards MODS and MODSVoice) ──
+       MODS's keeps its own page and playback; Lampa N adds the film's picture and title block,
+       and app.css turns its buttons into pills and its lists into the preview's rows */
+    var MODS = {
+        obj: null, timer: null,
+        on: function (obj) {
+            if (!document.body.classList.contains('ln-n')) return;
+            this.obj = obj;
+            document.body.classList.add('ln-mods');
+            clearInterval(this.timer);
+            var me = this;
+            this.timer = setInterval(function () { try { me.dress(); } catch (x) {} }, 400);
+            try { this.dress(); } catch (x) {}
+        },
+        off: function () {
+            clearInterval(this.timer); this.timer = null; this.obj = null;
+            document.body.classList.remove('ln-mods', 'ln-mods-head');
+        },
+        root: function () {
+            var o = this.obj, r = o && o.activity && o.activity.render ? o.activity.render() : null;
+            r = r && r.jquery ? r[0] : r;
+            return r;
+        },
+        card: function () { var o = this.obj || {}; return o.movie || o.card || {}; },
+        meta: function (d) {
+            var bits = [], y = yearOf(d);
+            if (y) bits.push(y);
+            var g = (d.genres || []).slice(0, 2).map(function (x) { return x.name; }).filter(Boolean);
+            if (g.length) bits.push(g.join(' · '));
+            if (d.runtime > 0) bits.push(Math.floor(d.runtime / 60) ? Math.floor(d.runtime / 60) + L(' ч ', ' h ') + (d.runtime % 60) + L(' мин', ' min') : d.runtime + L(' мин', ' min'));
+            else if (d.number_of_seasons > 0) bits.push(d.number_of_seasons + ' ' + L('сез.', d.number_of_seasons > 1 ? 'seasons' : 'season'));
+            return bits.map(esc).join('<i>•</i>');
+        },
+        dress: function () {
+            var r = this.root();
+            if (!r || !document.body.contains(r)) return;
+            var d = this.card(), ex = r.querySelector('.explorer');
+            // the film's picture on the right, fading into black (the preview's look)
+            if (!r.querySelector('.ln-mods-bg')) {
+                var bg = document.createElement('div');
+                bg.className = 'ln-mods-bg';
+                var src = backdrop(d, 'w1280');
+                bg.innerHTML = '<i' + (src ? ' style="background-image:url(\'' + src + '\')"' : '') + '></i>';
+                r.insertBefore(bg, r.firstChild);
+            }
+            if (!ex) return;
+            var tiles = ex.classList.contains('modss-layout--tiles');
+            ex.classList.toggle('ln-mods-tiles', tiles);
+            ex.classList.toggle('ln-mods-list', !tiles);
+            if (tiles) return;
+            var rows = ex.querySelectorAll('.torrent-list > .online_modss');
+            var folders = ex.querySelectorAll('.torrent-list > .online_modss--folder').length;
+            var voices = rows.length && !folders;
+            ex.classList.toggle('ln-mods-voices', !!voices);
+            // title block where MODS's had its card picture
+            var head = ex.querySelector('.explorer-card__head-img');
+            var src2 = '';
+            try { src2 = (ex.querySelector('.filter--sort > div') || {}).textContent || ''; } catch (x) {}
+            var kick = voices ? "MODS's" + (src2 ? ' · ' + src2 : '') : L('Выберите, где смотреть', 'Choose where to watch');
+            if (head) {
+                var mt = head.querySelector('.ln-mt');
+                if (!mt) { mt = document.createElement('div'); mt.className = 'ln-mt'; head.appendChild(mt); }
+                var html = '<div class="ln-mt__k">' + (voices ? '' : '<b>N</b>') + esc(kick) + '</div><div class="ln-mt__t">' + esc(titleOf(d) || '') + '</div>' +
+                    (voices ? '<div class="ln-mt__h">' + esc(L('Выберите озвучку. Lampa N запомнит выбор для следующих фильмов.', 'Pick a voice-over. Lampa N remembers it for the next films.')) + '</div>' : '<div class="ln-mt__m">' + this.meta(d) + '</div>');
+                if (mt.n_html !== html) { mt.innerHTML = html; mt.n_html = html; }
+            }
+            // "Found in MODS's · N"
+            var files = ex.querySelector('.explorer__files');
+            if (files) {
+                var lab = ex.querySelector('.ln-mods-found');
+                if (!lab) { lab = document.createElement('div'); lab.className = 'ln-mods-found'; ex.appendChild(lab); }
+                var t = voices ? L('Озвучка', 'Voice-over') + ' · ' + rows.length : L("Найдено в MODS's", "Found in MODS's") + ' · ' + rows.length;
+                if (!rows.length) t = '';
+                if (lab.textContent !== t) lab.textContent = t;
+            }
+            // quality badge and play mark on each found title
+            for (var i = 0; i < rows.length; i++) {
+                var row = rows[i];
+                if (row.n_dressed) continue;
+                row.n_dressed = true;
+                if (row.classList.contains('online_modss--folder')) {
+                    var info = (row.querySelector('.online_modss__info') || {}).textContent || '';
+                    var q = /2160|4K|UHD/i.test(info) ? '4K' : /1080/.test(info) ? '1080p' : /720/.test(info) ? '720p' : /480|SD/.test(info) ? '480p' : '';
+                    if (q) { var b = document.createElement('span'); b.className = 'ln-mq' + (q === '4K' ? ' is-4k' : ''); b.textContent = q; row.appendChild(b); }
+                    var pl = document.createElement('span'); pl.className = 'ln-mplay';
+                    pl.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>';
+                    row.appendChild(pl);
+                }
+            }
         }
-        setInterval(function () {
-            if (Date.now() - t0 > 25 * 60000) return;
-            try {
-                var a = Lampa.Activity.active();
-                if (!a || !/modss|online/i.test(String(a.component || '')) && !document.querySelector('.selectbox.animate, body.selectbox--open')) return;
-                var s = 'component=' + a.component + '\nbody=' + document.body.className + '\n' + outline(document.body);
-                if (s === last) return; last = s;
-                var x = new XMLHttpRequest(); x.open('POST', 'http://192.168.1.12:8765/mods', true); x.send(s);
-            } catch (e) {}
-        }, 3000);
-    })();
+    };
