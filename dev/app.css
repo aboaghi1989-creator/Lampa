@@ -41,9 +41,9 @@ body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}
 .n-load{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9998;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;font-family:Manrope,Roboto,sans-serif}
 .n-load.on{display:flex}
 .n-tile.is-play{background:transparent}
-.n-tile.is-play .n-tile__media img{opacity:0!important;transition:opacity .45s ease}
+.n-tile.is-play .n-tile__media>img{opacity:0!important;transition:opacity .45s ease}
 .n-rank.is-play .n-rank__box{background:transparent}
-.n-rank.is-play .n-tile__media img{opacity:0!important;transition:opacity .45s ease}
+.n-rank.is-play .n-tile__media>img{opacity:0!important;transition:opacity .45s ease}
 .n-hero.is-play{background:transparent}
 .n-hero.is-play .n-hero__bg{opacity:0;transition:opacity .6s ease}
 .n-row__track,.n-scroll{will-change:transform}
@@ -117,7 +117,7 @@ body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}
 .n-tile__shade{position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,0));opacity:0;transition:opacity .3s}
 .n-tile__name{position:absolute;left:8px;right:8px;bottom:6px;font-weight:800;font-size:11px;line-height:1.1;text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,.9)}
 .n-tile__name.has-logo{bottom:14px}
-.n-tile__name.has-logo img{display:block;max-width:58%;max-height:56px;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 2px 8px rgba(0,0,0,.6))}
+.n-tile__name.has-logo img{position:static;width:auto;height:auto;display:block;max-width:58%;max-height:56px;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 2px 8px rgba(0,0,0,.6))}
 .n-tile__bdgs{position:absolute;right:12px;bottom:14px;display:none;gap:6px}
 .n-strip{position:absolute;left:0;right:0;bottom:0;height:14px;line-height:14px;background:#e50914;font-size:8px;font-weight:800;letter-spacing:.4px;text-align:center;text-transform:uppercase}
 .n-strip--soon{background:rgba(0,0,0,.78)}
@@ -150,6 +150,7 @@ body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}
 .n-row.is-act .n-row__info.n-in{animation:nIn .2s ease-out}
 .n-row.is-act .n-tile.is-f,.n-row.is-act .n-rank.is-f{z-index:2}
 .n-tile.is-play .n-tile__vid{opacity:1}
+.n-tile__name,.n-tile__bdgs{z-index:1}
 .n-tile.is-play .n-tile__shade{opacity:.6}
 
 /* Top 10 rows */
