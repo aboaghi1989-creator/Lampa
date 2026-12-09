@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.13
+ * Lampa N v2.14
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.13';
+    var VERSION = '2.14';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2793,13 +2793,13 @@
                 var t0 = this.opt && this.opt.t0, tPlay = t0 ? Date.now() - t0 : 0, what = (this.opt && this.opt.what) || '';
                 var vol = this.opt && this.opt.volume, me = this, key = this.key;
                 if (vol > 0) this.post('unmute', { volume: vol });
-                // YouTube shows its title and logo for the first moment: reveal just after
+                // a short beat after the picture moves (the crop already hides YouTube's title bar)
                 clearTimeout(this.reveal);
                 this.reveal = setTimeout(function () {
                     if (me.key !== key || !me.cb) return;
                     me.cb(true);
-                    if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what, play: tPlay, shown: Date.now() - t0 }]).slice(-6); }
-                }, 1100);
+                    if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what, look: (me.opt && me.opt.tl) || 0, play: tPlay, shown: Date.now() - t0 }]).slice(-6); }
+                }, 500);
             }
             if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
         }
@@ -2938,7 +2938,8 @@
             trailerFor(d, function (v) {
                 if (!v || NAPP.focusEl !== el) return;
                 var media = el.querySelector('.n-rank__box') || el.querySelector('.n-tile__media') || el;
-                if (PV.usable()) { PV.play(media, el, v, { muted: true, start: 3, volume: trVolume(), t0: t0, what: 'tile' }); return; }
+                // tiles are small: 480p starts faster than 720p
+                if (PV.usable()) { PV.play(media, el, v, { muted: true, start: 3, q: 'large', volume: trVolume(), t0: t0, tl: Date.now() - t0, what: 'tile' }); return; }
                 var holder = el.querySelector('.n-tile__vid');
                 if (!holder) return;
                 NAPP.tilePlayer = playIn(holder, v, el, function (on) { el.classList.toggle('is-play', on); });
@@ -3166,7 +3167,7 @@
             trailerFor(d, function (v) {
                 NAPP.heroTimer = null;
                 if (!v || !hero.contains(NAPP.focusEl) || hero.n_data !== d) return;
-                if (PV.usable()) { PV.play(hero, hero, v, { muted: true, start: 3, volume: trVolume(), t0: t0, what: 'hero' }); return; }
+                if (PV.usable()) { PV.play(hero, hero, v, { muted: true, start: 3, volume: trVolume(), t0: t0, tl: Date.now() - t0, what: 'hero' }); return; }
                 NAPP.heroPlayer = playIn(hero.querySelector('.n-hero__vid'), v, hero, function (on) { hero.classList.toggle('is-play', on); });
             });
         }, 900);
@@ -3219,8 +3220,24 @@
     function heroFrom(scroll, path, pickTv) {
         var hero = buildHero();
         scroll.appendChild(hero);
+        var home = path === 'trending/all/day';
+        // home at start: show a title from the list remembered last time at once, no network wait
+        if (home && !NAPP.heroUsed && !NAPP.heroPick) {
+            var saved = heroCacheGet();
+            if (saved.length) NAPP.heroPick = saved[Math.floor(Math.random() * Math.min(4, saved.length))];
+        }
+        if (home && NAPP.heroPick && !NAPP.heroUsed) {
+            var d0 = NAPP.heroPick;
+            NAPP.heroUsed = true;
+            fillHero(hero, d0);
+            hideSplash();
+            if (NAPP.wantFocus && !overOn()) { NAPP.wantFocus = false; setFocus(hero.querySelector('.n-btn')); }
+            tmdb(path, function (j) { heroCacheSet(heroList(j)); });
+            return hero;
+        }
         tmdb(path, function (j) {
             var list = heroList(j, pickTv);
+            if (home) heroCacheSet(list);
             var d = list[Math.floor(Math.random() * Math.min(4, list.length))];
             // the title fetched (with its pictures) while Lampa was starting
             if (path === 'trending/all/day' && NAPP.heroPick && !NAPP.heroUsed) d = NAPP.heroPick;
@@ -3360,8 +3377,8 @@
                     '<p class="n-set__tm">' + esc(L('\u0417\u0430\u043f\u0443\u0441\u043a', 'Start-up')) + ': ' + [['loader', 'loader'], ['code', 'Lampa N'], ['ready', L('Lampa \u0433\u043e\u0442\u043e\u0432\u0430', 'Lampa ready')], ['prefetch', L('\u0433\u0435\u0440\u043e\u0439', 'hero data')], ['app', 'app'], ['home', L('\u0433\u043b\u0430\u0432\u043d\u0430\u044f', 'home')], ['pv', L('\u043f\u043b\u0435\u0435\u0440', 'player')], ['pvready', L('\u043f\u043b\u0435\u0435\u0440 \u0433\u043e\u0442\u043e\u0432', 'player ready')]].map(function (x) {
                         return esc(x[1]) + ' ' + (LNT[x[0]] ? (LNT[x[0]] / 1000).toFixed(1) + ' s' : '\u2013');
                     }).join(' \u00b7 ') + '</p>' +
-                    (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('\u0422\u0440\u0435\u0439\u043b\u0435\u0440\u044b (\u0434\u043e \u0432\u0438\u0434\u0435\u043e / \u0434\u043e \u043f\u043e\u043a\u0430\u0437\u0430)', 'Trailers (to video / shown)')) + ': ' + LNT.tr.map(function (x) {
-                        return esc(x.w) + ' ' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s';
+                    (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('\u0422\u0440\u0435\u0439\u043b\u0435\u0440\u044b (\u043f\u043e\u0438\u0441\u043a / \u0432\u0438\u0434\u0435\u043e / \u043f\u043e\u043a\u0430\u0437)', 'Trailers (found / video / shown)')) + ': ' + LNT.tr.map(function (x) {
+                        return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s';
                     }).join(' \u00b7 ') + '</p>' : '');
                 var all = $('<div class="n-btn n-f">' + esc(L('\u0412\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 Lampa', 'All Lampa settings')) + '</div>');
                 all.on('n:enter', function () { try { Lampa.Controller.toggle('settings'); } catch (e) {} });
@@ -4022,11 +4039,38 @@
         if (pickTv) list.forEach(function (r) { if (!r.media_type) r.media_type = 'tv'; });
         return list;
     }
+    // the home hero list, remembered between starts (only the fields the hero needs)
+    function heroCacheGet() {
+        try {
+            var c = JSON.parse(localStorage.getItem('ln_hero_cache') || 'null');
+            if (c && c.list && Date.now() - c.t < 24 * 3600000) return c.list;
+        } catch (e) {}
+        return [];
+    }
+    function heroCacheSet(list) {
+        try {
+            var keep = ['id', 'media_type', 'title', 'name', 'original_title', 'original_name', 'overview', 'backdrop_path', 'poster_path', 'vote_average', 'release_date', 'first_air_date', 'genre_ids'];
+            var out = (list || []).slice(0, 8).map(function (d) { var o = {}; keep.forEach(function (k) { if (d[k] != null) o[k] = d[k]; }); return o; });
+            if (out.length) localStorage.setItem('ln_hero_cache', JSON.stringify({ t: Date.now(), list: out }));
+        } catch (e) {}
+    }
+
     function prefetchHome() {
         try {
             if (String(localStorage.getItem('ln_app')) === 'false') return;
+            // a remembered title is ready at once; its pictures load now
+            var saved = heroCacheGet();
+            if (saved.length && !NAPP.heroPick) {
+                var s0 = saved[Math.floor(Math.random() * Math.min(4, saved.length))];
+                NAPP.heroPick = s0;
+                new Image().src = backdrop(s0, 'w1280');
+                artFor(s0, function (logo, clean) { if (logo) new Image().src = logo; if (clean) new Image().src = clean; });
+                mark('prefetch');
+                return;
+            }
             tmdb('trending/all/day', function (j) {
                 var list = heroList(j);
+                heroCacheSet(list);
                 var d = list[Math.floor(Math.random() * Math.min(4, list.length))];
                 if (!d || NAPP.heroUsed) return;
                 NAPP.heroPick = d;

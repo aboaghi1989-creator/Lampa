@@ -36,11 +36,38 @@
         if (pickTv) list.forEach(function (r) { if (!r.media_type) r.media_type = 'tv'; });
         return list;
     }
+    // the home hero list, remembered between starts (only the fields the hero needs)
+    function heroCacheGet() {
+        try {
+            var c = JSON.parse(localStorage.getItem('ln_hero_cache') || 'null');
+            if (c && c.list && Date.now() - c.t < 24 * 3600000) return c.list;
+        } catch (e) {}
+        return [];
+    }
+    function heroCacheSet(list) {
+        try {
+            var keep = ['id', 'media_type', 'title', 'name', 'original_title', 'original_name', 'overview', 'backdrop_path', 'poster_path', 'vote_average', 'release_date', 'first_air_date', 'genre_ids'];
+            var out = (list || []).slice(0, 8).map(function (d) { var o = {}; keep.forEach(function (k) { if (d[k] != null) o[k] = d[k]; }); return o; });
+            if (out.length) localStorage.setItem('ln_hero_cache', JSON.stringify({ t: Date.now(), list: out }));
+        } catch (e) {}
+    }
+
     function prefetchHome() {
         try {
             if (String(localStorage.getItem('ln_app')) === 'false') return;
+            // a remembered title is ready at once; its pictures load now
+            var saved = heroCacheGet();
+            if (saved.length && !NAPP.heroPick) {
+                var s0 = saved[Math.floor(Math.random() * Math.min(4, saved.length))];
+                NAPP.heroPick = s0;
+                new Image().src = backdrop(s0, 'w1280');
+                artFor(s0, function (logo, clean) { if (logo) new Image().src = logo; if (clean) new Image().src = clean; });
+                mark('prefetch');
+                return;
+            }
             tmdb('trending/all/day', function (j) {
                 var list = heroList(j);
+                heroCacheSet(list);
                 var d = list[Math.floor(Math.random() * Math.min(4, list.length))];
                 if (!d || NAPP.heroUsed) return;
                 NAPP.heroPick = d;

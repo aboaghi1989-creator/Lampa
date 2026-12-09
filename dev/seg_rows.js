@@ -20,7 +20,8 @@
             trailerFor(d, function (v) {
                 if (!v || NAPP.focusEl !== el) return;
                 var media = el.querySelector('.n-rank__box') || el.querySelector('.n-tile__media') || el;
-                if (PV.usable()) { PV.play(media, el, v, { muted: true, start: 3, volume: trVolume(), t0: t0, what: 'tile' }); return; }
+                // tiles are small: 480p starts faster than 720p
+                if (PV.usable()) { PV.play(media, el, v, { muted: true, start: 3, q: 'large', volume: trVolume(), t0: t0, tl: Date.now() - t0, what: 'tile' }); return; }
                 var holder = el.querySelector('.n-tile__vid');
                 if (!holder) return;
                 NAPP.tilePlayer = playIn(holder, v, el, function (on) { el.classList.toggle('is-play', on); });
@@ -248,7 +249,7 @@
             trailerFor(d, function (v) {
                 NAPP.heroTimer = null;
                 if (!v || !hero.contains(NAPP.focusEl) || hero.n_data !== d) return;
-                if (PV.usable()) { PV.play(hero, hero, v, { muted: true, start: 3, volume: trVolume(), t0: t0, what: 'hero' }); return; }
+                if (PV.usable()) { PV.play(hero, hero, v, { muted: true, start: 3, volume: trVolume(), t0: t0, tl: Date.now() - t0, what: 'hero' }); return; }
                 NAPP.heroPlayer = playIn(hero.querySelector('.n-hero__vid'), v, hero, function (on) { hero.classList.toggle('is-play', on); });
             });
         }, 900);
@@ -301,8 +302,24 @@
     function heroFrom(scroll, path, pickTv) {
         var hero = buildHero();
         scroll.appendChild(hero);
+        var home = path === 'trending/all/day';
+        // home at start: show a title from the list remembered last time at once, no network wait
+        if (home && !NAPP.heroUsed && !NAPP.heroPick) {
+            var saved = heroCacheGet();
+            if (saved.length) NAPP.heroPick = saved[Math.floor(Math.random() * Math.min(4, saved.length))];
+        }
+        if (home && NAPP.heroPick && !NAPP.heroUsed) {
+            var d0 = NAPP.heroPick;
+            NAPP.heroUsed = true;
+            fillHero(hero, d0);
+            hideSplash();
+            if (NAPP.wantFocus && !overOn()) { NAPP.wantFocus = false; setFocus(hero.querySelector('.n-btn')); }
+            tmdb(path, function (j) { heroCacheSet(heroList(j)); });
+            return hero;
+        }
         tmdb(path, function (j) {
             var list = heroList(j, pickTv);
+            if (home) heroCacheSet(list);
             var d = list[Math.floor(Math.random() * Math.min(4, list.length))];
             // the title fetched (with its pictures) while Lampa was starting
             if (path === 'trending/all/day' && NAPP.heroPick && !NAPP.heroUsed) d = NAPP.heroPick;
@@ -442,8 +459,8 @@
                     '<p class="n-set__tm">' + esc(L('Запуск', 'Start-up')) + ': ' + [['loader', 'loader'], ['code', 'Lampa N'], ['ready', L('Lampa готова', 'Lampa ready')], ['prefetch', L('герой', 'hero data')], ['app', 'app'], ['home', L('главная', 'home')], ['pv', L('плеер', 'player')], ['pvready', L('плеер готов', 'player ready')]].map(function (x) {
                         return esc(x[1]) + ' ' + (LNT[x[0]] ? (LNT[x[0]] / 1000).toFixed(1) + ' s' : '–');
                     }).join(' · ') + '</p>' +
-                    (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('Трейлеры (до видео / до показа)', 'Trailers (to video / shown)')) + ': ' + LNT.tr.map(function (x) {
-                        return esc(x.w) + ' ' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s';
+                    (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('Трейлеры (поиск / видео / показ)', 'Trailers (found / video / shown)')) + ': ' + LNT.tr.map(function (x) {
+                        return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s';
                     }).join(' · ') + '</p>' : '');
                 var all = $('<div class="n-btn n-f">' + esc(L('Все настройки Lampa', 'All Lampa settings')) + '</div>');
                 all.on('n:enter', function () { try { Lampa.Controller.toggle('settings'); } catch (e) {} });
