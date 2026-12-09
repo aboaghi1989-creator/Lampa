@@ -1,0 +1,326 @@
+    /* ── Details page (full screen, Netflix style) ── */
+
+    function menuItem(icon, text, fn) {
+        var it = $('<div class="n-mi n-f">' + icon + '<span>' + esc(text) + '</span></div>');
+        it.on('n:enter', function () { fn(it); });
+        return it;
+    }
+
+    function openDetails(d, opt) {
+        if (!d) return;
+        opt = opt || {};
+        stopTile(); stopHero(); PV.stop();
+        var o = NAPP.over;
+        o.innerHTML = '';
+        o.n_back = NAPP.focusEl;
+        var tv = isTv(d);
+        var page = document.createElement('div');
+        page.className = 'n-dp';
+        page.innerHTML = '<div class="n-dp__media"><img src="' + esc(backdrop(d, 'w1280')) + '" alt=""><div class="n-dp__vid"></div></div><div class="n-dp__shade"></div>' +
+            '<div class="n-rows n-dp__rows"><div class="n-scroll">' +
+            '<section class="n-sec n-dp__top"><div class="n-dp__info">' +
+            '<div class="n-dp__n"><b>N</b>' + esc(tv ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '</div>' +
+            '<div class="n-dp__title">' + esc(titleOf(d)) + '</div>' +
+            '<div class="n-meta n-dp__meta">' + metaHtml(d) + '</div>' +
+            '<div class="n-dp__bdgs">' + badgesHtml(d, 3) + '</div>' +
+            '<p class="n-dp__text">' + esc(d.overview || '') + '</p><div class="n-dp__cast"></div></div>' +
+            '<div class="n-dp__menu"></div></section>' +
+            '<div class="n-dp__more"></div></div></div>' +
+            '<div class="n-eps"></div>';
+        o.appendChild(page);
+        NAPP.eps = page.querySelector('.n-eps');
+        o.classList.add('on');
+        NAPP.el.classList.add('n-over-open');
+        var title = page.querySelector('.n-dp__title');
+        cleanArt(page.querySelector('.n-dp__media img'), d);
+        putLogo(title, d, function () { return overOn() && NAPP.over.contains(title); });
+
+        var menu = page.querySelector('.n-dp__menu');
+        var play = menuItem(ICONS.play, L('Смотреть', 'Play'), function () { openFull(d); });
+        menu.appendChild(play[0]);
+        if (Lampa.Parser && Lampa.Torrent) {
+            menu.appendChild(menuItem(ICONS.magnet, L('Торренты', 'Torrents'), function () {
+                if (page.n_full) openTorrents(page.n_full, d, null);
+                else tmdb((tv ? 'tv/' : 'movie/') + d.id, function (j) { if (j) openTorrents(j, d); });
+            })[0]);
+        }
+        var epsItem = null;
+        if (tv) { epsItem = menuItem(ICONS.eps, L('Эпизоды и другое', 'Episodes & more'), function () { if (page.n_full) openEps(page.n_full); }); menu.appendChild(epsItem[0]); }
+        menu.appendChild(menuItem(ICONS.film, L('Трейлер', 'Trailer'), function () {
+            trailerFor(d, function (v) { if (v) playTrailer(v); else Lampa.Noty.show(L('Трейлер не найден', 'No trailer found')); });
+        })[0]);
+        var list = menuItem(ICONS.plus, '', function () { toggleList(d); listLabel(); });
+        function listLabel() {
+            var on = inList(d);
+            list.html((on ? ICONS.check : ICONS.plus) + '<span>' + esc(on ? L('В моём списке', 'In My list') : L('Добавить в Мой список', 'Add to My list')) + '</span>');
+        }
+        listLabel();
+        menu.appendChild(list[0]);
+        var rel = cardRelease(d);
+        if (rel && rel > Date.now()) {
+            var rem = menuItem(ICONS.bell, '', function () {
+                var r = reminders();
+                if (r[d.id]) delete r[d.id]; else r[d.id] = { t: titleOf(d), date: d.release_date || d.first_air_date || '', tv: tv };
+                Lampa.Storage.set('ln_remind', r);
+                remLabel();
+            });
+            var remLabel = function () {
+                var on = !!reminders()[d.id];
+                rem.html((on ? ICONS.check : ICONS.bell) + '<span>' + esc(on ? L('Напомню о выходе', 'Reminder set') : L('Напомнить', 'Remind me')) + '</span>');
+            };
+            remLabel();
+            menu.appendChild(rem[0]);
+        }
+        setFocus(play[0], true);
+
+        // trailer behind the page, then the page steps aside (cinema)
+        NAPP.detTimer = setTimeout(function () {
+            if (!overOn()) return;
+            trailerFor(d, function (v) {
+                if (!v || !overOn() || !NAPP.over.contains(page)) return;
+                if (PV.usable()) {
+                    var own = new OwnPlayer('lndet' + Date.now());
+                    own.mount(page.querySelector('.n-dp__vid'));
+                    own.load(v, { muted: true, start: 3, q: 'hd720', volume: trVolume() }, function (on) {
+                        page.classList.toggle('is-play', on);
+                        if (on) detArm();
+                    });
+                    NAPP.detOwn = own;
+                    return;
+                }
+                NAPP.detPlayer = playIn(page.querySelector('.n-dp__vid'), v, page, function (on) {
+                    page.classList.toggle('is-play', on);
+                    if (on) detArm();
+                });
+            });
+        }, 400);
+
+        tmdb((tv ? 'tv/' : 'movie/') + d.id + '?append_to_response=credits,' + (tv ? 'content_ratings' : 'release_dates'), function (full) {
+            if (!full || !overOn() || !NAPP.over.contains(page)) return;
+            page.n_full = full;
+            if (opt.torrents) openTorrents(full, d, opt.ctx);
+            var extra = [];
+            var age = '';
+            try {
+                if (tv) (full.content_ratings.results || []).forEach(function (r) { if (!age && (r.iso_3166_1 === 'RU' || r.iso_3166_1 === 'US') && r.rating) age = r.rating; });
+                else (full.release_dates.results || []).forEach(function (r) { if (!age && (r.iso_3166_1 === 'RU' || r.iso_3166_1 === 'US')) (r.release_dates || []).forEach(function (x) { if (!age && x.certification) age = x.certification; }); });
+            } catch (e) {}
+            var mins = full.runtime || (full.episode_run_time && full.episode_run_time[0]) || 0;
+            if (tv && full.number_of_seasons) extra.push('<span>' + full.number_of_seasons + ' ' + esc(L(full.number_of_seasons === 1 ? 'сезон' : full.number_of_seasons < 5 ? 'сезона' : 'сезонов', full.number_of_seasons > 1 ? 'seasons' : 'season')) + '</span>');
+            else if (mins) extra.push('<span>' + Math.floor(mins / 60) + L(' ч ', ' h ') + (mins % 60) + L(' мин', ' min') + '</span>');
+            if (age) extra.push('<span class="n-age">' + esc(/^\d+$/.test(age) ? age + '+' : age) + '</span>');
+            if (mins && !tv && bool(field('ln_ends_at'))) {
+                var e2 = new Date(Date.now() + mins * 60000);
+                extra.push('<span>' + esc(L('Закончится в ', 'Ends at ')) + ('0' + e2.getHours()).slice(-2) + ':' + ('0' + e2.getMinutes()).slice(-2) + '</span>');
+            }
+            if (tv && full.next_episode_to_air && full.next_episode_to_air.air_date) extra.push('<span class="n-hot">' + esc(L('Новая серия ', 'New episode ')) + esc(shortDate(full.next_episode_to_air.air_date)) + '</span>');
+            page.querySelector('.n-dp__meta').innerHTML = metaHtml(full) + extra.join('');
+
+            var cast = ((full.credits && full.credits.cast) || []).slice(0, 4).map(function (c) { return esc(c.name); }).join(', ');
+            var crew = ((full.credits && full.credits.crew) || []).filter(function (c) { return c.job === 'Director' || c.job === 'Creator'; }).slice(0, 2).map(function (c) { return esc(c.name); }).join(', ');
+            if (tv && full.created_by && full.created_by.length) crew = full.created_by.slice(0, 2).map(function (c) { return esc(c.name); }).join(', ');
+            page.querySelector('.n-dp__cast').innerHTML = (cast ? '<div><i>' + esc(L('В ролях: ', 'Cast: ')) + '</i>' + cast + '</div>' : '') +
+                (crew ? '<div><i>' + esc(tv ? L('Создатели: ', 'Creators: ') : L('Режиссёр: ', 'Director: ')) + '</i>' + crew + '</div>' : '');
+
+            var more = page.querySelector('.n-dp__more');
+            tmdb((tv ? 'tv/' : 'movie/') + d.id + '/recommendations', function (j) {
+                var res = ((j && j.results) || []).filter(function (r) { return r.backdrop_path; }).slice(0, 16);
+                if (tv) res.forEach(function (r) { if (!r.media_type) r.media_type = 'tv'; });
+                if (res.length && overOn() && NAPP.over.contains(page)) more.appendChild(makeRow(L('Похожее', 'More like this'), res));
+            });
+        });
+    }
+
+    /* cinema: after a while the page steps aside and the trailer plays clean */
+    function detArm() {
+        clearTimeout(NAPP.detIdle);
+        NAPP.detIdle = setTimeout(function () {
+            var p = NAPP.over && NAPP.over.querySelector('.n-dp');
+            if (p && overOn() && p.classList.contains('is-play') && !(NAPP.eps && NAPP.eps.classList.contains('on'))) p.classList.add('is-cinema');
+        }, 7000);
+    }
+
+    // returns true when the key only woke the page
+    function detWake() {
+        var p = overOn() && NAPP.over.querySelector('.n-dp');
+        if (!p) return false;
+        var was = p.classList.contains('is-cinema');
+        p.classList.remove('is-cinema');
+        if (p.classList.contains('is-play')) detArm();
+        return was;
+    }
+
+    function openEps(show) {
+        var box = NAPP.eps;
+        box.innerHTML = '<div class="n-eps__head"><div class="n-eps__title">' + esc(titleOf(show)) + '</div></div>' +
+            '<div class="n-rows n-eps__rows"><div class="n-scroll"><section class="n-sec n-eps__seasons"><div class="n-chips"></div></section><div class="n-eps__list"></div></div></div>';
+        box.classList.add('on');
+        box.classList.remove('n-tor');
+        box.n_back = NAPP.focusEl;
+        var page = NAPP.over.querySelector('.n-dp');
+        if (page) page.classList.add('is-eps');
+        var seasons = (show.seasons || []).filter(function (s) { return s.season_number > 0 && s.episode_count > 0; });
+        if (!seasons.length) return;
+        var cur = seasons[seasons.length - 1].season_number;
+        try { if (show.last_episode_to_air) cur = show.last_episode_to_air.season_number; } catch (e) {}
+        var chips = box.querySelector('.n-chips');
+        var list = box.querySelector('.n-eps__list');
+        var first = null;
+        seasons.forEach(function (s) {
+            var c = $('<div class="n-chip n-f' + (s.season_number === cur ? ' is-on' : '') + '">' + esc(L('Сезон ', 'Season ')) + s.season_number + '</div>');
+            c.on('n:enter', function () { $(chips).find('.n-chip').removeClass('is-on'); c[0].classList.add('is-on'); load(s.season_number); });
+            chips.appendChild(c[0]);
+            if (s.season_number === cur) first = c[0];
+        });
+        setFocus(first || chips.firstChild);
+        function load(n) {
+            list.innerHTML = '';
+            tmdb('tv/' + show.id + '/season/' + n, function (j) {
+                ((j && j.episodes) || []).forEach(function (ep) {
+                    var sec = document.createElement('section');
+                    sec.className = 'n-sec n-ep n-f';
+                    var aired = ep.air_date && ep.air_date <= isoDay(0);
+                    sec.innerHTML = '<span class="n-ep__n">' + ep.episode_number + '</span><div class="n-ep__img">' + (ep.still_path ? '<img loading="lazy" src="' + esc(imgUrl('w300', ep.still_path)) + '" alt="">' : '') + '</div>' +
+                        '<div class="n-ep__txt"><div class="n-ep__row"><b>' + esc(ep.name || '') + '</b><span>' + (ep.runtime ? ep.runtime + L(' мин', ' min') : esc(ep.air_date || '')) + '</span></div><p>' + esc(aired ? (ep.overview || '') : L('Выйдет ', 'Coming ') + shortDate(ep.air_date)) + '</p></div>';
+                    $(sec).on('n:enter', function () { openFull(show, { season: n, episode: ep.episode_number, name: ep.name }); });
+                    list.appendChild(sec);
+                });
+            });
+        }
+        load(cur);
+    }
+
+    /* ── Torrents, in the same Netflix look ── */
+
+    function torQuality(t) {
+        t = t.toLowerCase();
+        if (/2160|\b4k\b|uhd/.test(t)) return '4K';
+        if (/1080/.test(t)) return '1080p';
+        if (/720/.test(t)) return '720p';
+        if (/480|dvdrip|sd\b/.test(t)) return 'SD';
+        return '';
+    }
+
+    function epRe(ctx) {
+        var s = ctx.season, e = ctx.episode;
+        return {
+            ep: new RegExp('s0?' + s + '[ ._-]?e0?' + e + '(?!\\d)|' + s + 'x0?' + e + '(?!\\d)|сери[яи]\\s*' + e + '(?!\\d)', 'i'),
+            season: new RegExp('s0?' + s + '(?!\\d)|сезон\\s*' + s + '(?!\\d)|' + s + '\\s*сезон', 'i')
+        };
+    }
+
+    function openTorrents(full, card, ctx) {
+        var tv = isTv(card);
+        var movie = $.extend({}, full);
+        movie.title = full.title || full.name || titleOf(card);
+        movie.original_title = full.original_title || full.original_name || movie.title;
+        if (tv && !movie.original_name) movie.original_name = full.original_name || movie.original_title;
+        movie.genres = full.genres || [];
+        movie.img = poster(card) || backdrop(card, 'w500');
+        var year = ((movie.first_air_date || movie.release_date || '0000') + '').slice(0, 4);
+        var combos = {
+            df: movie.original_title, df_year: movie.original_title + ' ' + year,
+            df_lg: movie.original_title + ' ' + movie.title, df_lg_year: movie.original_title + ' ' + movie.title + ' ' + year,
+            lg: movie.title, lg_year: movie.title + ' ' + year,
+            lg_df: movie.title + ' ' + movie.original_title, lg_df_year: movie.title + ' ' + movie.original_title + ' ' + year
+        };
+        var search = combos[field('parse_lang')] || movie.original_title || movie.title;
+        if (ctx && ctx.season != null) search += ' S' + (ctx.season < 10 ? '0' : '') + ctx.season;
+        var re = ctx && ctx.episode != null ? epRe(ctx) : null;
+        var params = { url: '', component: 'torrents', search: search, search_one: movie.title, search_two: movie.original_title, movie: movie, page: 1 };
+
+        var box = NAPP.eps;
+        box.innerHTML = '<div class="n-eps__head"><div class="n-eps__title">' + esc(L('Торренты', 'Torrents')) + ' <span class="n-tor__for">' + esc(movie.title) + (re ? ' · ' + esc(L('Сезон ', 'Season ') + ctx.season + L(' · Серия ', ' · Episode ') + ctx.episode) : '') + '</span></div></div>' +
+            '<div class="n-rows n-eps__rows"><div class="n-scroll"><section class="n-sec n-eps__seasons"><div class="n-chips"></div></section><div class="n-tor__list"><div class="n-tor__wait"><div class="n-splash__spin"></div>' + esc(L('Ищу раздачи…', 'Searching…')) + '</div></div></div></div>';
+        box.classList.add('on', 'n-tor');
+        box.n_back = NAPP.focusEl;
+        var page = NAPP.over.querySelector('.n-dp');
+        if (page) page.classList.add('is-eps');
+        var chips = box.querySelector('.n-chips');
+        var list = box.querySelector('.n-tor__list');
+        var all = [], q = re ? 'ep' : 'all', sort = 'seeds';
+
+        function draw() {
+            list.innerHTML = '';
+            var items = all.filter(function (r) {
+                if (q === 'ep') return re.ep.test(r.Title || '') || (re.season.test(r.Title || '') && !/e\d{1,3}/i.test(r.Title || ''));
+                if (q === 'season') return re.season.test(r.Title || '');
+                return q === 'all' || r.n_q === q;
+            });
+            items.sort(function (a, b) {
+                if (sort === 'size') return (b.Size || 0) - (a.Size || 0);
+                if (sort === 'new') return (b.PublisTime || 0) - (a.PublisTime || 0);
+                return (b.Seeders || 0) - (a.Seeders || 0);
+            });
+            if (!items.length) { list.innerHTML = '<div class="n-tor__wait">' + esc(L('Ничего не найдено', 'Nothing found')) + '</div>'; return; }
+            items.slice(0, 80).forEach(function (r) {
+                var sec = document.createElement('section');
+                sec.className = 'n-sec n-tr n-f';
+                var flags = [];
+                if (/hdr/i.test(r.Title)) flags.push('HDR');
+                if (/\bdv\b|dolby vision/i.test(r.Title)) flags.push('DV');
+                var date = '';
+                try { if (r.PublishDate) date = new Date(r.PublishDate).toLocaleDateString(L('ru-RU', 'en-GB'), { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) {}
+                sec.innerHTML = '<div class="n-tr__q' + (r.n_q === '4K' ? ' is-4k' : '') + '">' + esc(r.n_q || '—') + '</div>' +
+                    '<div class="n-tr__txt"><b>' + esc(r.Title) + '</b><div class="n-meta">' +
+                    flags.map(function (f) { return '<span class="n-age">' + f + '</span>'; }).join('') +
+                    (r.Tracker ? '<span>' + esc(r.Tracker) + '</span>' : '') + (date ? '<span>' + esc(date) + '</span>' : '') + '</div></div>' +
+                    '<div class="n-tr__side"><div class="n-tr__size">' + esc(r.size || '') + '</div><div class="n-tr__seed"><i>▲</i>' + (r.Seeders || 0) + ' <em>▼' + (r.Peers || 0) + '</em></div></div>';
+                $(sec).on('n:enter', function () {
+                    r.poster = movie.img;
+                    if (re) { r.ln_season = ctx.season; r.ln_episode = ctx.episode; }
+                    try { Lampa.Torrent.start(r, movie); } catch (e) { Lampa.Noty.show(L('Не удалось открыть торрент', 'Could not open the torrent')); }
+                });
+                list.appendChild(sec);
+            });
+        }
+
+        var chipList = [['all', L('Все', 'All')], ['4K', '4K'], ['1080p', '1080p'], ['720p', '720p']];
+        if (re) chipList = [['ep', L('Серия ', 'Episode ') + ctx.episode], ['season', L('Весь сезон ', 'Whole season ') + ctx.season]].concat(chipList);
+        chipList.forEach(function (x, i) {
+            var c = $('<div class="n-chip n-f' + (i === 0 ? ' is-on' : '') + '" data-q="' + x[0] + '">' + esc(x[1]) + '</div>');
+            c.on('n:enter', function () { $(chips).find('[data-q]').removeClass('is-on'); c[0].classList.add('is-on'); q = x[0]; draw(); });
+            chips.appendChild(c[0]);
+        });
+        var sorts = [['seeds', L('По сидам', 'Most seeds')], ['size', L('По размеру', 'Biggest')], ['new', L('Новые', 'Newest')]];
+        var si = 0;
+        var sc = $('<div class="n-chip n-chip--sort n-f">⇅ ' + esc(sorts[0][1]) + '</div>');
+        sc.on('n:enter', function () { si = (si + 1) % sorts.length; sort = sorts[si][0]; sc.html('⇅ ' + esc(sorts[si][1])); draw(); });
+        chips.appendChild(sc[0]);
+        setFocus(chips.firstChild);
+
+        try {
+            Lampa.Parser.get(params, function (data) {
+                if (!box.classList.contains('n-tor') || !box.classList.contains('on')) return;
+                all = ((data && data.Results) || []).map(function (r) { r.n_q = torQuality(r.Title || ''); return r; });
+                draw();
+            }, function (text) {
+                list.innerHTML = '<div class="n-tor__wait">' + esc(L('Торренты недоступны: ', 'Torrents unavailable: ') + (text || '')) + '</div>';
+            });
+        } catch (e) {
+            list.innerHTML = '<div class="n-tor__wait">' + esc(L('Поиск торрентов не настроен в Lampa', 'Torrent search is not set up in Lampa')) + '</div>';
+        }
+    }
+
+    function closeEps() {
+        var box = NAPP.eps;
+        if (!box) return;
+        box.classList.remove('on');
+        var page = NAPP.over.querySelector('.n-dp');
+        if (page) page.classList.remove('is-eps');
+        if (box.n_back && NAPP.over.contains(box.n_back)) setFocus(box.n_back);
+    }
+
+    function closeDetails(silent) {
+        clearTimeout(NAPP.detTimer);
+        clearTimeout(NAPP.detIdle);
+        if (NAPP.detPlayer) { stopPlayer(NAPP.detPlayer); NAPP.detPlayer = null; }
+        if (NAPP.detOwn) { NAPP.detOwn.stop(true); delete OwnPlayer.all[NAPP.detOwn.id]; NAPP.detOwn = null; }
+        if (!overOn()) return;
+        NAPP.over.classList.remove('on');
+        NAPP.el.classList.remove('n-over-open');
+        var back = NAPP.over.n_back;
+        setTimeout(function () { if (!overOn()) { NAPP.over.innerHTML = ''; NAPP.eps = null; } }, 300);
+        if (!silent && back && NAPP.el.contains(back)) setFocus(back);
+    }
+

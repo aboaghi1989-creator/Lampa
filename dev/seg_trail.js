@@ -1,0 +1,248 @@
+    /* ── trailers inside hero and tiles ── */
+
+    // Trailer lookup with memory: one quick TMDB call, the slower search only when it finds nothing
+    NAPP.tr = {};
+    function trailerFor(d, cb) {
+        var id = (isTv(d) ? 'tv' : 'movie') + d.id;
+        var c = NAPP.tr[id];
+        if (c && c.done) return cb(c.v);
+        if (c) { c.wait.push(cb); return; }
+        c = NAPP.tr[id] = { done: false, v: null, wait: [cb] };
+        function finish(v) {
+            c.done = true; c.v = v || null;
+            var w = c.wait; c.wait = [];
+            w.forEach(function (f) { try { f(c.v); } catch (e) {} });
+        }
+        var lang = wantedLang();
+        tmdb((isTv(d) ? 'tv/' : 'movie/') + d.id + '/videos?include_video_language=' + lang + ',en,null', function (j) {
+            var res = (j && j.results) || [];
+            var v = pickTrailer({ results: res });
+            var hasMine = res.some(function (r) { return r.iso_639_1 === lang; });
+            if (v && (hasMine || lang === 'en' || !bool(field('ln_yt_search')))) return finish(v);
+            var obj = { id: d.id, method: isTv(d) ? 'tv' : 'movie', card: d };
+            withLangTrailers({ results: res }, obj, function (all) {
+                var got = pickTrailer(all) || v;
+                if (got || !Lampa.Reguest) return finish(got);
+                // nothing anywhere: search YouTube for the English trailer
+                ytSearch(obj, 'en', function (found) { finish(pickTrailer({ results: found })); });
+            });
+        });
+    }
+
+    function trVolume() { var v = parseInt(field('ln_tr_sound'), 10); return isNaN(v) ? 60 : v; }
+
+    // Clean picture (no text) and logo for a title, from TMDB images
+    function artFor(d, cb) {
+        tmdb((isTv(d) ? 'tv/' : 'movie/') + d.id + '/images?include_image_language=' + wantedLang() + ',en,null&language=', function (j) {
+            if (!j) return;
+            var lang = wantedLang(), logo = null, score = -1;
+            (j.logos || []).forEach(function (l) {
+                var s = l.iso_639_1 === lang ? 3 : l.iso_639_1 === 'en' ? 2 : l.iso_639_1 == null ? 1 : 0;
+                if (s > score) { score = s; logo = l; }
+            });
+            var clean = (j.backdrops || []).filter(function (b) { return b.iso_639_1 == null; })[0];
+            cb(logo && score > 0 ? imgUrl('w500', logo.file_path) : '', clean ? imgUrl('w1280', clean.file_path) : '');
+        });
+    }
+
+    // Look the next titles up while the user is still looking at this one
+    function prefetchAround(el) {
+        var track = el && el.parentNode;
+        if (!track || !track.children) return;
+        var items = track.children, i = Array.prototype.indexOf.call(items, el);
+        for (var k = i + 1; k <= i + 3 && k < items.length; k++) if (items[k].n_data) trailerFor(items[k].n_data, function () {});
+        if (i > 0 && items[i - 1].n_data) trailerFor(items[i - 1].n_data, function () {});
+    }
+
+    /* ── one light player that stays loaded and only swaps videos ── */
+
+    function OwnPlayer(id) {
+        this.id = id; this.ready = false; this.ok = null; this.key = ''; this.cb = null; this.alts = [];
+    }
+    OwnPlayer.prototype.url = function () {
+        var base = Lampa.Storage.get('ln_yt_page', '') || 'https://aboaghi1989-creator.github.io/Lampa/ln-yt.html';
+        return base + '?id=' + encodeURIComponent(this.id);
+    };
+    OwnPlayer.prototype.mount = function (holder) {
+        var f = document.createElement('iframe');
+        f.setAttribute('allow', 'autoplay; encrypted-media');
+        f.setAttribute('tabindex', '-1');
+        f.setAttribute('aria-hidden', 'true');
+        f.src = this.url();
+        holder.appendChild(f);
+        this.frame = f;
+        var me = this;
+        clearTimeout(this.check);
+        this.check = setTimeout(function () { if (!me.ready) { me.ok = false; dbg('own trailer player unreachable'); } }, 10000);
+        OwnPlayer.all[this.id] = this;
+    };
+    OwnPlayer.all = {};
+    OwnPlayer.prototype.post = function (type, data) {
+        try { this.frame.contentWindow.postMessage({ lnb: this.id, type: type, data: data || {} }, '*'); } catch (e) {}
+    };
+    // cb(true) when the picture moves, cb(false) when it stops or fails
+    OwnPlayer.prototype.load = function (video, opt, cb) {
+        opt = opt || {};
+        this.stop(true);
+        this.key = video.key;
+        this.alts = (video.alts || []).slice();
+        this.opt = opt;
+        this.cb = cb;
+        this.playing = false;
+        if (!this.ready) { this.pending = true; return; }
+        this.pending = false;
+        this.send();
+    };
+    OwnPlayer.prototype.send = function () {
+        var me = this, key = this.key;
+        this.post('load', { key: key, start: this.opt.start || 0, muted: this.opt.muted !== false, q: this.opt.q || 'hd720' });
+        clearTimeout(this.wait);
+        this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, 7000);
+    };
+    OwnPlayer.prototype.next = function (why) {
+        dbg('trailer ' + this.key + ' ' + why);
+        var alt = this.alts.shift();
+        if (alt && alt.key) { this.key = alt.key; this.send(); return; }
+        var cb = this.cb;
+        this.stop();
+        if (cb) cb(false);
+    };
+    OwnPlayer.prototype.stop = function (quiet) {
+        clearTimeout(this.wait);
+        clearTimeout(this.reveal);
+        if (this.key) this.post('stop');
+        var cb = this.cb, was = this.playing;
+        this.key = ''; this.cb = null; this.playing = false; this.pending = false;
+        if (!quiet && cb && was) cb(false);
+        else if (quiet && cb && was) cb(false);
+    };
+    OwnPlayer.prototype.onMsg = function (m) {
+        var d = m.data || {};
+        if (m.type === 'ready') {
+            this.ready = true; this.ok = true;
+            try { Lampa.Storage.set('ln_own_ok', true); } catch (e) {}
+            if (this.pending && this.key) { this.pending = false; this.send(); }
+            return;
+        }
+        if (m.type === 'fail') { this.ok = false; return; }
+        if (!this.key || (d.key && d.key !== this.key)) return;
+        if (m.type === 'state') {
+            if (d.state === 1 && !this.playing) {
+                this.playing = true; clearTimeout(this.wait);
+                var vol = this.opt && this.opt.volume, me = this, key = this.key;
+                if (vol > 0) this.post('unmute', { volume: vol });
+                // YouTube shows its title and logo for the first moment: reveal just after
+                clearTimeout(this.reveal);
+                this.reveal = setTimeout(function () { if (me.key === key && me.cb) me.cb(true); }, 1100);
+            }
+            if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
+        }
+        if (m.type === 'error') this.next('error ' + d.error);
+    };
+
+    window.addEventListener('message', function (e) {
+        var m = e.data;
+        if (!m || typeof m !== 'object' || !m.lnb) return;
+        var p = OwnPlayer.all[m.lnb];
+        if (p) p.onMsg(m);
+    });
+
+    // The shared preview player sits under the app and shows through the tile that plays
+    var PV = {
+        p: null, el: null, owner: null,
+        init: function () {
+            if (this.el) return;
+            var w = document.createElement('div');
+            w.className = 'n-pv';
+            w.innerHTML = '<div class="n-pv__in"></div>';
+            NAPP.el.insertBefore(w, NAPP.el.firstChild);
+            this.el = w;
+            this.p = new OwnPlayer('lnpv');
+            this.p.mount(w.querySelector('.n-pv__in'));
+        },
+        usable: function () { return this.p && this.p.ok !== false && (this.p.ready || Lampa.Storage.get('ln_own_ok', false)); },
+        place: function (target) {
+            var r = target.getBoundingClientRect(), a = NAPP.el.getBoundingClientRect();
+            var s = this.el.style;
+            s.left = (r.left - a.left) + 'px'; s.top = (r.top - a.top) + 'px';
+            s.width = r.width + 'px'; s.height = r.height + 'px';
+            s.borderRadius = getComputedStyle(target).borderRadius;
+            // cover the box with a 16:9 picture, cropping YouTube's black bars
+            // oversized so YouTube's title bar and logo fall outside the box
+            var w = r.width * 1.42, h = Math.max(r.height * 1.42, w * 9 / 16);
+            if (h * 16 / 9 > w) w = h * 16 / 9;
+            var fs = this.p.frame.style;
+            fs.width = w + 'px'; fs.height = h + 'px';
+            fs.left = ((r.width - w) / 2) + 'px'; fs.top = ((r.height - h) / 2) + 'px';
+        },
+        play: function (target, owner, video, opt) {
+            var me = this;
+            this.stop();
+            this.owner = owner;
+            this.place(target);
+            this.p.load(video, opt, function (on) {
+                if (me.owner !== owner) return;
+                owner.classList.toggle('is-play', on);
+                me.el.classList.toggle('on', on);
+                if (!on) me.owner = null;
+            });
+        },
+        stop: function () {
+            if (this.owner) this.owner.classList.remove('is-play');
+            this.owner = null;
+            if (this.el) this.el.classList.remove('on');
+            if (this.p) this.p.stop(true);
+        }
+    };
+
+    function playIn(holder, video, owner, onPlay) {
+        var id = 'lnn_' + Math.random().toString(36).slice(2);
+        var f = YT.make(video.key, id, { muted: true });
+        if (f.getAttribute('data-direct') !== '1') f.src = f.src.replace('autoplay=0', 'autoplay=1').replace('mute=0', 'mute=1');
+        holder.appendChild(f);
+        var rec = { id: id, frame: f, onPlay: onPlay, owner: owner, holder: holder, video: video };
+        NAPP.players[id] = rec;
+        if (f.getAttribute('data-direct') === '1') {
+            setTimeout(function () {
+                if (NAPP.players[id] === rec && !rec.frame.getAttribute('data-heard') && YT.giveUp('preview no answer')) toBridge(rec);
+            }, 6000);
+        }
+        return rec;
+    }
+
+    function toBridge(rec) {
+        if (!rec.holder || !rec.holder.parentNode) return;
+        var old = rec.frame;
+        var f = YT.make(rec.video.key, rec.id, { muted: true });
+        f.src = f.src.replace('autoplay=0', 'autoplay=1').replace('mute=0', 'mute=1');
+        rec.holder.appendChild(f);
+        rec.frame = f;
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+    }
+
+    NAPP.players = {};
+
+    function stopPlayer(p, wrap) {
+        if (!p) return;
+        if (wrap) wrap.classList.remove('is-play');
+        var f = p.frame, id = p.id;
+        delete NAPP.players[id];
+        setTimeout(function () { YT.send(f, id, 'destroy'); if (f.parentNode) f.parentNode.removeChild(f); }, 300);
+    }
+
+    function onPlayerMsg(msg) {
+        var p = NAPP.players[msg.bridgeId];
+        if (!p) return false;
+        if (msg.type === 'ready') { YT.send(p.frame, msg.bridgeId, 'setVolume', { volume: 0 }); YT.send(p.frame, msg.bridgeId, 'play'); }
+        if (msg.type === 'stateChange' && msg.data) {
+            if (msg.data.state === 1 && p.onPlay) p.onPlay(true);
+            if (msg.data.state === 0 && p.onPlay) p.onPlay(false);
+        }
+        if (msg.type === 'error') {
+            var code = msg.data ? msg.data.error : '';
+            if (p.frame.getAttribute('data-direct') === '1' && (code == 152 || code == 153 || code == 2 || code == 5) && YT.giveUp('preview error ' + code)) { toBridge(p); return true; }
+            if (p.onPlay) p.onPlay(false);
+        }
+        return true;
+    }
+

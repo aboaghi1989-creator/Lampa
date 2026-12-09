@@ -1,0 +1,32 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><script src="http://lampa.test/jq.js"></script></head><body style="margin:0;background:#111">
+<div class="wrap"><div class="menu"><ul class="menu__list"></ul></div></div><div class="head"></div>
+<script>
+function Sub(){this._listeners={};this.follow=function(t,f){t.split(',').forEach(n=>{(this._listeners[n]=this._listeners[n]||[]).push(f)})};this.send=function(t,e){(this._listeners[t]||[]).slice().forEach(f=>{try{f(e)}catch(err){console.log('SUBERR',err.message)}})}}
+var store={language:'ru'},defs={},notys=[],comps={},ctrls={},cur={name:''},stack=[];
+var IMG=n=>'https://img.test/'+n;
+function mk(i,tv){var g=[18,53,35,878][i%4];return tv?{id:100+i,name:'Сериал '+i,first_air_date:'2025-0'+(1+i%9)+'-10',vote_average:6+i%4,genre_ids:[g],backdrop_path:'/b'+i+'.jpg',poster_path:'/p'+i+'.jpg',overview:'Описание сериала номер '+i+'. История о людях и событиях, которые меняют всё.',media_type:'tv'}:{id:i,title:'Фильм '+i,release_date:i%5==0?'2027-01-0'+(1+i%8):'2026-11-'+(10+i%18),vote_average:5+i%5,genre_ids:[g],backdrop_path:'/b'+i+'.jpg',poster_path:'/p'+i+'.jpg',overview:'Описание фильма номер '+i+'. Захватывающая история, которая держит в напряжении до самого конца.',media_type:'movie'}}
+window.Lampa={Listener:new Sub(),Lang:{add(){},translate:k=>k},
+Storage:{get:(k,d)=>k in store?store[k]:d,set:(k,v)=>{store[k]=v},field:k=>k in store?store[k]:defs[k]},
+SettingsApi:{addComponent(){},addParam(d){defs[d.param.name]=d.param.default}},
+Noty:{show:m=>notys.push(m)},Platform:{is:()=>true},Android:{openYoutube(){}},
+Player:{listener:new Sub(),play(){},playlist(){}},Manifest:{github_lampa:'http://lampa.mx/'},
+Component:{add:(n,c)=>comps[n]=c,get:n=>comps[n]},
+Activity:{active:()=>stack[stack.length-1],push:o=>{const prev=stack[stack.length-1]; if(prev&&prev.inst&&prev.inst.stop)prev.inst.stop(); stack.push(o); if(comps[o.component]){o.inst=new comps[o.component](o); o.inst.create(); o.inst.start();} Lampa.Listener.send('activity',{type:'start',component:o.component,object:o});},backward:()=>{const o=stack.pop(); if(o&&o.inst)o.inst.destroy(); const p=stack[stack.length-1]; if(p&&p.inst)p.inst.start(); Lampa.Listener.send('activity',{type:'start',component:p&&p.component,object:p});}},
+Controller:{add:(n,o)=>ctrls[n]=o,toggle:n=>{cur={name:n}; ctrls[n]&&ctrls[n].toggle&&ctrls[n].toggle()},enabled:()=>cur,collectionSet(){}},
+Favorite:{get:p=>p.type==='book'?[mk(3),mk(7),mk(2,1),mk(9)]:[mk(4),mk(5,1)],check:c=>({book:[3,7,102,9].includes(c.id)}),toggle(){}},
+TMDB:{api:u=>'https://r/'+u,key:()=>'k',image:u=>IMG(u)},
+Reguest:function(){this.timeout=()=>{};this.silent=(u,ok)=>{
+  if(u.includes('/videos'))return ok({results:[{key:'VID',iso_639_1:'ru',type:'Trailer',site:'YouTube'}]});
+  if(u.includes('/images'))return ok({logos:[]});
+  if(u.includes('/season/'))return ok({episodes:Array.from({length:6},(_, i)=>({episode_number:i+1,name:'Эпизод '+(i+1),runtime:48,air_date:'2026-0'+(i+1)+'-01',overview:'Что происходит в эпизоде '+(i+1)+'.',still_path:'/s'+i+'.jpg'}))});
+  if(/\/(tv|movie)\/\d+\?/.test(u)){const tv=u.includes('/tv/');return ok(Object.assign(mk(5,tv),{runtime:112,number_of_seasons:3,genres:[{name:'Драма'},{name:'Триллер'}],credits:{cast:[{name:'Актёр Один'},{name:'Актриса Два'},{name:'Актёр Три'}]},seasons:[{season_number:1,episode_count:6},{season_number:2,episode_count:8},{season_number:3,episode_count:8}],release_dates:{results:[{iso_3166_1:'US',release_dates:[{certification:'PG-13'}]}]},content_ratings:{results:[{iso_3166_1:'US',rating:'TV-14'}]},images:{logos:[]}}));}
+  if(u.includes('search/multi'))return ok({results:Array.from({length:9},(_, i)=>mk(i+20)).concat([{media_type:'person',name:'Иван Петров',profile_path:'/pp.jpg',id:1}])});
+  if(u.includes('recommendations'))return ok({results:Array.from({length:8},(_, i)=>mk(i+40))});
+  const tv=u.includes('tv/')||u.includes('discover/tv');
+  return ok({results:Array.from({length:20},(_, i)=>mk(i+(u.length%7)*3,tv||(u.includes('trending/all')&&i%3==1)))});
+}},
+ContentRows:{add(){}}};
+window.appready=true;
+</script>
+<script src="http://lampa.test/ln.js"></script>
+</body></html>

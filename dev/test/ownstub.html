@@ -1,0 +1,8 @@
+<html><body style="margin:0;background:#222"><script>
+var id=new URLSearchParams(location.search).get('id'),cur='';
+function send(t,d){parent.postMessage({lnb:id,type:t,data:d||{}},'*')}
+send('hello'); setTimeout(()=>send('ready'),300);
+addEventListener('message',e=>{var m=e.data;if(!m||m.lnb!==id)return;
+ if(m.type==='load'){cur=m.data.key;document.body.style.background='linear-gradient(120deg,#22c55e,#0ea5e9)';setTimeout(()=>send('state',{state:1,key:cur}),400)}
+ if(m.type==='stop'){cur='';document.body.style.background='#222'}});
+</script></body></html>

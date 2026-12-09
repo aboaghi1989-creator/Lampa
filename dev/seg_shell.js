@@ -1,0 +1,98 @@
+    /* ── App shell: a Lampa screen that hosts everything above ── */
+
+    function buildApp() {
+        var el = document.createElement('div');
+        el.className = 'n-app';
+        el.innerHTML = '<div class="n-view"></div><div class="n-over"></div>' +
+            '<div class="n-splash"><div class="n-splash__n">N</div><div class="n-splash__spin"></div></div>' +
+            '<div class="n-saver"><div class="n-saver__img"></div><div class="n-saver__shade"></div><div class="n-saver__clock"><div class="n-saver__time"></div><div class="n-saver__date"></div></div>' +
+            '<div class="n-saver__info"><div class="n-saver__label"></div><div class="n-saver__title"></div><div class="n-meta n-saver__meta"></div></div></div>';
+        NAPP.nav = buildNav();
+        el.insertBefore(NAPP.nav, el.firstChild);
+        NAPP.splash = el.querySelector('.n-splash');
+        setTimeout(hideSplash, 4000);
+        NAPP.el = el;
+        NAPP.view = el.querySelector('.n-view');
+        NAPP.over = el.querySelector('.n-over');
+        NAPP.saver = el.querySelector('.n-saver');
+        document.body.appendChild(el);
+        PV.init();
+        document.documentElement.style.setProperty('--ln-watching', JSON.stringify(L('Вы смотрите', "You're watching")));
+    }
+
+    function hideSplash() {
+        if (!NAPP.splash || NAPP.splash.classList.contains('off')) return;
+        setTimeout(function () { NAPP.splash.classList.add('off'); }, 500);
+    }
+
+    function showApp() {
+        if (!NAPP.el) buildApp();
+        NAPP.visible = true;
+        document.body.classList.add('n-app-on');
+        NAPP.el.classList.add('on');
+        if (!NAPP.screen) go('home');
+        else if (NAPP.focusEl) setFocus(NAPP.focusEl, true);
+        armSaver();
+    }
+
+    function hideApp() {
+        NAPP.visible = false;
+        document.body.classList.remove('n-app-on');
+        if (NAPP.el) NAPP.el.classList.remove('on');
+        stopTile(); stopHero(); PV.stop();
+        if (NAPP.detOwn) NAPP.detOwn.stop(true);
+        if (NAPP.detPlayer) { stopPlayer(NAPP.detPlayer); NAPP.detPlayer = null; }
+        clearTimeout(NAPP.idleTimer);
+    }
+
+    function leaveApp() {
+        hideApp();
+        Lampa.Storage.set('ln_classic_once', '1');
+        try { Lampa.Activity.backward(); } catch (e) {}
+    }
+
+    function AppComponent(object) {
+        var html = $('<div class="n-host"></div>');
+        this.create = function () { return html; };
+        this.render = function () { return html; };
+        this.start = function () {
+            showApp();
+            Lampa.Controller.add('content', {
+                toggle: function () { Lampa.Controller.collectionSet(html); },
+                up: function () { key('up'); },
+                down: function () { key('down'); },
+                left: function () { key('left'); },
+                right: function () { key('right'); },
+                enter: function () { if (!NAPP.justWoke) key('enter'); },
+                back: function () { if (NAPP.saverOn) return wakeSaver(); key('back'); }
+            });
+            Lampa.Controller.toggle('content');
+        };
+        this.pause = function () { hideApp(); };
+        this.stop = function () { hideApp(); };
+        this.destroy = function () { hideApp(); html.remove(); };
+    }
+
+    function openApp() {
+        Lampa.Activity.push({ url: '', title: 'Lampa N', component: 'lampa_n_app', page: 1 });
+    }
+
+    function initApp() {
+        Lampa.Component.add('lampa_n_app', AppComponent);
+        // Any other screen showing: keep the app hidden
+        Lampa.Listener.follow('activity', function (e) {
+            if (e && e.type === 'start' && e.component !== 'lampa_n_app') hideApp();
+            if (e && e.type === 'start' && e.object && e.object.ln_auto && e.object.ln_done) {
+                setTimeout(function () { try { if (Lampa.Activity.active() === e.object) Lampa.Activity.backward(); } catch (x) {} }, 30);
+            }
+        });
+        // menu entry in classic Lampa to come back
+        try {
+            var item = $('<li class="menu__item selector"><div class="menu__ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 20V4l12 16V4"/></svg></div><div class="menu__text">Lampa N</div></li>');
+            item.on('hover:enter', openApp);
+            $('.menu .menu__list').eq(0).prepend(item);
+        } catch (e) {}
+        checkReminders();
+        if (bool(field('ln_app'))) setTimeout(openApp, 600);
+    }
+
