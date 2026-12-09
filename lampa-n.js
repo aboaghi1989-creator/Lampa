@@ -5031,7 +5031,7 @@
             if (Date.now() - t0 > 25 * 60000) return;
             try {
                 var a = Lampa.Activity.active();
-                if (!a || !/modss|online/i.test(String(a.component || '')) && !document.querySelector('.selectbox.animate, body.selectbox--open')) return;
+                if (!a || a.component === 'lampa_n_app') return;
                 var s = 'component=' + a.component + '\nerrs=' + errs.slice(-8).join(' | ') + '\nbody=' + document.body.className + '\n' + outline(document.body);
                 if (s === last) return; last = s;
                 var x = new XMLHttpRequest(); x.open('POST', 'http://192.168.1.12:8765/mods', true); x.send(s);
