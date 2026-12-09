@@ -50,7 +50,8 @@
         if (!d) return;
         var srcPick = playSource();
         if (srcPick === 'torrents') { openDetails(d, { torrents: true, ctx: ctx }); return; }
-        closeDetails(true);
+        // the details page stays open underneath, so Back returns to it (and to the episode picked);
+        // its trailer stops when the app hides
         // open it exactly the way Lampa's own rows do, with Lampa's own catalogue source
         var src = d.source || (Lampa.Storage.field ? Lampa.Storage.field('source') : '') || Lampa.Storage.get('source', 'tmdb') || 'tmdb';
         if (src !== 'tmdb' && src !== 'cub') src = 'tmdb';
@@ -85,9 +86,39 @@
         return { mods: mods, play: play, tor: tor };
     }
 
+    // MODS's failed to load this time (Lampa lists it among its plugin errors): don't wait for its button
+    function modsMissing() {
+        try {
+            var P = Lampa.Plugins, bad = P && P.errors ? P.errors() || [] : [];
+            for (var i = 0; i < bad.length; i++) if (/modss/i.test(String(bad[i]))) return true;
+        } catch (e) {}
+        return false;
+    }
+
+    // Lampa's source menu was closed without a choice: go straight back to Lampa N
+    function backIfMenuClosed(obj) {
+        var seen = false, n = 0;
+        (function tick() {
+            var a = Lampa.Activity.active && Lampa.Activity.active();
+            if (a !== obj) return;
+            if (document.body.classList.contains('selectbox--open')) seen = true;
+            else if (seen) {
+                setTimeout(function () {
+                    var a2 = Lampa.Activity.active && Lampa.Activity.active(), playing = false;
+                    try { playing = !!(Lampa.Player.opened && Lampa.Player.opened()); } catch (e) {}
+                    if (a2 === obj && !playing && !document.body.classList.contains('selectbox--open')) { try { Lampa.Activity.backward(); } catch (e) {} }
+                }, 700);
+                return;
+            }
+            if (++n < 600) setTimeout(tick, 200);
+        })();
+    }
+
     function autoWatch(obj) {
         loadCover(true);
         var tries = 0;
+        var noMods = modsMissing();
+        if (noMods && (obj.ln_src || 'mods') === 'mods') { try { Lampa.Noty.show(L('MODS\'s не загрузился — выберите источник', 'MODS\'s did not load — pick a source')); } catch (e) {} }
         (function look() {
             var act = Lampa.Activity.active && Lampa.Activity.active();
             if (!act || act !== obj) { loadCover(false); return; }
@@ -96,7 +127,7 @@
             var found = watchButton(root || document);
             var want = obj.ln_src || 'mods';
             // MODS's adds its button a moment after the card loads: wait for it, the plain play button is the last resort
-            var btn = want === 'mods' ? (found.mods || (tries > 40 ? found.play : null)) : (found.play || (tries > 40 ? found.mods : null));
+            var btn = want === 'mods' ? (found.mods || (tries > 40 || noMods ? found.play : null)) : (found.play || (tries > 40 ? found.mods : null));
             if (btn) {
                 obj.ln_done = true;
                 setTimeout(function () {
@@ -104,6 +135,7 @@
                     try { $(btn).trigger('hover:enter', ctx); } catch (e) {}
                     // an online source by name (Filmix, BWA…): pick it in Lampa's source menu
                     if (want !== 'mods' && btn === found.play) pickFromMenu(want);
+                    if (btn === found.play) backIfMenuClosed(obj);
                     // keep the old card hidden until MODS's own page or menu is up
                     var w = 0;
                     (function gone() {

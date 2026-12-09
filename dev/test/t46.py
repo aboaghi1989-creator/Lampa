@@ -67,6 +67,14 @@ async def main():
             info = await pg.evaluate("({eps:document.querySelectorAll('.n-eps__list .n-ep').length,ticks:document.querySelectorAll('.n-eps__list .n-tick').length,bars:document.querySelectorAll('.n-eps__list .n-prog').length,on:(document.querySelector('.n-chip.is-on')||{}).textContent})")
             print('episodes:', info)
             await k('down',2); await pg.screenshot(path='/tmp/w3_eps.png')
+            # episode -> Play (fake MODS's) -> Back: the same episode is focused again
+            await pg.evaluate("""Lampa.Component.add('full',function(o){this.create=()=>{setTimeout(()=>{var h=$('<div class="fake"><div class="full-start__button selector">MODS\\'s</div></div>');h.find('.selector').on('hover:enter',()=>{h.remove();Lampa.Activity.push({component:'mods'})});$('body').append(h);},300)};this.start=()=>{};this.stop=()=>{};this.destroy=()=>{}});
+            Lampa.Component.add('mods',function(){this.create=()=>{};this.start=()=>{};this.stop=()=>{};this.destroy=()=>{}});""")
+            ep = await pg.evaluate(foc)
+            await k('enter'); await pg.wait_for_timeout(1500)
+            st = await pg.evaluate("stack.map(s=>s.component)")
+            await pg.evaluate("Lampa.Activity.backward()"); await pg.wait_for_timeout(800)
+            print('play->back:', st, '->', await pg.evaluate("stack.map(s=>s.component)"), 'same episode:', (await pg.evaluate(foc)) == ep, 'eps open:', await pg.evaluate("!!document.querySelector('.n-eps.on')"))
         await k('back',3); await k('up',3)
         # menu -> Classic Lampa
         await k('up',3); await k('left',8,150); await k('enter'); await k('down',2);

@@ -130,11 +130,16 @@
         if (m.type === 'state') {
             if (d.state === 1 && !this.playing) {
                 this.playing = true; clearTimeout(this.wait);
+                var t0 = this.opt && this.opt.t0, tPlay = t0 ? Date.now() - t0 : 0, what = (this.opt && this.opt.what) || '';
                 var vol = this.opt && this.opt.volume, me = this, key = this.key;
                 if (vol > 0) this.post('unmute', { volume: vol });
                 // YouTube shows its title and logo for the first moment: reveal just after
                 clearTimeout(this.reveal);
-                this.reveal = setTimeout(function () { if (me.key === key && me.cb) me.cb(true); }, 1100);
+                this.reveal = setTimeout(function () {
+                    if (me.key !== key || !me.cb) return;
+                    me.cb(true);
+                    if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what, play: tPlay, shown: Date.now() - t0 }]).slice(-6); }
+                }, 1100);
             }
             if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
         }

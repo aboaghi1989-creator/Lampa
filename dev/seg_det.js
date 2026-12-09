@@ -178,7 +178,13 @@
         var first = null;
         seasons.forEach(function (s) {
             var c = $('<div class="n-chip n-f' + (s.season_number === cur ? ' is-on' : '') + '">' + esc(L('Сезон ', 'Season ')) + s.season_number + '</div>');
-            c.on('n:enter', function () { $(chips).find('.n-chip').removeClass('is-on'); c[0].classList.add('is-on'); load(s.season_number); });
+            function pick() {
+                if (c[0].classList.contains('is-on')) return;
+                $(chips).find('.n-chip').removeClass('is-on'); c[0].classList.add('is-on'); load(s.season_number);
+            }
+            c.on('n:enter', pick);
+            // moving along the seasons shows each one, after a short pause so fast moves load nothing
+            c.on('n:focus', function () { clearTimeout(box.n_seasonT); box.n_seasonT = setTimeout(function () { if (NAPP.focusEl === c[0]) pick(); }, 450); });
             chips.appendChild(c[0]);
             if (s.season_number === cur) first = c[0];
         });

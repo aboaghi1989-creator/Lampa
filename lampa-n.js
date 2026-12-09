@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.12
+ * Lampa N v2.13
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.12';
+    var VERSION = '2.13';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2151,7 +2151,8 @@
         if (!d) return;
         var srcPick = playSource();
         if (srcPick === 'torrents') { openDetails(d, { torrents: true, ctx: ctx }); return; }
-        closeDetails(true);
+        // the details page stays open underneath, so Back returns to it (and to the episode picked);
+        // its trailer stops when the app hides
         // open it exactly the way Lampa's own rows do, with Lampa's own catalogue source
         var src = d.source || (Lampa.Storage.field ? Lampa.Storage.field('source') : '') || Lampa.Storage.get('source', 'tmdb') || 'tmdb';
         if (src !== 'tmdb' && src !== 'cub') src = 'tmdb';
@@ -2186,9 +2187,39 @@
         return { mods: mods, play: play, tor: tor };
     }
 
+    // MODS's failed to load this time (Lampa lists it among its plugin errors): don't wait for its button
+    function modsMissing() {
+        try {
+            var P = Lampa.Plugins, bad = P && P.errors ? P.errors() || [] : [];
+            for (var i = 0; i < bad.length; i++) if (/modss/i.test(String(bad[i]))) return true;
+        } catch (e) {}
+        return false;
+    }
+
+    // Lampa's source menu was closed without a choice: go straight back to Lampa N
+    function backIfMenuClosed(obj) {
+        var seen = false, n = 0;
+        (function tick() {
+            var a = Lampa.Activity.active && Lampa.Activity.active();
+            if (a !== obj) return;
+            if (document.body.classList.contains('selectbox--open')) seen = true;
+            else if (seen) {
+                setTimeout(function () {
+                    var a2 = Lampa.Activity.active && Lampa.Activity.active(), playing = false;
+                    try { playing = !!(Lampa.Player.opened && Lampa.Player.opened()); } catch (e) {}
+                    if (a2 === obj && !playing && !document.body.classList.contains('selectbox--open')) { try { Lampa.Activity.backward(); } catch (e) {} }
+                }, 700);
+                return;
+            }
+            if (++n < 600) setTimeout(tick, 200);
+        })();
+    }
+
     function autoWatch(obj) {
         loadCover(true);
         var tries = 0;
+        var noMods = modsMissing();
+        if (noMods && (obj.ln_src || 'mods') === 'mods') { try { Lampa.Noty.show(L('MODS\'s \u043d\u0435 \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u043b\u0441\u044f \u2014 \u0432\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a', 'MODS\'s did not load \u2014 pick a source')); } catch (e) {} }
         (function look() {
             var act = Lampa.Activity.active && Lampa.Activity.active();
             if (!act || act !== obj) { loadCover(false); return; }
@@ -2197,7 +2228,7 @@
             var found = watchButton(root || document);
             var want = obj.ln_src || 'mods';
             // MODS's adds its button a moment after the card loads: wait for it, the plain play button is the last resort
-            var btn = want === 'mods' ? (found.mods || (tries > 40 ? found.play : null)) : (found.play || (tries > 40 ? found.mods : null));
+            var btn = want === 'mods' ? (found.mods || (tries > 40 || noMods ? found.play : null)) : (found.play || (tries > 40 ? found.mods : null));
             if (btn) {
                 obj.ln_done = true;
                 setTimeout(function () {
@@ -2205,6 +2236,7 @@
                     try { $(btn).trigger('hover:enter', ctx); } catch (e) {}
                     // an online source by name (Filmix, BWA\u2026): pick it in Lampa's source menu
                     if (want !== 'mods' && btn === found.play) pickFromMenu(want);
+                    if (btn === found.play) backIfMenuClosed(obj);
                     // keep the old card hidden until MODS's own page or menu is up
                     var w = 0;
                     (function gone() {
@@ -2758,11 +2790,16 @@
         if (m.type === 'state') {
             if (d.state === 1 && !this.playing) {
                 this.playing = true; clearTimeout(this.wait);
+                var t0 = this.opt && this.opt.t0, tPlay = t0 ? Date.now() - t0 : 0, what = (this.opt && this.opt.what) || '';
                 var vol = this.opt && this.opt.volume, me = this, key = this.key;
                 if (vol > 0) this.post('unmute', { volume: vol });
                 // YouTube shows its title and logo for the first moment: reveal just after
                 clearTimeout(this.reveal);
-                this.reveal = setTimeout(function () { if (me.key === key && me.cb) me.cb(true); }, 1100);
+                this.reveal = setTimeout(function () {
+                    if (me.key !== key || !me.cb) return;
+                    me.cb(true);
+                    if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what, play: tPlay, shown: Date.now() - t0 }]).slice(-6); }
+                }, 1100);
             }
             if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
         }
@@ -2889,17 +2926,19 @@
     function startTile(el, d) {
         stopTile();
         NAPP.tileEl = el;
+        var t0 = Date.now();
         // a short pause: while the remote is moving fast nothing heavy runs
         NAPP.tileTimer = setTimeout(function () {
             if (NAPP.focusEl !== el) return;
             var name = el.querySelector('.n-tile__name');
-            if (name && !name.n_logo) { name.n_logo = true; putLogo(name, d); cleanArt(el.querySelector('.n-tile__bd'), d); }
+            // rows load small pictures; the focused tile gets a sharp, text-free one
+            if (name && !name.n_logo) { name.n_logo = true; putLogo(name, d); cleanArt(el.querySelector('.n-tile__bd'), d, 'w780'); }
             prefetchAround(el);
             if (!bool(field('ln_expand_trailer'))) return;
             trailerFor(d, function (v) {
                 if (!v || NAPP.focusEl !== el) return;
                 var media = el.querySelector('.n-rank__box') || el.querySelector('.n-tile__media') || el;
-                if (PV.usable()) { PV.play(media, el, v, { muted: true, start: 3, volume: trVolume() }); return; }
+                if (PV.usable()) { PV.play(media, el, v, { muted: true, start: 3, volume: trVolume(), t0: t0, what: 'tile' }); return; }
                 var holder = el.querySelector('.n-tile__vid');
                 if (!holder) return;
                 NAPP.tilePlayer = playIn(holder, v, el, function (on) { el.classList.toggle('is-play', on); });
@@ -2914,14 +2953,15 @@
         artFor(d, function (logo) { if (logo) cb(logo); });
     }
 
-    // swap a picture for the clean one (no title written on it)
-    function cleanArt(img, d) {
+    // swap a picture for the clean one (no title written on it); size: a smaller picture for tiles
+    function cleanArt(img, d, size) {
         if (!img) return;
         artFor(d, function (logo, clean) {
-            if (!clean || img.getAttribute('src') === clean) return;
+            var want = clean ? (size ? clean.replace('/w1280/', '/' + size + '/') : clean) : (size ? backdrop(d, size) : '');
+            if (!want || img.getAttribute('src') === want) return;
             var pre = new Image();
-            pre.onload = function () { img.src = clean; };
-            pre.src = clean;
+            pre.onload = function () { img.src = want; };
+            pre.src = want;
         });
     }
 
@@ -2970,7 +3010,7 @@
         var top = TOP.info(d);
         var b = badges(d)[0];
         return '<div class="n-tile__media' + (b && (b[0] === 'new' || b[0] === 'soon') ? ' has-strip' : '') + '">' +
-            '<img class="n-tile__bd" src="' + esc(backdrop(d, 'w780')) + '" alt="">' +
+            '<img class="n-tile__bd" src="' + esc(backdrop(d, 'w300')) + '" alt="">' +
             (poster(d) ? '<img class="n-tile__po" data-src="' + esc(poster(d)) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name">' + esc(titleOf(d)) + '</div>' +
@@ -2998,7 +3038,7 @@
         el.className = 'n-rank n-f';
         el.innerHTML = '<span class="n-rank__num">' + rank + '</span>' +
             '<div class="n-rank__box"><div class="n-tile__media">' +
-            '<img class="n-tile__bd" src="' + esc(backdrop(d, 'w780')) + '" alt="">' +
+            '<img class="n-tile__bd" src="' + esc(backdrop(d, 'w300')) + '" alt="">' +
             (poster(d) ? '<img class="n-tile__po" src="' + esc(poster(d)) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name">' + esc(titleOf(d)) + '</div><div class="n-tile__bdgs">' + badgesHtml(d, 2) + '</div></div></div>';
@@ -3119,13 +3159,14 @@
 
     function startHero(hero, d) {
         stopHero();
+        var t0 = Date.now();
         trailerFor(d, function () {});
         if (!bool(field('ln_bg_trailer'))) return;
         NAPP.heroTimer = setTimeout(function () {
             trailerFor(d, function (v) {
                 NAPP.heroTimer = null;
                 if (!v || !hero.contains(NAPP.focusEl) || hero.n_data !== d) return;
-                if (PV.usable()) { PV.play(hero, hero, v, { muted: true, start: 3, volume: trVolume() }); return; }
+                if (PV.usable()) { PV.play(hero, hero, v, { muted: true, start: 3, volume: trVolume(), t0: t0, what: 'hero' }); return; }
                 NAPP.heroPlayer = playIn(hero.querySelector('.n-hero__vid'), v, hero, function (on) { hero.classList.toggle('is-play', on); });
             });
         }, 900);
@@ -3318,7 +3359,10 @@
                 about.innerHTML = '<div class="n-set__big">Lampa N ' + esc(VERSION) + '</div><p>' + esc(L('Netflix-\u043e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u0434\u043b\u044f Lampa. \u0424\u0438\u043b\u044c\u043c\u044b \u0441\u043c\u043e\u0442\u0440\u044f\u0442\u0441\u044f \u0447\u0435\u0440\u0435\u0437 MODS\'s \u0438 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a\u0438 Lampa.', 'A Netflix-style look for Lampa. Films play through MODS\'s and Lampa\'s own sources.')) + '</p>' +
                     '<p class="n-set__tm">' + esc(L('\u0417\u0430\u043f\u0443\u0441\u043a', 'Start-up')) + ': ' + [['loader', 'loader'], ['code', 'Lampa N'], ['ready', L('Lampa \u0433\u043e\u0442\u043e\u0432\u0430', 'Lampa ready')], ['prefetch', L('\u0433\u0435\u0440\u043e\u0439', 'hero data')], ['app', 'app'], ['home', L('\u0433\u043b\u0430\u0432\u043d\u0430\u044f', 'home')], ['pv', L('\u043f\u043b\u0435\u0435\u0440', 'player')], ['pvready', L('\u043f\u043b\u0435\u0435\u0440 \u0433\u043e\u0442\u043e\u0432', 'player ready')]].map(function (x) {
                         return esc(x[1]) + ' ' + (LNT[x[0]] ? (LNT[x[0]] / 1000).toFixed(1) + ' s' : '\u2013');
-                    }).join(' \u00b7 ') + '</p>';
+                    }).join(' \u00b7 ') + '</p>' +
+                    (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('\u0422\u0440\u0435\u0439\u043b\u0435\u0440\u044b (\u0434\u043e \u0432\u0438\u0434\u0435\u043e / \u0434\u043e \u043f\u043e\u043a\u0430\u0437\u0430)', 'Trailers (to video / shown)')) + ': ' + LNT.tr.map(function (x) {
+                        return esc(x.w) + ' ' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s';
+                    }).join(' \u00b7 ') + '</p>' : '');
                 var all = $('<div class="n-btn n-f">' + esc(L('\u0412\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 Lampa', 'All Lampa settings')) + '</div>');
                 all.on('n:enter', function () { try { Lampa.Controller.toggle('settings'); } catch (e) {} });
                 var cl = $('<div class="n-btn n-f">' + esc(L('\u041a\u043b\u0430\u0441\u0441\u0438\u0447\u0435\u0441\u043a\u0430\u044f Lampa', 'Classic Lampa')) + '</div>');
@@ -3715,7 +3759,13 @@
         var first = null;
         seasons.forEach(function (s) {
             var c = $('<div class="n-chip n-f' + (s.season_number === cur ? ' is-on' : '') + '">' + esc(L('\u0421\u0435\u0437\u043e\u043d ', 'Season ')) + s.season_number + '</div>');
-            c.on('n:enter', function () { $(chips).find('.n-chip').removeClass('is-on'); c[0].classList.add('is-on'); load(s.season_number); });
+            function pick() {
+                if (c[0].classList.contains('is-on')) return;
+                $(chips).find('.n-chip').removeClass('is-on'); c[0].classList.add('is-on'); load(s.season_number);
+            }
+            c.on('n:enter', pick);
+            // moving along the seasons shows each one, after a short pause so fast moves load nothing
+            c.on('n:focus', function () { clearTimeout(box.n_seasonT); box.n_seasonT = setTimeout(function () { if (NAPP.focusEl === c[0]) pick(); }, 450); });
             chips.appendChild(c[0]);
             if (s.season_number === cur) first = c[0];
         });
