@@ -392,3 +392,11 @@ body.ln-n .player-panel__playpause{background:#fff!important;color:#000!importan
 body.ln-n .player-panel__playpause.focus{box-shadow:0 0 0 .25em rgba(255,255,255,.3)}
 body.ln-n .player-panel__quality{width:auto!important;padding:0 1.1em!important;border-radius:2em!important;font-weight:800}
 body.ln-n .player-panel .tooltip{font-weight:700}
+/* Lampa's own notices, Netflix style: a dark toast bottom centre (was a mint-green bar) */
+body.ln-n .noty{left:50%;right:auto;bottom:40px;min-width:360px;max-width:760px;border-radius:12px;background:rgba(24,24,27,.95);color:#fff;transform:translate(-50%,180%);box-shadow:0 10px 30px rgba(0,0,0,.6);border-left:4px solid #e50914}
+body.ln-n .noty--visible{transform:translate(-50%,0)}
+body.ln-n .noty__body{padding:14px 22px;text-align:left}
+body.ln-n .noty__text{font-size:15px;font-weight:600}
+/* Lampa's "working…" pill sat over the N avatar: bottom right inside Lampa N */
+body.n-app-on .processing{left:auto!important;top:auto!important;right:48px!important;bottom:28px!important;z-index:30!important}
+body.n-app-on .processing>div{background:rgba(24,24,27,.92)!important;color:#e4e4e7!important;box-shadow:0 6px 20px rgba(0,0,0,.5)}

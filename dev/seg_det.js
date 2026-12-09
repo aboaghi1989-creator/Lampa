@@ -239,6 +239,46 @@
         };
     }
 
+    /* ── torrent search server: if the one set in Lampa does not answer, move to one that does ── */
+    // checked 9 Dec 2026 from Tony's network: only this one answered (jac.red 403, jac-red.ru times out, spawn.pp.ua refuses)
+    var PARSERS = ['https://jr.maxvol.pro'];
+    function parserUrl(u) { u = String(u || '').trim(); if (!u) return ''; u = u.replace('jacred.xyz', 'jac.red'); return /^https?:\/\//.test(u) ? u.replace(/\/+$/, '') : 'http://' + u.replace(/\/+$/, ''); }
+    function parserCheck(u, cb) {
+        var done = false;
+        function fin(ok) { if (!done) { done = true; cb(ok); } }
+        setTimeout(function () { fin(false); }, 7000);
+        getJSON(parserUrl(u) + '/api/v2.0/indexers/all/results?apikey=&Query=matrix', function (j) { fin(!!(j && j.Results)); }, function () { fin(false); });
+    }
+    function parserFix(cb) {
+        try {
+            var type = Lampa.Storage.field('parser_torrent_type') || 'jackett';
+            if (type !== 'jackett') return cb();
+            var cur = Lampa.Storage.get('jackett_url', '') || '', memo = {};
+            try { memo = JSON.parse(localStorage.getItem('ln_parser_ok') || '{}') || {}; } catch (e) {}
+            if (cur && memo.url === cur && Date.now() - memo.t < 6 * 3600000) return cb();
+            parserCheck(cur, function (ok) {
+                if (ok) { localStorage.setItem('ln_parser_ok', JSON.stringify({ url: cur, t: Date.now() })); return cb(); }
+                var list = PARSERS.filter(function (p) { return parserUrl(p) !== parserUrl(cur); }), i = 0;
+                (function next() {
+                    if (i >= list.length) return cb();
+                    var p = list[i++];
+                    parserCheck(p, function (ok2) {
+                        if (!ok2) return next();
+                        if (cur && !Lampa.Storage.get('jackett_url_two', '')) Lampa.Storage.set('jackett_url_two', cur);
+                        Lampa.Storage.set('jackett_url', p);
+                        Lampa.Storage.set('parser_use_link', 'one');
+                        Lampa.Storage.set('parser_use', true);
+                        localStorage.setItem('ln_parser_ok', JSON.stringify({ url: p, t: Date.now() }));
+                        try { Lampa.Noty.show(L('Поиск торрентов переключён на ', 'Torrent search moved to ') + p.replace(/^https?:\/\//, '') + L(': прежний сервер не отвечал', ': the one set before did not answer')); } catch (e) {}
+                        cb();
+                    });
+                })();
+            });
+        } catch (e) { cb(); }
+    }
+    // checked once a while after start, so Lampa's own torrent screens work too
+    setTimeout(function () { try { if (Lampa.Parser) parserFix(function () {}); } catch (e) {} }, 40000);
+
     function openTorrents(full, card, ctx) {
         var tv = isTv(card);
         var movie = $.extend({}, full);
@@ -320,13 +360,13 @@
         setFocus(chips.firstChild);
 
         try {
-            Lampa.Parser.get(params, function (data) {
+            parserFix(function () { Lampa.Parser.get(params, function (data) {
                 if (!box.classList.contains('n-tor') || !box.classList.contains('on')) return;
                 all = ((data && data.Results) || []).map(function (r) { r.n_q = torQuality(r.Title || ''); return r; });
                 draw();
             }, function (text) {
                 list.innerHTML = '<div class="n-tor__wait">' + esc(L('Торренты недоступны: ', 'Torrents unavailable: ') + (text || '')) + '</div>';
-            });
+            }); });
         } catch (e) {
             list.innerHTML = '<div class="n-tor__wait">' + esc(L('Поиск торрентов не настроен в Lampa', 'Torrent search is not set up in Lampa')) + '</div>';
         }
