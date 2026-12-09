@@ -305,6 +305,14 @@
                 x.onerror = function () { log('raw' + k + ' error'); }; x.ontimeout = function () { log('raw' + k + ' timeout'); };
                 x.send();
             });
+            try {
+                var n = new Lampa.Reguest(), u2 = Lampa.TMDB.api('movie/580489/credits?api_key=' + Lampa.TMDB.key() + '&language=en');
+                n.timeout(10000);
+                n.silent(u2, function (j) { log('reguest ok ' + JSON.stringify(j).slice(0, 80)); }, function (a, c) { log('reguest err ' + n.errorDecode(a, c) + ' st=' + (a && a.status) + ' ex=' + c + ' body=' + String(a && a.responseText).slice(0, 200)); });
+                var n2 = new Lampa.Reguest();
+                n2.silent(u2, function (j) { log('reguest-nocache ok'); }, function (a, c) { log('reguest-nocache err ' + n2.errorDecode(a, c)); }, false, {});
+                log('ajaxPrefilters=' + (window.$ && $.ajaxSettings && $.ajaxSettings.beforeSend ? 'beforeSend set' : 'none') + ' xhrOpen=' + String(XMLHttpRequest.prototype.open).slice(0, 60).replace(/\s+/g, ' ') + ' plugins=' + JSON.stringify((Lampa.Storage.get('plugins', '[]') || []).map(function (x) { return (x.url || x) + (x.status === 0 ? '(off)' : ''); })).slice(0, 600));
+            } catch (e) { log('reguest threw ' + e.message); }
             log('key=' + Lampa.TMDB.key() + ' proto=' + Lampa.Utils.protocol());
             log('only_released=' + Lampa.Storage.field('tmdb_only_released') + ' lang=' + Lampa.Storage.field('tmdb_lang') + ' acc=' + (window.lampa_settings && window.lampa_settings.account_use));
             setTimeout(function () { log('done'); }, 30000);
