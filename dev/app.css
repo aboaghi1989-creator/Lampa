@@ -491,8 +491,16 @@ body.ln-mods .modss-chip>div{background:none!important;padding:0!important;font-
 body.ln-mods .modss-chip--active{background:rgba(255,255,255,.3)!important}
 body.ln-n.ln-mods .explorer .modss-chip.selector.focus{background:#fff!important;color:#000!important}
 body.ln-mods .modss-continue__play{background:#fff!important;color:#000!important;border-radius:16px!important;font-weight:800}
-body.ln-mods .ln-mods-tiles .explorer-card__head-img{border-radius:8px!important;overflow:hidden}
-body.ln-mods .ln-mods-tiles .explorer-card__head-img.focus{box-shadow:0 0 0 3px #fff!important}
+/* series: title block instead of MODS's poster card; the continue button is a pill under it */
+body.ln-mods .ln-mods-tiles .explorer-card__head-img{background:transparent!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important;padding:0 0 0 30px!important}
+body.ln-mods .ln-mods-tiles .explorer-card__head-img>img,body.ln-mods .ln-mods-tiles .modss-head-logo,body.ln-mods .ln-mods-tiles .modss-continue-badges{display:none!important}
+body.ln-mods .ln-mods-tiles .explorer-card__head-img:before,body.ln-mods .ln-mods-tiles .explorer-card__head-img:after{display:none!important}
+body.ln-mods .ln-mods-tiles .ln-mt{padding-top:14px}
+body.ln-mods .ln-mods-tiles .ln-mt__t{font-size:32px;line-height:1.05;max-height:2.1em;overflow:hidden}
+body.ln-mods .ln-mods-tiles .modss-continue{background:none!important;left:30px!important;right:auto!important;bottom:6px!important;padding:0!important}
+body.ln-mods .ln-mods-tiles .modss-continue__play{background:rgba(255,255,255,.14)!important;color:#fff!important;border-radius:20px!important;padding:0 18px!important;height:38px!important;font-weight:700}
+body.ln-n.ln-mods .ln-mods-tiles .explorer-card__head-img.focus .modss-continue__play{background:#fff!important;color:#000!important}
+body.ln-n.ln-mods .ln-mods-tiles .explorer-card__head-img.focus .modss-continue__play svg{fill:#000!important;color:#000!important}
 body.ln-mods .online-prestige{background:none!important;box-shadow:none!important}
 body.ln-mods .online-prestige:before,body.ln-mods .online-prestige:after{display:none!important}
 body.ln-mods .online-prestige .online_modss__img{border-radius:6px!important;overflow:hidden}

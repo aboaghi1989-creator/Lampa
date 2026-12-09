@@ -309,7 +309,18 @@
             var tiles = ex.classList.contains('modss-layout--tiles');
             ex.classList.toggle('ln-mods-tiles', tiles);
             ex.classList.toggle('ln-mods-list', !tiles);
-            if (tiles) return;
+            if (tiles) {
+                // series: the title block in place of MODS's poster; MODS's "Watch · S2 E3" stays under it
+                var th = ex.querySelector('.explorer-card__head-img');
+                if (th) {
+                    var tsrc = ((ex.querySelector('.filter--sort > div') || {}).textContent || '').trim();
+                    var tmt = th.querySelector('.ln-mt');
+                    if (!tmt) { tmt = document.createElement('div'); tmt.className = 'ln-mt'; th.insertBefore(tmt, th.firstChild); }
+                    var thtml = '<div class="ln-mt__k">' + "MODS's" + (tsrc ? ' · ' + esc(tsrc) : '') + '</div><div class="ln-mt__t">' + esc(titleOf(d) || '') + '</div><div class="ln-mt__m">' + this.meta(d) + '</div>';
+                    if (tmt.n_html !== thtml) { tmt.innerHTML = thtml; tmt.n_html = thtml; }
+                }
+                return;
+            }
             var rows = ex.querySelectorAll('.torrent-list > .online_modss');
             var folders = ex.querySelectorAll('.torrent-list > .online_modss--folder').length;
             var voices = rows.length && !folders;
