@@ -11,7 +11,7 @@ SettingsApi:{addComponent(){},addParam(d){defs[d.param.name]=d.param.default}},
 Noty:{show:m=>notys.push(m)},Platform:{is:()=>true},Android:{openYoutube(){}},
 Player:{listener:new Sub(),play(){},playlist(){}},Manifest:{github_lampa:'http://lampa.mx/'},
 Component:{add:(n,c)=>comps[n]=c,get:n=>comps[n]},
-Activity:{active:()=>stack[stack.length-1],push:o=>{const prev=stack[stack.length-1]; if(prev&&prev.inst&&prev.inst.stop)prev.inst.stop(); stack.push(o); if(comps[o.component]){o.inst=new comps[o.component](o); o.inst.create(); o.inst.start();} Lampa.Listener.send('activity',{type:'start',component:o.component,object:o});},backward:()=>{const o=stack.pop(); if(o&&o.inst)o.inst.destroy(); const p=stack[stack.length-1]; if(p&&p.inst)p.inst.start(); Lampa.Listener.send('activity',{type:'start',component:p&&p.component,object:p});}},
+Activity:{active:()=>stack[stack.length-1],push:o=>{const prev=stack[stack.length-1]; if(prev&&prev.inst&&prev.inst.stop)prev.inst.stop(); stack.push(o); if(comps[o.component]){o.inst=new comps[o.component](o); o.inst.create(); o.inst.start();} Lampa.Listener.send('activity',{type:'start',component:o.component,object:o});},replace:o=>{const x=stack.pop(); if(x&&x.inst)x.inst.destroy(); Lampa.Activity.push(o);},backward:()=>{const was=stack.length; if(was<=1) return; const o=stack.pop(); if(o&&o.inst)o.inst.destroy(); const p=stack[stack.length-1]; if(p&&p.inst)p.inst.start(); Lampa.Listener.send('activity',{type:'start',component:p&&p.component,object:p});}},
 Controller:{add:(n,o)=>ctrls[n]=o,toggle:n=>{cur={name:n}; ctrls[n]&&ctrls[n].toggle&&ctrls[n].toggle()},enabled:()=>cur,collectionSet(){}},
 Favorite:{get:p=>p.type==='book'?[mk(3),mk(7),mk(2,1),mk(9)]:[mk(4),mk(5,1)],check:c=>({book:[3,7,102,9].includes(c.id)}),toggle(){}},
 TMDB:{api:u=>'https://r/'+u,key:()=>'k',image:u=>IMG(u)},
@@ -29,4 +29,8 @@ ContentRows:{add(){}}};
 window.appready=true;
 </script>
 <script src="http://lampa.test/ln.js"></script>
+<script>
+// like Lampa: 0.5 s after ready it opens its first screen, a start link first, else its classic home
+setTimeout(function(){ if(!stack.length){ if(window.start_deep_link) Lampa.Activity.push(window.start_deep_link); else Lampa.Activity.push({component:'main'}); } },500);
+</script>
 </body></html>

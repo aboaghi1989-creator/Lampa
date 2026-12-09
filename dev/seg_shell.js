@@ -106,7 +106,12 @@
     function leaveApp() {
         hideApp();
         Lampa.Storage.set('ln_classic_once', '1');
-        try { Lampa.Activity.backward(); } catch (e) {}
+        try {
+            var was = Lampa.Activity.active();
+            Lampa.Activity.backward();
+            // Lampa N was the first screen (classic home never built): build classic home only now
+            if (Lampa.Activity.active() === was) Lampa.Activity.replace({ url: '', title: L('Главная', 'Home'), component: 'main', source: Lampa.Storage.field('source'), page: 1 });
+        } catch (e) {}
     }
 
     function AppComponent(object) {
@@ -216,7 +221,19 @@
         try { Lampa.Listener.follow('menu', function () { setTimeout(menuEntry, 0); }); } catch (e) {}
         var tries = 0, mt = setInterval(function () { menuEntry(); if (++tries > 20) clearInterval(mt); }, 1000);
         checkReminders();
-        if (bool(field('ln_app'))) setTimeout(openApp, 200);
+        if (bool(field('ln_app'))) {
+            // Lampa picks its first screen 0.5 s after "ready" and checks a start link first: make Lampa N that
+            // first screen, so Lampa does not build its classic home underneath (saves ~1-3 s of TV work)
+            var first = false;
+            try { first = !Lampa.Activity.active() && !window.start_deep_link && !(window.lampa_settings && window.lampa_settings.iptv); } catch (e) {}
+            if (first) {
+                window.start_deep_link = { url: '', title: 'Lampa N', component: 'lampa_n_app', page: 1 };
+                NAPP.noClassic = true;
+                // if Lampa did not take it (older Lampa), open as before
+                setTimeout(function () { try { var a = Lampa.Activity.active(); if (!a || a.component !== 'lampa_n_app') openApp(); } catch (e) {} }, 2500);
+            }
+            else setTimeout(openApp, 200);
+        }
         else bootDrop();
     }
 
