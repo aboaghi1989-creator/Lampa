@@ -245,80 +245,24 @@
     /* ── MODS's pages in the approved preview design (artboards MODS and MODSVoice) ──
        MODS's keeps its own page and playback; Lampa N adds the film's picture and title block,
        and app.css turns its buttons into pills and its lists into the preview's rows */
-    // TEMP dev: post MODS's page outline to the Mac (removed after capture)
-    (function () {
-        var last = '', t0 = Date.now(), errs = [];
-        window.addEventListener('error', function (e) { errs.push((e.message || '') + ' @' + (e.filename || '').slice(-40) + ':' + e.lineno); });
-        function outline(root) {
-            var out = [];
-            (function walk(e, d) {
-                if (!e || d > 30 || out.length > 1500) return;
-                if (e.classList && (e.classList.contains('n-app') || e.id === 'ln-boot')) return;
-                var r = e.getBoundingClientRect ? e.getBoundingClientRect() : { width: 0, height: 0, left: 0, top: 0 };
-                if (r.width < 1 || r.height < 1) { if (e.tagName !== 'BODY' && d > 0) return; }
-                var txt = '';
-                for (var i = 0; i < e.childNodes.length; i++) if (e.childNodes[i].nodeType === 3) txt += e.childNodes[i].nodeValue;
-                txt = txt.replace(/\s+/g, ' ').trim().slice(0, 50);
-                var cs = window.getComputedStyle(e);
-                out.push(new Array(d + 1).join(' ') + e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().replace(/\s+/g, '.') : '') +
-                    ' [' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ']' +
-                    ' fs=' + cs.fontSize + ' bg=' + cs.backgroundColor + (cs.backgroundImage !== 'none' ? ' bgi' : '') + (txt ? ' "' + txt + '"' : ''));
-                for (var j = 0; j < e.children.length; j++) walk(e.children[j], d + 1);
-            })(root, 0);
-            return out.join('\n');
-        }
-        setInterval(function () {
-            if (Date.now() - t0 > 25 * 60000) return;
-            try {
-                var a = Lampa.Activity.active();
-                if (!a || a.component === 'lampa_n_app') return;
-                var nt = document.querySelector('.noty'); var s = 'component=' + a.component + ' source=' + a.source + ' method=' + a.method + ' id=' + a.id + ' cardsrc=' + (a.card && a.card.source) + '\nnoty=' + (nt ? nt.textContent : '') + '\nerrs=' + errs.slice(-8).join(' | ') + '\nbody=' + document.body.className + '\n' + outline(document.body);
-                if (s === last) return; last = s;
-                var x = new XMLHttpRequest(); x.open('POST', 'http://192.168.1.12:8765/mods', true); x.send(s);
-            } catch (e) {}
-        }, 3000);
-    })();
-
-    // TEMP dev: probe Lampa's card loader and storage
-    function probe(tag, delay) { setTimeout(function () {
-        var out = [], t0 = Date.now();
-        function post() { try { var x = new XMLHttpRequest(); x.open('POST', 'http://192.168.1.12:8765/probe', true); x.send(out.join('\n')); } catch (e) {} }
-        function log(m) { out.push(tag + ' ' + ((Date.now() - t0) / 1000).toFixed(1) + 's ' + m); post(); }
+    // The "TMDB proxy" plugin from lampa.run (installed on the TV) now sends Lampa's TMDB requests to its own
+    // page path (/__showy/...), which exists only on lampa.run's site: on lampa.mx every card page then waits
+    // for ever. Those requests go straight to TMDB instead (works from the TV). Re-checked, as plugins load late.
+    function tmdbGuard() {
         try {
-            log('caching=' + Lampa.Storage.field('request_caching') + ' Cache=' + !!Lampa.Cache + ' db=' + !!(Lampa.Cache && Lampa.Cache.db) + ' pic=' + PIC.total + ' q=' + PIC.q.length + ' busy=' + PIC.busy);
-            if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(function (e) { log('storage used=' + Math.round(e.usage / 1e6) + 'MB quota=' + Math.round(e.quota / 1e6) + 'MB'); });
-            if (Lampa.Cache && Lampa.Cache.getData) Lampa.Cache.getData('other', 'ln_probe', -1, true).then(function (r) { log('Lampa cache read ok'); })['catch'](function (e) { log('Lampa cache read error ' + e); });
-            if (PIC.db) { var g = PIC.db.transaction('p').objectStore('p').count(); g.onsuccess = function () { log('pic count ' + g.result); }; }
-            var T = Lampa.Api.sources.tmdb, C = Lampa.Api.sources.cub, P = { method: 'movie', id: 580489, source: 'tmdb' };
-            function part(n, f) { try { f(function () { log(n + ' ok'); }, function () { log(n + ' err'); }); } catch (e) { log(n + ' threw ' + e.message); } }
-            part('main', function (o, e) { T.get('movie/580489?append_to_response=content_ratings,release_dates,external_ids,keywords,alternative_titles,images&include_image_language=ru,en,null', P, o, e, { life: 1 }); });
-            part('credits', function (o, e) { T.get('movie/580489/credits', P, o, e, { life: 1 }); });
-            part('recom', function (o, e) { T.get('movie/580489/recommendations', P, o, e, { life: 1 }); });
-            part('similar', function (o, e) { T.get('movie/580489/similar', P, o, e, { life: 1 }); });
-            part('videos', function (o, e) { T.videos(P, o, e); });
-            part('reactions', function (o, e) { C.reactionsGet(P, o); });
-            part('metadata', function (o, e) { C.metadataGet(P, o, e); });
-            part('discuss', function (o, e) { C.discussGet(P, o, e); });
-            ['http://api.themoviedb.org/3/movie/580489', 'https://api.themoviedb.org/3/movie/580489', Lampa.TMDB.api('movie/580489')].forEach(function (u, k) {
-                var x = new XMLHttpRequest(); x.open('GET', u + '?api_key=' + Lampa.TMDB.key() + '&language=en', true); x.timeout = 15000;
-                x.onload = function () { log('raw' + k + ' ' + u.slice(0, 60) + ' -> ' + x.status + ' ' + (x.responseText || '').replace(/\s+/g, ' ').slice(0, 300)); };
-                x.onerror = function () { log('raw' + k + ' error'); }; x.ontimeout = function () { log('raw' + k + ' timeout'); };
-                x.send();
-            });
-            try {
-                var n = new Lampa.Reguest(), u2 = Lampa.TMDB.api('movie/580489/credits?api_key=' + Lampa.TMDB.key() + '&language=en');
-                n.timeout(10000);
-                n.silent(u2, function (j) { log('reguest ok ' + JSON.stringify(j).slice(0, 80)); }, function (a, c) { log('reguest err ' + n.errorDecode(a, c) + ' st=' + (a && a.status) + ' ex=' + c + ' body=' + String(a && a.responseText).slice(0, 200)); });
-                var n2 = new Lampa.Reguest();
-                n2.silent(u2, function (j) { log('reguest-nocache ok'); }, function (a, c) { log('reguest-nocache err ' + n2.errorDecode(a, c)); }, false, {});
-                log('ajaxPrefilters=' + (window.$ && $.ajaxSettings && $.ajaxSettings.beforeSend ? 'beforeSend set' : 'none') + ' xhrOpen=' + String(XMLHttpRequest.prototype.open).slice(0, 60).replace(/\s+/g, ' ') + ' plugins=' + JSON.stringify((Lampa.Storage.get('plugins', '[]') || []).map(function (x) { return (x.url || x) + (x.status === 0 ? '(off)' : ''); })).slice(0, 600));
-            } catch (e) { log('reguest threw ' + e.message); }
-            log('key=' + Lampa.TMDB.key() + ' proto=' + Lampa.Utils.protocol());
-            log('only_released=' + Lampa.Storage.field('tmdb_only_released') + ' lang=' + Lampa.Storage.field('tmdb_lang') + ' acc=' + (window.lampa_settings && window.lampa_settings.account_use));
-            setTimeout(function () { log('done'); }, 30000);
-        } catch (e) { log('probe threw ' + e.message); }
-    }, delay); }
-    probe('A', 40000);
+            var T = Lampa.TMDB;
+            if (!T || !T.api || T.api.n_guard || /(^|\.)lampa\.run$/.test(location.hostname)) return;
+            var orig = T.api;
+            T.api = function (u) {
+                var r = orig.apply(this, arguments);
+                if (typeof r === 'string' && r.indexOf(location.host + '/__showy/') >= 0) r = Lampa.Utils.protocol() + 'api.themoviedb.org/3/' + u;
+                return r;
+            };
+            T.api.n_guard = true;
+        } catch (e) {}
+    }
+    tmdbGuard();
+    setInterval(tmdbGuard, 3000);
     function imp(el, props) { for (var k in props) { try { el.style.setProperty(k, props[k], 'important'); } catch (x) {} } }
     var MODS = {
         obj: null, timer: null,
