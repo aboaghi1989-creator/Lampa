@@ -4319,7 +4319,12 @@
         applyWhere(page, d);
 
         var menu = page.querySelector('.n-dp__menu');
-        var play = menuItem(ICONS.play, L('\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c', 'Play'), function () { openFull(d); });
+        // Play names the episode it starts (Netflix: "Resume Episode 3"); set once the series' details arrive
+        var play = menuItem(ICONS.play, L('\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c', 'Play'), function () {
+            var nx = page.n_next;
+            if (nx) openFull(page.n_full || d, { season: nx.s, episode: nx.e });
+            else openFull(d);
+        });
         menu.appendChild(play[0]);
         if (Lampa.Parser && Lampa.Torrent) {
             menu.appendChild(menuItem(ICONS.magnet, L('\u0422\u043e\u0440\u0440\u0435\u043d\u0442\u044b', 'Torrents'), function () {
@@ -4399,6 +4404,14 @@
             }
             if (tv && full.next_episode_to_air && full.next_episode_to_air.air_date) extra.push('<span class="n-hot">' + esc(L('\u041d\u043e\u0432\u0430\u044f \u0441\u0435\u0440\u0438\u044f ', 'New episode ')) + esc(shortDate(full.next_episode_to_air.air_date)) + '</span>');
             page.querySelector('.n-dp__meta').innerHTML = metaHtml(full) + extra.join('');
+            if (tv) {
+                var nx = nextEpisode(full);
+                page.n_next = nx;
+                if (nx) {
+                    var lab = nx.resume ? L('\u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c', 'Resume') : L('\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c', 'Play');
+                    play.html(ICONS.play + '<span>' + esc(lab + ' S' + nx.s + ':E' + nx.e) + '</span>');
+                }
+            }
 
             var cast = ((full.credits && full.credits.cast) || []).slice(0, 4).map(function (c) { return esc(c.name); }).join(', ');
             var crew = ((full.credits && full.credits.crew) || []).filter(function (c) { return c.job === 'Director' || c.job === 'Creator'; }).slice(0, 2).map(function (c) { return esc(c.name); }).join(', ');
@@ -4442,6 +4455,28 @@
             var name = show.original_name || show.original_title || '';
             return T.view(Lampa.Utils.hash([s, s > 10 ? ':' : '', e, name].join(''))) || {};
         } catch (x) { return {}; }
+    }
+
+    // the episode Play should start: the one left part-way, else the one after the last finished
+    // (only episodes already out), else the first episode
+    function nextEpisode(show) {
+        var seasons = (show.seasons || []).filter(function (x) { return x.season_number > 0 && x.episode_count > 0; })
+            .sort(function (a, b) { return a.season_number - b.season_number; });
+        if (!seasons.length) return null;
+        var lastOut = show.last_episode_to_air || null;
+        function out(s, e) { return !lastOut || s < lastOut.season_number || (s === lastOut.season_number && e <= lastOut.episode_number); }
+        var last = null;
+        for (var i = 0; i < seasons.length; i++) {
+            for (var e = 1; e <= seasons[i].episode_count; e++) {
+                var pct = parseFloat(epWatched(show, seasons[i].season_number, e).percent) || 0;
+                if (pct > 0) last = { i: i, s: seasons[i].season_number, e: e, pct: pct };
+            }
+        }
+        if (!last) return { s: seasons[0].season_number, e: 1, resume: false };
+        if (last.pct < 90) return { s: last.s, e: last.e, resume: true };
+        var ns = last.s, ne = last.e + 1;
+        if (ne > seasons[last.i].episode_count) { if (!seasons[last.i + 1]) return null; ns = seasons[last.i + 1].season_number; ne = 1; }
+        return out(ns, ne) ? { s: ns, e: ne, resume: false } : null;
     }
 
     function openEps(show) {
