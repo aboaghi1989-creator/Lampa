@@ -80,6 +80,7 @@
         try { x.send(); } catch (e) { get(i + 1); }
     }
 
+    try { window.ln_t_loader = window.performance.now(); } catch (e) {}
     cover();
     get(0);
 })();

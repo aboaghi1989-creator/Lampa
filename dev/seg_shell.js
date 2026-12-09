@@ -22,14 +22,39 @@
 
     function hideSplash() {
         if (!NAPP.splash || NAPP.splash.classList.contains('off')) return;
-        setTimeout(function () { NAPP.splash.classList.add('off'); }, 500);
+        mark('hero');
+        setTimeout(function () { NAPP.splash.classList.add('off'); mark('home'); }, 150);
     }
+
+    // Lampa is still starting while this runs: fetch the home hero and its pictures now,
+    // so home can appear the moment Lampa is ready instead of waiting for the network then
+    function heroList(j, pickTv) {
+        var list = ((j && j.results) || []).filter(function (r) { return r.backdrop_path && r.overview && r.media_type !== 'person'; });
+        if (pickTv) list.forEach(function (r) { if (!r.media_type) r.media_type = 'tv'; });
+        return list;
+    }
+    function prefetchHome() {
+        try {
+            if (String(localStorage.getItem('ln_app')) === 'false') return;
+            tmdb('trending/all/day', function (j) {
+                var list = heroList(j);
+                var d = list[Math.floor(Math.random() * Math.min(4, list.length))];
+                if (!d || NAPP.heroUsed) return;
+                NAPP.heroPick = d;
+                new Image().src = backdrop(d, 'w1280');
+                artFor(d, function (logo, clean) { if (logo) new Image().src = logo; if (clean) new Image().src = clean; });
+                mark('prefetch');
+            });
+        } catch (e) {}
+    }
+    if (!window.appready) setTimeout(prefetchHome, 0);
 
     function showApp() {
         if (!NAPP.el) buildApp();
         NAPP.visible = true;
         document.body.classList.add('n-app-on');
         NAPP.el.classList.add('on');
+        mark('app');
         bootDrop(); // our own splash is up now: the start-up cover can go
         if (!NAPP.screen) go('home');
         else if (NAPP.focusEl) setFocus(NAPP.focusEl, true);

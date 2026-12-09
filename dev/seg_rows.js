@@ -298,9 +298,11 @@
         var hero = buildHero();
         scroll.appendChild(hero);
         tmdb(path, function (j) {
-            var list = ((j && j.results) || []).filter(function (r) { return r.backdrop_path && r.overview && r.media_type !== 'person'; });
-            if (pickTv) list.forEach(function (r) { if (!r.media_type) r.media_type = 'tv'; });
+            var list = heroList(j, pickTv);
             var d = list[Math.floor(Math.random() * Math.min(4, list.length))];
+            // the title fetched (with its pictures) while Lampa was starting
+            if (path === 'trending/all/day' && NAPP.heroPick && !NAPP.heroUsed) d = NAPP.heroPick;
+            NAPP.heroUsed = true;
             if (!d) { hero.parentNode && hero.parentNode.removeChild(hero); return; }
             fillHero(hero, d);
             hideSplash();
@@ -432,7 +434,10 @@
             if (g[0] === 'about') {
                 var about = document.createElement('section');
                 about.className = 'n-sec n-set__about';
-                about.innerHTML = '<div class="n-set__big">Lampa N ' + esc(VERSION) + '</div><p>' + esc(L('Netflix-оформление для Lampa. Фильмы смотрятся через MODS\'s и источники Lampa.', 'A Netflix-style look for Lampa. Films play through MODS\'s and Lampa\'s own sources.')) + '</p>';
+                about.innerHTML = '<div class="n-set__big">Lampa N ' + esc(VERSION) + '</div><p>' + esc(L('Netflix-оформление для Lampa. Фильмы смотрятся через MODS\'s и источники Lampa.', 'A Netflix-style look for Lampa. Films play through MODS\'s and Lampa\'s own sources.')) + '</p>' +
+                    '<p class="n-set__tm">' + esc(L('Запуск', 'Start-up')) + ': ' + [['loader', 'loader'], ['code', 'Lampa N'], ['ready', L('Lampa готова', 'Lampa ready')], ['prefetch', L('герой', 'hero data')], ['app', 'app'], ['home', L('главная', 'home')]].map(function (x) {
+                        return esc(x[1]) + ' ' + (LNT[x[0]] ? (LNT[x[0]] / 1000).toFixed(1) + ' s' : '–');
+                    }).join(' · ') + '</p>';
                 var all = $('<div class="n-btn n-f">' + esc(L('Все настройки Lampa', 'All Lampa settings')) + '</div>');
                 all.on('n:enter', function () { try { Lampa.Controller.toggle('settings'); } catch (e) {} });
                 var cl = $('<div class="n-btn n-f">' + esc(L('Классическая Lampa', 'Classic Lampa')) + '</div>');

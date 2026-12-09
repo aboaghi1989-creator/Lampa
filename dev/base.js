@@ -41,6 +41,12 @@
     }
     bootCover();
 
+    // start-up timing (ms since the page began loading), shown in Settings → About
+    var LNT = {};
+    function mark(k) { try { if (!LNT[k]) LNT[k] = Math.round(window.performance.now()); } catch (e) {} }
+    try { if (window.ln_t_loader) LNT.loader = Math.round(window.ln_t_loader); } catch (e) {}
+    mark('code');
+
     var THEMES = {
         violet:  { accent: '#8b5cf6', soft: 'rgba(139,92,246,0.28)', glow: 'rgba(139,92,246,0.55)' },
         crimson: { accent: '#e11d48', soft: 'rgba(225,29,72,0.28)',  glow: 'rgba(225,29,72,0.55)' },
@@ -3366,6 +3372,7 @@
     /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 start \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
     var init = safe('start', function () {
+        mark('ready');
         addLang();
         injectStyles();
         addSettings();
