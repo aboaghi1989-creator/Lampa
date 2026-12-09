@@ -507,3 +507,6 @@ body.ln-mods .online-prestige .online_modss__img{border-radius:6px!important;ove
 body.ln-mods .online-prestige.focus .online_modss__img{box-shadow:0 0 0 3px #fff!important}
 body.ln-mods .online-prestige .online_modss__title{font-weight:800!important;color:#fff!important}
 body.ln-mods .online-prestige .online_modss__descr{color:#a1a1aa!important}
+/* Back from MODS's: Lampa's card page underneath is never drawn on the way back to Lampa N */
+body.ln-bounce{background:#000!important}
+body.ln-bounce .wrap,body.ln-bounce .head{visibility:hidden!important}

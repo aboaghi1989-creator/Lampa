@@ -210,8 +210,17 @@
         // Any other screen showing: keep the app hidden
         Lampa.Listener.follow('activity', function (e) {
             if (e && e.type === 'start' && e.component !== 'lampa_n_app') hideApp();
+            // Back from MODS's lands on Lampa's card page that Lampa N opened only to press MODS's: hide the whole
+            // screen in this same moment (before the TV draws it) and step straight back to Lampa N's details page
             if (e && e.type === 'start' && e.object && e.object.ln_auto && e.object.ln_done) {
-                setTimeout(function () { try { if (Lampa.Activity.active() === e.object) Lampa.Activity.backward(); } catch (x) {} }, 30);
+                var bc = document.body.classList;
+                bc.add('ln-bounce');
+                clearTimeout(NAPP.bounceT);
+                NAPP.bounceT = setTimeout(function () { bc.remove('ln-bounce'); }, 2500);
+                setTimeout(function () { try { if (Lampa.Activity.active() === e.object) Lampa.Activity.backward(); } catch (x) {} }, 0);
+            }
+            else if (e && e.type === 'start' && document.body.classList.contains('ln-bounce')) {
+                setTimeout(function () { clearTimeout(NAPP.bounceT); document.body.classList.remove('ln-bounce'); }, 400);
             }
         });
         // menu entry in classic Lampa to come back (Lampa may build or rebuild its menu after plugins start)
