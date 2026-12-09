@@ -74,6 +74,9 @@ Asked by Tony on 9 Dec 2026 for the next session (do these first):
 - **Keep pictures on the TV**: first check whether the image server's cache headers let the WebView keep them. Then save picture files on the TV's storage (IndexedDB blobs → object URLs; page is http://lampa.mx, so no Cache API / service worker), a few hundred MB, oldest removed first, survives restarts. Preload ahead: next tiles and rows below, hero list, the focused tile's details picture, the screensaver's next pictures.
 - **MODS's screens in the preview's MODS / MODSVoice design** (item 3 below). Tony is clear: everything must look one-to-one with the preview.
 - **Re-read all of Tony's messages of 9 Dec** and write one complete checklist (done / not done) before starting; he feels things are missing from the list.
+- **Torrents don't work**: the parser servers set in Lampa (Settings → Parser, type Jackett, "Use link: Main") all fail from Tony's network (checked 9 Dec from the Mac): spawn.pp.ua:59117 refuses, jac-red.ru search API times out (site itself 200), jac.red gives 403 (likely geo-block). Find public parsers that work from Ireland; have Lampa N try several in turn and use the first that answers.
+- Lampa's "No network connection - …" notice shows top-left over the N avatar inside Lampa N: move/restyle it to fit Lampa N.
+- About still showed "loader –" on 9 Dec evening: the new loader-n.js has still not reached the TV (jsDelivr). Check again; consider a GitHub Pages loader URL.
 - Decided: keep Lampa N as its own app (that is what can be one-to-one); restyle Lampa's own screens (MODS's, player, torrents) in place; stop Lampa building its hidden classic home while Lampa N is open. No second "native" version.
 
 1. Confirm the new loader reached the TV (jsDelivr was throttled on 9 Dec): on restart the black N should show from ~7 s and Lampa's classic home must not flash; About shows a "loader" time.
