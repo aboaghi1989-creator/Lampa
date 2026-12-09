@@ -4997,6 +4997,38 @@
         else bootDrop();
     }
 
+    // TEMP dev: post MODS's page outline to the Mac (removed after capture)
+    (function () {
+        var last = '', t0 = Date.now();
+        function outline(root) {
+            var out = [];
+            (function walk(e, d) {
+                if (!e || d > 30 || out.length > 1500) return;
+                if (e.classList && (e.classList.contains('n-app') || e.id === 'ln-boot')) return;
+                var r = e.getBoundingClientRect ? e.getBoundingClientRect() : { width: 0, height: 0, left: 0, top: 0 };
+                if (r.width < 1 || r.height < 1) { if (e.tagName !== 'BODY' && d > 0) return; }
+                var txt = '';
+                for (var i = 0; i < e.childNodes.length; i++) if (e.childNodes[i].nodeType === 3) txt += e.childNodes[i].nodeValue;
+                txt = txt.replace(/\s+/g, ' ').trim().slice(0, 50);
+                var cs = window.getComputedStyle(e);
+                out.push(new Array(d + 1).join(' ') + e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().replace(/\s+/g, '.') : '') +
+                    ' [' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ']' +
+                    ' fs=' + cs.fontSize + ' bg=' + cs.backgroundColor + (cs.backgroundImage !== 'none' ? ' bgi' : '') + (txt ? ' "' + txt + '"' : ''));
+                for (var j = 0; j < e.children.length; j++) walk(e.children[j], d + 1);
+            })(root, 0);
+            return out.join('\n');
+        }
+        setInterval(function () {
+            if (Date.now() - t0 > 25 * 60000) return;
+            try {
+                var a = Lampa.Activity.active();
+                if (!a || !/modss|online/i.test(String(a.component || '')) && !document.querySelector('.selectbox.animate, body.selectbox--open')) return;
+                var s = 'component=' + a.component + '\nbody=' + document.body.className + '\n' + outline(document.body);
+                if (s === last) return; last = s;
+                var x = new XMLHttpRequest(); x.open('POST', 'http://192.168.1.12:8765/mods', true); x.send(s);
+            } catch (e) {}
+        }, 3000);
+    })();
     var onFull = safe('card', function (e) {
         if (!e || e.type !== 'complite') return;
         if (e.object && e.object.ln_done) return;
