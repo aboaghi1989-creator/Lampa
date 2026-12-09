@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.11
+ * Lampa N v2.12
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.11';
+    var VERSION = '2.12';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2748,6 +2748,7 @@
         var d = m.data || {};
         if (m.type === 'ready') {
             this.ready = true; this.ok = true;
+            if (this.id === 'lnpv') mark('pvready');
             try { Lampa.Storage.set('ln_own_ok', true); } catch (e) {}
             if (this.pending && this.key) { this.pending = false; this.send(); }
             return;
@@ -2788,7 +2789,10 @@
             this.p = new OwnPlayer('lnpv');
             this.p.mount(w.querySelector('.n-pv__in'));
         },
-        usable: function () { return this.p && this.p.ok !== false && (this.p.ready || Lampa.Storage.get('ln_own_ok', false)); },
+        usable: function () {
+            if (!this.p) return true; // not started yet: play() starts it and the video waits until it is ready
+            return this.p.ok !== false && (this.p.ready || Lampa.Storage.get('ln_own_ok', false));
+        },
         place: function (target) {
             var r = target.getBoundingClientRect(), a = NAPP.el.getBoundingClientRect();
             var s = this.el.style;
@@ -2805,6 +2809,7 @@
         },
         play: function (target, owner, video, opt) {
             var me = this;
+            if (!this.el) this.init();
             this.stop();
             this.owner = owner;
             this.place(target);
@@ -3311,7 +3316,7 @@
                 var about = document.createElement('section');
                 about.className = 'n-sec n-set__about';
                 about.innerHTML = '<div class="n-set__big">Lampa N ' + esc(VERSION) + '</div><p>' + esc(L('Netflix-\u043e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u0434\u043b\u044f Lampa. \u0424\u0438\u043b\u044c\u043c\u044b \u0441\u043c\u043e\u0442\u0440\u044f\u0442\u0441\u044f \u0447\u0435\u0440\u0435\u0437 MODS\'s \u0438 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a\u0438 Lampa.', 'A Netflix-style look for Lampa. Films play through MODS\'s and Lampa\'s own sources.')) + '</p>' +
-                    '<p class="n-set__tm">' + esc(L('\u0417\u0430\u043f\u0443\u0441\u043a', 'Start-up')) + ': ' + [['loader', 'loader'], ['code', 'Lampa N'], ['ready', L('Lampa \u0433\u043e\u0442\u043e\u0432\u0430', 'Lampa ready')], ['prefetch', L('\u0433\u0435\u0440\u043e\u0439', 'hero data')], ['app', 'app'], ['home', L('\u0433\u043b\u0430\u0432\u043d\u0430\u044f', 'home')]].map(function (x) {
+                    '<p class="n-set__tm">' + esc(L('\u0417\u0430\u043f\u0443\u0441\u043a', 'Start-up')) + ': ' + [['loader', 'loader'], ['code', 'Lampa N'], ['ready', L('Lampa \u0433\u043e\u0442\u043e\u0432\u0430', 'Lampa ready')], ['prefetch', L('\u0433\u0435\u0440\u043e\u0439', 'hero data')], ['app', 'app'], ['home', L('\u0433\u043b\u0430\u0432\u043d\u0430\u044f', 'home')], ['pv', L('\u043f\u043b\u0435\u0435\u0440', 'player')], ['pvready', L('\u043f\u043b\u0435\u0435\u0440 \u0433\u043e\u0442\u043e\u0432', 'player ready')]].map(function (x) {
                         return esc(x[1]) + ' ' + (LNT[x[0]] ? (LNT[x[0]] / 1000).toFixed(1) + ' s' : '\u2013');
                     }).join(' \u00b7 ') + '</p>';
                 var all = $('<div class="n-btn n-f">' + esc(L('\u0412\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 Lampa', 'All Lampa settings')) + '</div>');
@@ -3947,14 +3952,17 @@
         NAPP.over = el.querySelector('.n-over');
         NAPP.saver = el.querySelector('.n-saver');
         document.body.appendChild(el);
-        PV.init();
+        // the trailer player (YouTube) is heavy for a TV: it starts once home is on screen
         document.documentElement.style.setProperty('--ln-watching', JSON.stringify(L('\u0412\u044b \u0441\u043c\u043e\u0442\u0440\u0438\u0442\u0435', "You're watching")));
     }
 
     function hideSplash() {
         if (!NAPP.splash || NAPP.splash.classList.contains('off')) return;
         mark('hero');
-        setTimeout(function () { NAPP.splash.classList.add('off'); mark('home'); }, 150);
+        setTimeout(function () {
+            NAPP.splash.classList.add('off'); mark('home');
+            setTimeout(function () { PV.init(); mark('pv'); }, 1500);
+        }, 150);
     }
 
     // Lampa is still starting while this runs: fetch the home hero and its pictures now,

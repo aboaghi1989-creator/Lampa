@@ -2,6 +2,8 @@
  * Lampa N loader
  * This small file rarely changes. Every time Lampa starts, it downloads the newest
  * lampa-n.js straight from GitHub, so updates arrive without any cache problems.
+ * If GitHub is slow and Lampa is already ready, the last saved copy starts at once
+ * and the fresh one is kept for the next start.
  * It runs inside Lampa. (Lampa.Extensions checks for that word to mark it as working.)
  */
 (function () {
@@ -37,7 +39,11 @@
         if (c && c.parentNode) c.parentNode.removeChild(c);
     }
 
+    var started = false;
+
     function run(code) {
+        if (started) return;
+        started = true;
         var s = document.createElement('script');
         s.type = 'text/javascript';
         try { s.appendChild(document.createTextNode(code)); }
@@ -73,7 +79,7 @@
             var code = x.responseText || '';
             if (x.status === 200 && code.indexOf('Lampa N') >= 0) {
                 save(code);
-                run(code);
+                run(code); // does nothing if the saved copy already started
             } else get(i + 1);
         };
         x.onerror = x.ontimeout = function () { get(i + 1); };
@@ -83,4 +89,13 @@
     try { window.ln_t_loader = window.performance.now(); } catch (e) {}
     cover();
     get(0);
+
+    // Lampa became ready and GitHub has not answered yet: don't keep Lampa N waiting
+    try {
+        if (!window.appready && window.Lampa && Lampa.Listener) {
+            Lampa.Listener.follow('app', function (e) {
+                if (e.type === 'ready' && !started) fromSaved();
+            });
+        }
+    } catch (e) {}
 })();

@@ -120,6 +120,7 @@
         var d = m.data || {};
         if (m.type === 'ready') {
             this.ready = true; this.ok = true;
+            if (this.id === 'lnpv') mark('pvready');
             try { Lampa.Storage.set('ln_own_ok', true); } catch (e) {}
             if (this.pending && this.key) { this.pending = false; this.send(); }
             return;
@@ -160,7 +161,10 @@
             this.p = new OwnPlayer('lnpv');
             this.p.mount(w.querySelector('.n-pv__in'));
         },
-        usable: function () { return this.p && this.p.ok !== false && (this.p.ready || Lampa.Storage.get('ln_own_ok', false)); },
+        usable: function () {
+            if (!this.p) return true; // not started yet: play() starts it and the video waits until it is ready
+            return this.p.ok !== false && (this.p.ready || Lampa.Storage.get('ln_own_ok', false));
+        },
         place: function (target) {
             var r = target.getBoundingClientRect(), a = NAPP.el.getBoundingClientRect();
             var s = this.el.style;
@@ -177,6 +181,7 @@
         },
         play: function (target, owner, video, opt) {
             var me = this;
+            if (!this.el) this.init();
             this.stop();
             this.owner = owner;
             this.place(target);

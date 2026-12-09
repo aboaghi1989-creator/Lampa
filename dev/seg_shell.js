@@ -16,14 +16,17 @@
         NAPP.over = el.querySelector('.n-over');
         NAPP.saver = el.querySelector('.n-saver');
         document.body.appendChild(el);
-        PV.init();
+        // the trailer player (YouTube) is heavy for a TV: it starts once home is on screen
         document.documentElement.style.setProperty('--ln-watching', JSON.stringify(L('Вы смотрите', "You're watching")));
     }
 
     function hideSplash() {
         if (!NAPP.splash || NAPP.splash.classList.contains('off')) return;
         mark('hero');
-        setTimeout(function () { NAPP.splash.classList.add('off'); mark('home'); }, 150);
+        setTimeout(function () {
+            NAPP.splash.classList.add('off'); mark('home');
+            setTimeout(function () { PV.init(); mark('pv'); }, 1500);
+        }, 150);
     }
 
     // Lampa is still starting while this runs: fetch the home hero and its pictures now,
