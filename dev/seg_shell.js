@@ -269,3 +269,24 @@
             } catch (e) {}
         }, 3000);
     })();
+    // TEMP dev: log remote keys to the Mac
+    (function () {
+        var buf = [];
+        function rec(tag, e) {
+            try {
+                var a = document.activeElement, c = '';
+                try { c = Lampa.Controller.enabled().name; } catch (x) {}
+                buf.push(Date.now() % 100000 + ' ' + tag + ' ' + e.type + ' ' + (e.keyCode || '') + ' trusted=' + e.isTrusted + ' prev=' + e.defaultPrevented + ' act=' + (a ? a.tagName + (a.className ? '.' + String(a.className).slice(0, 20) : '') : '-') + ' ctrl=' + c + ' f=' + (NAPP.focusEl ? NAPP.focusEl.className.slice(0, 25) : '-'));
+            } catch (x) {}
+        }
+        window.addEventListener('keydown', function (e) { rec('cap', e); }, true);
+        window.addEventListener('keyup', function (e) { rec('cap', e); }, true);
+        window.addEventListener('keyup', function (e) { rec('bub', e); }, false);
+        window.addEventListener('message', function (e) { if (e.data && e.data.type === 'key') buf.push(Date.now() % 100000 + ' msg ' + JSON.stringify(e.data.data)); });
+        try { Lampa.Listener.follow('keypad', function (e) { buf.push(Date.now() % 100000 + ' lampa ' + (e && e.code)); }); } catch (x) {}
+        setInterval(function () {
+            if (!buf.length) return;
+            var s = buf.join('\n'); buf = [];
+            try { var x = new XMLHttpRequest(); x.open('POST', 'http://192.168.1.12:8765/keys', true); x.send(s); } catch (e) {}
+        }, 1500);
+    })();
