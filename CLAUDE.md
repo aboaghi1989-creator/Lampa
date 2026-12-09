@@ -69,6 +69,13 @@ Done and on the TV up to 2.7 (2.8 and 2.9 built, need pushing): Netflix home wit
 
 ## Open work (in this order)
 
+Asked by Tony on 9 Dec 2026 for the next session (do these first):
+- **Sharper big pictures**: hero, details page and screensaver use TMDB w1280, stretched 1.5x on the TV (draws at 1920 wide). Use `original` (1920 or 3840 wide); on the 2 GB TCL keep only the picture on screen + the next one decoded.
+- **Keep pictures on the TV**: first check whether the image server's cache headers let the WebView keep them. Then save picture files on the TV's storage (IndexedDB blobs → object URLs; page is http://lampa.mx, so no Cache API / service worker), a few hundred MB, oldest removed first, survives restarts. Preload ahead: next tiles and rows below, hero list, the focused tile's details picture, the screensaver's next pictures.
+- **MODS's screens in the preview's MODS / MODSVoice design** (item 3 below). Tony is clear: everything must look one-to-one with the preview.
+- **Re-read all of Tony's messages of 9 Dec** and write one complete checklist (done / not done) before starting; he feels things are missing from the list.
+- Decided: keep Lampa N as its own app (that is what can be one-to-one); restyle Lampa's own screens (MODS's, player, torrents) in place; stop Lampa building its hidden classic home while Lampa N is open. No second "native" version.
+
 1. Confirm the new loader reached the TV (jsDelivr was throttled on 9 Dec): on restart the black N should show from ~7 s and Lampa's classic home must not flash; About shows a "loader" time.
 2. Start-up: after Lampa N opens, the TV is busy ~3.5 s (Lampa builds its classic home underneath, other plugins start). Ideas: build home rows after the hero, fewer rows at first.
 3. MODS's DOM is known now (see 2.21 above; outline captured by a temporary XHR to the Mac — the WebView is not debuggable). Build the approved **MODS** and **MODSVoice** designs (restyle or replace its pages; keep its playback).
