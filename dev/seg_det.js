@@ -8,6 +8,8 @@
 
     function openDetails(d, opt) {
         if (!d) return;
+        clearTimeout(NAPP.backInT);
+        if (NAPP.el) NAPP.el.classList.remove('n-back-in');
         opt = opt || {};
         stopTile(); stopHero(); PV.stop();
         var o = NAPP.over;
@@ -123,14 +125,7 @@
             }
             if (tv && full.next_episode_to_air && full.next_episode_to_air.air_date) extra.push('<span class="n-hot">' + esc(L('Новая серия ', 'New episode ')) + esc(shortDate(full.next_episode_to_air.air_date)) + '</span>');
             page.querySelector('.n-dp__meta').innerHTML = metaHtml(full) + extra.join('');
-            if (tv) {
-                var nx = nextEpisode(full);
-                page.n_next = nx;
-                if (nx) {
-                    var lab = nx.resume ? L('Продолжить', 'Resume') : L('Смотреть', 'Play');
-                    play.html(ICONS.play + '<span>' + esc(lab + ' S' + nx.s + ':E' + nx.e) + '</span>');
-                }
-            }
+            if (tv) { page.n_play = play; playLabel(page); }
 
             var cast = ((full.credits && full.credits.cast) || []).slice(0, 4).map(function (c) { return esc(c.name); }).join(', ');
             var crew = ((full.credits && full.credits.crew) || []).filter(function (c) { return c.job === 'Director' || c.job === 'Creator'; }).slice(0, 2).map(function (c) { return esc(c.name); }).join(', ');
@@ -176,13 +171,22 @@
         } catch (x) { return {}; }
     }
 
+    // Play's label on a series' details page; run again whenever Lampa N shows again (after watching)
+    function playLabel(page) {
+        if (!page || !page.n_play || !page.n_full) return;
+        var nx = nextEpisode(page.n_full);
+        page.n_next = nx;
+        var lab = !nx ? L('Смотреть', 'Play') : (nx.resume ? L('Продолжить', 'Resume') : L('Смотреть', 'Play')) + ' S' + nx.s + ':E' + nx.e;
+        page.n_play.html(ICONS.play + '<span>' + esc(lab) + '</span>');
+    }
+
     // the episode Play should start: the one left part-way, else the one after the last finished
     // (only episodes already out), else the first episode
     function nextEpisode(show) {
         var seasons = (show.seasons || []).filter(function (x) { return x.season_number > 0 && x.episode_count > 0; })
             .sort(function (a, b) { return a.season_number - b.season_number; });
         if (!seasons.length) return null;
-        var lastOut = show.last_episode_to_air || null;
+        var lastOut = show.last_episode_to_air && show.last_episode_to_air.season_number > 0 ? show.last_episode_to_air : null;
         function out(s, e) { return !lastOut || s < lastOut.season_number || (s === lastOut.season_number && e <= lastOut.episode_number); }
         var last = null;
         for (var i = 0; i < seasons.length; i++) {

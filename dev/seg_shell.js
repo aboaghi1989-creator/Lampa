@@ -90,6 +90,8 @@
         bootDrop(); // our own splash is up now: the start-up cover can go
         if (!NAPP.screen) go('home');
         else if (NAPP.focusEl) setFocus(NAPP.focusEl, true);
+        // back from watching: the details page's Play now names the next episode
+        try { if (NAPP.over && NAPP.over.classList.contains('on')) playLabel(NAPP.over.querySelector('.n-dp')); } catch (e) {}
         armSaver();
     }
 
