@@ -61,6 +61,23 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
 
     send('hello');
     send('dready');
+    try { // TEMP capability probe
+        var cs = ['avc1.640028', 'avc1.640032', 'avc1.640033', 'avc1.64002A', 'avc1.4d401f'], o = { ev: 'caps' };
+        cs.forEach(function (c) {
+            var t = 'video/mp4; codecs="' + c + ',mp4a.40.2"';
+            o[c] = (window.MediaSource && MediaSource.isTypeSupported(t) ? 'mse' : '-') + '/' + v.canPlayType(t);
+        });
+        o.hls = v.canPlayType('application/vnd.apple.mpegurl');
+        if (navigator.mediaCapabilities) {
+            navigator.mediaCapabilities.decodingInfo({ type: 'media-source', video: { contentType: 'video/mp4; codecs="avc1.640032"', width: 2580, height: 1080, bitrate: 3400000, framerate: 24 } }).then(function (r) {
+                send('dbg', { ev: 'mc2580', s: r.supported, sm: r.smooth, pe: r.powerEfficient });
+            });
+            navigator.mediaCapabilities.decodingInfo({ type: 'media-source', video: { contentType: 'video/mp4; codecs="avc1.640028"', width: 1920, height: 1080, bitrate: 3400000, framerate: 24 } }).then(function (r) {
+                send('dbg', { ev: 'mc1920', s: r.supported, sm: r.smooth, pe: r.powerEfficient });
+            });
+        }
+        setTimeout(function () { send('dbg', o); }, 300);
+    } catch (e) {}
 
     var s = document.createElement('script');
     s.src = 'https://www.youtube.com/iframe_api';
