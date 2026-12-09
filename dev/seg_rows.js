@@ -261,7 +261,7 @@
             '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
             (poster(d) ? '<img class="n-tile__po" data-src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
-            '<div class="n-tile__name">' + esc(titleOf(d)) + '</div>' +
+            '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '">' + esc(titleOf(d)) + '</div>' +
             '<div class="n-tile__bdgs">' + badgesHtml(d, 2) + '</div>' +
             (b ? '<div class="n-strip n-strip--' + b[0] + '">' + esc(b[0] === 'top' ? L('Топ-10', 'Top 10') : b[0] === 'wk' ? L('Топ-10', 'Top 10') : b[0] === 'soon' ? L('Скоро', 'Coming') : L('Новинка', 'New')) + '</div>' : '') +
             (top && (!b || b[0] !== 'top') ? '<div class="n-t10"><span>TOP</span><b>10</b></div>' : '') +
@@ -422,9 +422,39 @@
         });
     }
 
+    // Netflix tints the page around the hero card with the hero picture's colour
+    function heroTint(d) {
+        var tint = NAPP.el && NAPP.el.querySelector('.n-tint');
+        if (!tint) return;
+        var url = backdrop(d, 'w300');
+        if (!url) return;
+        PIC.get(url, function (u) {
+            var im = new Image();
+            if (!/^blob:/.test(u)) im.crossOrigin = 'anonymous';
+            im.onload = function () {
+                try {
+                    var c = document.createElement('canvas');
+                    c.width = 6; c.height = 4;
+                    var g = c.getContext('2d');
+                    g.drawImage(im, 0, 0, 6, 4);
+                    var px = g.getImageData(0, 0, 6, 4).data, r = 0, gg = 0, b = 0, n = 0;
+                    for (var i = 0; i < px.length; i += 4) { r += px[i]; gg += px[i + 1]; b += px[i + 2]; n++; }
+                    r /= n; gg /= n; b /= n;
+                    // keep the hue, make it deep and calm
+                    var mx = Math.max(r, gg, b, 1), k = 110 / mx;
+                    var col = 'rgba(' + Math.round(r * k) + ',' + Math.round(gg * k) + ',' + Math.round(b * k) + ',';
+                    tint.style.background = 'radial-gradient(120% 75% at 50% 28%,' + col + '.55) 0%,' + col + '.22) 45%,rgba(0,0,0,0) 80%)';
+                    tint.classList.add('on');
+                } catch (e) {}
+            };
+            im.src = u;
+        });
+    }
+
     function fillHero(hero, d) {
         hero.n_data = d;
         setBg(hero.querySelector('.n-hero__bg'), backdrop(d, 'w1280'));
+        heroTint(d);
         artFor(d, function (logo, clean, big) { if ((big || clean) && hero.n_data === d) setBg(hero.querySelector('.n-hero__bg'), big || clean); });
         var title = hero.querySelector('.n-hero__title');
         title.textContent = titleOf(d);
@@ -476,6 +506,8 @@
 
     function clearView() {
         stopTile(); stopHero();
+        var tint = NAPP.el.querySelector('.n-tint');
+        if (tint) tint.classList.remove('on');
         NAPP.view.innerHTML = '';
         NAPP.view.className = 'n-view';
         NAPP.focusEl = null;
@@ -489,11 +521,10 @@
         clearView();
         var f = SCREENS[screen] || SCREENS.home;
         safe('screen ' + screen, f)();
-        if (fromNav) {
-            var tab = NAPP.nav.querySelector('.n-nav__tab[data-go="' + screen + '"]');
-            if (tab) setFocus(tab, true);
-        }
-        NAPP.wantFocus = !fromNav;
+        // a tab picked in the top bar keeps the focus there (Netflix); pages without a tab (Settings) take it
+        var tab = fromNav && NAPP.nav.querySelector('.n-nav__tab[data-go="' + screen + '"]');
+        if (tab) setFocus(tab, true);
+        NAPP.wantFocus = !tab;
         var tries = 0, token = NAPP.goToken = (NAPP.goToken || 0) + 1;
         (function wait() {
             if (token !== NAPP.goToken || !NAPP.wantFocus) return;

@@ -40,6 +40,8 @@
         if (sec) sec.n_last = e;
         if (!inNav(e) && rootEl() === NAPP.el) NAPP.lastContent = e;
         NAPP.el.classList.toggle('n-in-nav', inNav(e));
+        // Netflix: the colour around the hero goes black once the rows have the focus
+        NAPP.el.classList.toggle('n-low', !!(e.closest && e.closest('.n-row')));
         activateRow(e, prev);
         bringIntoView(e, prev);
         if (!quiet) $(e).trigger('n:focus');
@@ -303,6 +305,8 @@
             if (NAPP.eps && NAPP.eps.classList.contains('on')) return closeEps();
             return closeDetails();
         }
+        // Settings: Back goes straight home
+        if (NAPP.screen === 'settings') return go('home');
         var cur = NAPP.focusEl;
         if (cur && !inNav(cur)) {
             var secs = sections(NAPP.view);
@@ -343,7 +347,7 @@
     function buildNav() {
         var n = document.createElement('nav');
         n.className = 'n-nav';
-        var html = '<div class="n-nav__left"><div class="n-nav__ava n-f" data-go="profile"><span>N</span></div></div><div class="n-nav__mid">' +
+        var html = '<div class="n-nav__left"><div class="n-nav__ava n-f" data-go="profile"><span>N</span></div></div><div class="n-nav__mid"><i class="n-nav__pill"></i>' +
             '<div class="n-nav__tab n-nav__tab--ico n-f" data-go="search">' + ICONS.search + '</div>';
         NAV.forEach(function (x) { html += '<div class="n-nav__tab n-f" data-go="' + x[0] + '">' + esc(L(x[1], x[2])) + '</div>'; });
         html += '</div><div class="n-nav__logo">N</div>';
@@ -355,6 +359,7 @@
         $(n).find('.n-nav__tab').each(function () {
             var it = this;
             $(it).on('n:enter', function () { go(it.getAttribute('data-go')); });
+            $(it).on('n:focus n:blur', function () { setTimeout(navPill, 0); });
         });
         $(n).find('.n-nav__ava').on('n:enter', openPop);
         $(n).find('.n-pop__item').each(function () {
@@ -374,6 +379,19 @@
         $(NAPP.nav).find('.n-nav__tab').each(function () {
             this.classList.toggle('is-cur', this.getAttribute('data-go') === NAPP.screen);
         });
+        navPill();
+    }
+
+    // Netflix: one pill slides between the tabs: white on the focused tab, grey on the current page
+    function navPill() {
+        var nav = NAPP.nav, pill = nav && nav.querySelector('.n-nav__pill');
+        if (!pill) return;
+        var t = nav.querySelector('.n-nav__tab.is-f') || nav.querySelector('.n-nav__tab.is-cur');
+        if (!t) { pill.style.opacity = '0'; return; }
+        pill.style.opacity = '1';
+        pill.style.left = t.offsetLeft + 'px';
+        pill.style.width = t.offsetWidth + 'px';
+        pill.classList.toggle('is-w', t.classList.contains('is-f'));
     }
 
     function openPop() {
