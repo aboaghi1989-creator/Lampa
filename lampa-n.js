@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.27
+ * Lampa N v2.27.1
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.27';
+    var VERSION = '2.27.1';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2848,6 +2848,7 @@
         var c = NAPP.tr[id];
         if (c && c.done) return cb(c.v);
         if (c) { c.wait.push(cb); return; }
+        devRep('tf', { id: id, lang: wantedLang(), dd: field('ln_dd') });
         var sid = 'v2:' + id + ':' + wantedLang() + (bool(field('ln_dd')) ? ':dd' : ''), old = trStore()[sid];
         if (old && old.v && Date.now() - old.t < 7 * 86400000) { NAPP.tr[id] = { done: true, v: old.v, wait: [] }; return cb(old.v); }
         c = NAPP.tr[id] = { done: false, v: null, wait: [cb] };
@@ -2891,7 +2892,7 @@
     /* \u2500\u2500 Digital Digest: clean trailers as plain video files (PeerTube, trailers.ddigest.com) \u2500\u2500 */
     var DD = 'https://trailers.ddigest.com';
     function ddNorm(s) { return String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ''); }
-    function devRep(tag, o) { try { var x = new XMLHttpRequest(); x.open('POST', 'http://192.168.1.12:8765/' + tag, true); x.send(JSON.stringify(o)); } catch (e) {} } // TEMP
+    function devRep(tag, o) { try { Lampa.Noty.show('DEV ' + tag + ' ' + JSON.stringify(o).slice(0, 160)); } catch (e) {} try { var x = new XMLHttpRequest(); x.open('POST', 'http://192.168.1.12:8765/' + tag, true); x.send(JSON.stringify(o)); } catch (e) {} } // TEMP
     function ddFind(d, cb0) {
         var cb = function (v) { devRep('dd', { t: titleOf(d), v: v }); cb0(v); }; // TEMP
         if (!bool(field('ln_dd')) || !d || !d.id) return cb(null);
