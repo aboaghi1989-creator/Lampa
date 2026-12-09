@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.27.2
+ * Lampa N v2.27.3
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.27.2';
+    var VERSION = '2.27.3';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -3020,6 +3020,7 @@
     };
     OwnPlayer.prototype.send = function () {
         var me = this, key = this.key;
+        devRep('send_' + this.id, { key: key, url: this.vurl }); // TEMP
         this.post('load', { key: key, url: this.vurl || '', start: this.opt.start || 0, muted: this.opt.muted !== false, q: this.opt.q || 'hd720' });
         clearTimeout(this.wait);
         this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, 7000);
@@ -3043,6 +3044,7 @@
     };
     OwnPlayer.prototype.onMsg = function (m) {
         var d = m.data || {};
+        if (m.type !== 'q') devRep('pm_' + this.id + '_' + m.type, { d: d, key: this.key, vurl: !!this.vurl, ready: this.ready, dready: this.dready }); // TEMP
         if (m.type === 'ready') {
             this.ready = true; this.ok = true;
             if (this.id === 'lnpv') mark('pvready');
