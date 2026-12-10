@@ -724,13 +724,14 @@
         ['details', 'Карточка', 'Details screen', 'Что показывать в карточке фильма или сериала.', 'What the details screen shows.',
             ['ln_ends_at', 'ln_new_episode']],
         ['watch', 'Просмотр', 'Watching', 'Куда ведёт кнопка «Смотреть» и серия в списке эпизодов.', 'Where Play and an episode in the episode list take you.',
-            ['ln_play_src', 'ln_first', 'ln_second', 'ln_third', 'ln_size', 'ln_hdr', 'ln_player', 'ln_dev']],
+            ['ln_play_src', 'ln_first', 'ln_second', 'ln_third', 'ln_size', 'ln_hdr', 'ln_player', 'ln_nv_app', 'ln_dev']],
         ['remote', 'Кнопки пульта', 'Remote buttons', 'Цветные кнопки пульта.', 'The coloured remote buttons.',
             ['ln_color_keys']],
         ['about', 'О Lampa N', 'About', '', '', []]
     ];
 
     function setValue(p) {
+        if (p.type === 'button') { var ver = Lampa.Storage.get('ln_nv_ver', ''); return { text: ver ? '1.' + ver + ' · ' + L('Обновить', 'Update') : L('Установить', 'Install'), cls: '' }; }
         var v = Lampa.Storage.get(p.name, p.def);
         if (p.type === 'trigger') { var on = v === true || v === 'true'; return { text: on ? L('Вкл', 'On') : L('Выкл', 'Off'), cls: on ? 'is-on' : 'is-off' }; }
         var vals = p.values || {};
@@ -738,6 +739,7 @@
     }
 
     function setNext(p) {
+        if (p.type === 'button') { try { p.onChange(); } catch (e) {} return; }
         var v = Lampa.Storage.get(p.name, p.def);
         if (p.type === 'trigger') v = !(v === true || v === 'true');
         else {

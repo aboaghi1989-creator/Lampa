@@ -55,6 +55,9 @@ class PlayerTest {
         assertEquals(0, Hdr.place(buf(32, 33, 34, 19), 0, 32)); assertEquals(8, Hdr.place(buf(35, 32, 19), 0, 24)); assertEquals(-1, Hdr.place(buf(1), 0, 8))
         val own = buf(39, 19); own.put(6, 137.toByte()); assertEquals(-2, Hdr.place(own, 0, 16))
     }
+    @Test fun update() {
+        assertEquals(3, Upd.number("player-3")); assertEquals(0, Upd.number("2.79")); assertTrue(Upd.newer(3, 2)); assertTrue(!Upd.newer(2, 2))
+    }
     @Test fun report() {
         Report.set("abcdefgh1", """{"state":"end"}""")
         assertEquals("""{"state":"end"}""", Report.answer("GET /r/abcdefgh1?x=1 HTTP/1.1"))

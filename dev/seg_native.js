@@ -4,6 +4,16 @@
        The page's timers stand still while the app is in front. LN_NV: the tests' stand-in. */
     var NV = {
         on: false, data: null,
+        // Settings → Watching → Lampa N player: the player updates itself from GitHub; not on this TV: how to get it
+        update: function () {
+            var t0 = Date.now();
+            Lampa.Storage.set('ln_nv_no', '0');
+            try { window.location.href = 'intent://update#Intent;component=app.lampan.player/.UpdateActivity;S.lang=' + L('ru', 'en') + ';end'; } catch (e) {}
+            // the page's timers stand still while the player's screen is up
+            setTimeout(function () {
+                if (Date.now() - t0 < 3500 && !document.hidden) try { Lampa.Noty.show(L('Плеера нет на этом ТВ: установите его один раз через приложение Downloader, ссылка в описании', 'The player isn’t on this TV yet: install it once with the Downloader app, the link is in the description')); } catch (e) {}
+            }, 2000);
+        },
         can: function () {
             if (window.LN_NV) return true;
             // not installed on this TV: asked again after a day
@@ -117,6 +127,7 @@
                     if (r && r.state === 'play') {
                         me.n = 0; me.heard = r;
                         if (Lampa.Storage.get('ln_nv_ok', '') != 1) Lampa.Storage.set('ln_nv_ok', 1);
+                        if (r.v && Lampa.Storage.get('ln_nv_ver', '') != r.v) Lampa.Storage.set('ln_nv_ver', r.v);
                         // the page is in front again, but the player never said good-bye (opened from the TV's home row)
                         if (r.front === false) { if (++me.away > 12) return me.end(Object.assign({}, r, { state: 'end', end: 'user' })); }
                         else me.away = 0;

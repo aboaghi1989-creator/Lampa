@@ -7,8 +7,9 @@ android {
         applicationId = "app.lampan.player"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // player/VERSION: one up whenever the player changes; published on GitHub as player-N, which the Settings button installs
+        versionCode = rootProject.file("VERSION").readText().trim().toInt()
+        versionName = "1.$versionCode"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
     buildTypes {
@@ -21,6 +22,7 @@ android {
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    buildFeatures { buildConfig = true }
     packaging { jniLibs.useLegacyPackaging = false }
 }
 

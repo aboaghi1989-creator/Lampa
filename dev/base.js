@@ -211,6 +211,8 @@
             ln_size: { ru: 'Размер файла MODS\'s', en: 'MODS\'s file size' },
             ln_size_d: { ru: 'Для медленного интернета: большие файлы пропускаются, берётся версия поменьше или следующий источник. Размер для фильма; серии считаются по длине (2 часа = весь размер).', en: 'For slower internet: bigger files are skipped for a smaller version or the next source. Meant for a film; an episode counts by its length (2 hours = the full size).' },
             ln_size_any: { ru: 'Любой', en: 'Any size' },
+            ln_nv_app: { ru: 'Плеер Lampa N', en: 'Lampa N player' },
+            ln_nv_app_d: { ru: 'Устанавливает новую версию плеера с GitHub. На новом ТВ сначала один раз через приложение Downloader: github.com/aboaghi1989-creator/Lampa/releases/latest/download/lampan-player.apk', en: 'Installs the newest player from GitHub. On a new TV, install it once with the Downloader app: github.com/aboaghi1989-creator/Lampa/releases/latest/download/lampan-player.apk' },
             ln_hdr: { ru: 'Яркость HDR', en: 'HDR brightness' },
             ln_hdr_d: { ru: 'Для HDR без данных о яркости (FXpro, ManGo). На Dolby Vision не влияет.', en: 'For HDR films that come without brightness data (FXpro, ManGo). Dolby Vision is not affected.' },
             ln_hdr_std: { ru: 'Обычная', en: 'Standard' },
@@ -3348,6 +3350,7 @@
         param('ln_third', 'select', 'mango', 'ln_third', 'ln_third_d', others, srcForget);
         param('ln_size', 'select', 'any', 'ln_size', 'ln_size_d', { '30': L('до 30 ГБ', 'up to 30 GB'), '50': L('до 50 ГБ', 'up to 50 GB'), '80': L('до 80 ГБ', 'up to 80 GB'), any: t('ln_size_any') }, srcForget);
         param('ln_hdr', 'select', 'std', 'ln_hdr', 'ln_hdr_d', { std: t('ln_hdr_std'), bright: t('ln_hdr_bright') });
+        param('ln_nv_app', 'button', null, 'ln_nv_app', 'ln_nv_app_d', null, function () { NV.update(); });
         param('ln_dev', 'trigger', false, 'ln_dev', 'ln_dev_d');
         param('ln_saver', 'select', '5', 'ln_saver', 'ln_saver_d', { '0': t('ln_off'), '3': '3 ' + t('ln_min'), '5': '5 ' + t('ln_min'), '10': '10 ' + t('ln_min') });
         param('ln_ntheme', 'trigger', true, 'ln_ntheme', 'ln_ntheme_d', null, applyN);

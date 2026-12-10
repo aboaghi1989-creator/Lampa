@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.79
+ * Lampa N v2.80
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.79';
+    var VERSION = '2.80';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -211,6 +211,8 @@
             ln_size: { ru: '\u0420\u0430\u0437\u043c\u0435\u0440 \u0444\u0430\u0439\u043b\u0430 MODS\'s', en: 'MODS\'s file size' },
             ln_size_d: { ru: '\u0414\u043b\u044f \u043c\u0435\u0434\u043b\u0435\u043d\u043d\u043e\u0433\u043e \u0438\u043d\u0442\u0435\u0440\u043d\u0435\u0442\u0430: \u0431\u043e\u043b\u044c\u0448\u0438\u0435 \u0444\u0430\u0439\u043b\u044b \u043f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u044e\u0442\u0441\u044f, \u0431\u0435\u0440\u0451\u0442\u0441\u044f \u0432\u0435\u0440\u0441\u0438\u044f \u043f\u043e\u043c\u0435\u043d\u044c\u0448\u0435 \u0438\u043b\u0438 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u0439 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a. \u0420\u0430\u0437\u043c\u0435\u0440 \u0434\u043b\u044f \u0444\u0438\u043b\u044c\u043c\u0430; \u0441\u0435\u0440\u0438\u0438 \u0441\u0447\u0438\u0442\u0430\u044e\u0442\u0441\u044f \u043f\u043e \u0434\u043b\u0438\u043d\u0435 (2 \u0447\u0430\u0441\u0430 = \u0432\u0435\u0441\u044c \u0440\u0430\u0437\u043c\u0435\u0440).', en: 'For slower internet: bigger files are skipped for a smaller version or the next source. Meant for a film; an episode counts by its length (2 hours = the full size).' },
             ln_size_any: { ru: '\u041b\u044e\u0431\u043e\u0439', en: 'Any size' },
+            ln_nv_app: { ru: '\u041f\u043b\u0435\u0435\u0440 Lampa N', en: 'Lampa N player' },
+            ln_nv_app_d: { ru: '\u0423\u0441\u0442\u0430\u043d\u0430\u0432\u043b\u0438\u0432\u0430\u0435\u0442 \u043d\u043e\u0432\u0443\u044e \u0432\u0435\u0440\u0441\u0438\u044e \u043f\u043b\u0435\u0435\u0440\u0430 \u0441 GitHub. \u041d\u0430 \u043d\u043e\u0432\u043e\u043c \u0422\u0412 \u0441\u043d\u0430\u0447\u0430\u043b\u0430 \u043e\u0434\u0438\u043d \u0440\u0430\u0437 \u0447\u0435\u0440\u0435\u0437 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 Downloader: github.com/aboaghi1989-creator/Lampa/releases/latest/download/lampan-player.apk', en: 'Installs the newest player from GitHub. On a new TV, install it once with the Downloader app: github.com/aboaghi1989-creator/Lampa/releases/latest/download/lampan-player.apk' },
             ln_hdr: { ru: '\u042f\u0440\u043a\u043e\u0441\u0442\u044c HDR', en: 'HDR brightness' },
             ln_hdr_d: { ru: '\u0414\u043b\u044f HDR \u0431\u0435\u0437 \u0434\u0430\u043d\u043d\u044b\u0445 \u043e \u044f\u0440\u043a\u043e\u0441\u0442\u0438 (FXpro, ManGo). \u041d\u0430 Dolby Vision \u043d\u0435 \u0432\u043b\u0438\u044f\u0435\u0442.', en: 'For HDR films that come without brightness data (FXpro, ManGo). Dolby Vision is not affected.' },
             ln_hdr_std: { ru: '\u041e\u0431\u044b\u0447\u043d\u0430\u044f', en: 'Standard' },
@@ -4209,13 +4211,14 @@
         ['details', '\u041a\u0430\u0440\u0442\u043e\u0447\u043a\u0430', 'Details screen', '\u0427\u0442\u043e \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u0432 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0435 \u0444\u0438\u043b\u044c\u043c\u0430 \u0438\u043b\u0438 \u0441\u0435\u0440\u0438\u0430\u043b\u0430.', 'What the details screen shows.',
             ['ln_ends_at', 'ln_new_episode']],
         ['watch', '\u041f\u0440\u043e\u0441\u043c\u043e\u0442\u0440', 'Watching', '\u041a\u0443\u0434\u0430 \u0432\u0435\u0434\u0451\u0442 \u043a\u043d\u043e\u043f\u043a\u0430 \u00ab\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c\u00bb \u0438 \u0441\u0435\u0440\u0438\u044f \u0432 \u0441\u043f\u0438\u0441\u043a\u0435 \u044d\u043f\u0438\u0437\u043e\u0434\u043e\u0432.', 'Where Play and an episode in the episode list take you.',
-            ['ln_play_src', 'ln_first', 'ln_second', 'ln_third', 'ln_size', 'ln_hdr', 'ln_player', 'ln_dev']],
+            ['ln_play_src', 'ln_first', 'ln_second', 'ln_third', 'ln_size', 'ln_hdr', 'ln_player', 'ln_nv_app', 'ln_dev']],
         ['remote', '\u041a\u043d\u043e\u043f\u043a\u0438 \u043f\u0443\u043b\u044c\u0442\u0430', 'Remote buttons', '\u0426\u0432\u0435\u0442\u043d\u044b\u0435 \u043a\u043d\u043e\u043f\u043a\u0438 \u043f\u0443\u043b\u044c\u0442\u0430.', 'The coloured remote buttons.',
             ['ln_color_keys']],
         ['about', '\u041e Lampa N', 'About', '', '', []]
     ];
 
     function setValue(p) {
+        if (p.type === 'button') { var ver = Lampa.Storage.get('ln_nv_ver', ''); return { text: ver ? '1.' + ver + ' \u00b7 ' + L('\u041e\u0431\u043d\u043e\u0432\u0438\u0442\u044c', 'Update') : L('\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c', 'Install'), cls: '' }; }
         var v = Lampa.Storage.get(p.name, p.def);
         if (p.type === 'trigger') { var on = v === true || v === 'true'; return { text: on ? L('\u0412\u043a\u043b', 'On') : L('\u0412\u044b\u043a\u043b', 'Off'), cls: on ? 'is-on' : 'is-off' }; }
         var vals = p.values || {};
@@ -4223,6 +4226,7 @@
     }
 
     function setNext(p) {
+        if (p.type === 'button') { try { p.onChange(); } catch (e) {} return; }
         var v = Lampa.Storage.get(p.name, p.def);
         if (p.type === 'trigger') v = !(v === true || v === 'true');
         else {
@@ -5451,6 +5455,16 @@
        The page's timers stand still while the app is in front. LN_NV: the tests' stand-in. */
     var NV = {
         on: false, data: null,
+        // Settings \u2192 Watching \u2192 Lampa N player: the player updates itself from GitHub; not on this TV: how to get it
+        update: function () {
+            var t0 = Date.now();
+            Lampa.Storage.set('ln_nv_no', '0');
+            try { window.location.href = 'intent://update#Intent;component=app.lampan.player/.UpdateActivity;S.lang=' + L('ru', 'en') + ';end'; } catch (e) {}
+            // the page's timers stand still while the player's screen is up
+            setTimeout(function () {
+                if (Date.now() - t0 < 3500 && !document.hidden) try { Lampa.Noty.show(L('\u041f\u043b\u0435\u0435\u0440\u0430 \u043d\u0435\u0442 \u043d\u0430 \u044d\u0442\u043e\u043c \u0422\u0412: \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u0435 \u0435\u0433\u043e \u043e\u0434\u0438\u043d \u0440\u0430\u0437 \u0447\u0435\u0440\u0435\u0437 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 Downloader, \u0441\u0441\u044b\u043b\u043a\u0430 \u0432 \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u0438', 'The player isn\u2019t on this TV yet: install it once with the Downloader app, the link is in the description')); } catch (e) {}
+            }, 2000);
+        },
         can: function () {
             if (window.LN_NV) return true;
             // not installed on this TV: asked again after a day
@@ -5564,6 +5578,7 @@
                     if (r && r.state === 'play') {
                         me.n = 0; me.heard = r;
                         if (Lampa.Storage.get('ln_nv_ok', '') != 1) Lampa.Storage.set('ln_nv_ok', 1);
+                        if (r.v && Lampa.Storage.get('ln_nv_ver', '') != r.v) Lampa.Storage.set('ln_nv_ver', r.v);
                         // the page is in front again, but the player never said good-bye (opened from the TV's home row)
                         if (r.front === false) { if (++me.away > 12) return me.end(Object.assign({}, r, { state: 'end', end: 'user' })); }
                         else me.away = 0;
@@ -7227,6 +7242,7 @@
         param('ln_third', 'select', 'mango', 'ln_third', 'ln_third_d', others, srcForget);
         param('ln_size', 'select', 'any', 'ln_size', 'ln_size_d', { '30': L('\u0434\u043e 30 \u0413\u0411', 'up to 30 GB'), '50': L('\u0434\u043e 50 \u0413\u0411', 'up to 50 GB'), '80': L('\u0434\u043e 80 \u0413\u0411', 'up to 80 GB'), any: t('ln_size_any') }, srcForget);
         param('ln_hdr', 'select', 'std', 'ln_hdr', 'ln_hdr_d', { std: t('ln_hdr_std'), bright: t('ln_hdr_bright') });
+        param('ln_nv_app', 'button', null, 'ln_nv_app', 'ln_nv_app_d', null, function () { NV.update(); });
         param('ln_dev', 'trigger', false, 'ln_dev', 'ln_dev_d');
         param('ln_saver', 'select', '5', 'ln_saver', 'ln_saver_d', { '0': t('ln_off'), '3': '3 ' + t('ln_min'), '5': '5 ' + t('ln_min'), '10': '10 ' + t('ln_min') });
         param('ln_ntheme', 'trigger', true, 'ln_ntheme', 'ln_ntheme_d', null, applyN);

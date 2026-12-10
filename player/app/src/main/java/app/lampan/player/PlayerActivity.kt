@@ -191,7 +191,7 @@ class PlayerActivity : Activity() {
         val v = p?.videoFormat; val a = p?.audioFormat
         Report.set(film.token, JSONObject().put("state", state).put("end", end).put("why", why).put("extra", extra)
             .put("pos", position() / 1000.0).put("dur", duration() / 1000.0).put("shown", shown).put("again", again).put("front", front).put("ms", readyMs).put("inList", listed)
-            .put("moved", moves > 0).put("s", film.season).put("e", film.episode).put("done", done).put("voice", film.voice).put("fit", fit)
+            .put("moved", moves > 0).put("s", film.season).put("e", film.episode).put("done", done).put("voice", film.voice).put("fit", fit).put("v", BuildConfig.VERSION_CODE)
             .put("height", v?.let { maxOf(it.height, (it.width / 1.778f).roundToInt()) } ?: 0)
             .put("fmt", listOfNotNull(v?.let { "${it.width}x${it.height} ${short(it)}${if (hdr(it)) " HDR" else ""}" }, a?.let { short(it) + " " + it.channelCount }).joinToString(" · "))
             .put("frames", p?.videoDecoderCounters?.let { it.ensureUpdated(); it.renderedOutputBufferCount } ?: 0).put("lost", lost()).toString())
