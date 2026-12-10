@@ -296,6 +296,7 @@
         el.className = 'n-tile n-f';
         el.innerHTML = tileHtml(d, opt);
         el.n_data = d;
+        el.n_opt = opt;
         applyWhere(el, d);
         $(el).on('n:focus', function () { onTileFocus(el, d); });
         $(el).on('n:blur', function () { if (NAPP.tileEl === el) stopTile(); });
@@ -421,21 +422,40 @@
         var holder = document.createElement('div');
         holder.className = 'n-hold';
         parent.appendChild(holder);
-        (opt.load || function (f) { tmdb(path, f); })(function (j) {
-            var res = ((j && j.results) || []).filter(function (r) { return r && r.backdrop_path && r.media_type !== 'person'; });
+        // a row of a list with more pages goes on to the right (catalogue, seg_cat); Top 10 and own lists do not
+        var paged = !opt.rank && !opt.load;
+        var fetch = opt.pager || function (page, f) { tmdb(page > 1 ? path + (path.indexOf('?') >= 0 ? '&' : '?') + 'page=' + page : path, f); };
+        function clean(j) {
+            var res = ((j && j.results) || []).filter(function (r) { return r && r.id && r.backdrop_path && r.media_type !== 'person'; });
             if (opt.tv) res.forEach(function (r) { if (!r.name && r.title) r.name = r.title; if (!r.media_type) r.media_type = 'tv'; });
             if (opt.filter) res = res.filter(opt.filter);
+            return res;
+        }
+        var scroll = parent;
+        function gone() { if (holder.parentNode) holder.parentNode.removeChild(holder); catAfter(scroll); }
+        (opt.load || function (f) { fetch(1, f); })(function (j) {
+            if (!holder.parentNode || (NAPP.view && !NAPP.view.contains(holder))) return;   // that page was left
+            var res = clean(j), seen = {};
             if (opt.sort) res.sort(opt.sort);
-            res = res.slice(0, opt.rank ? 10 : 20);
-            if (!holder.parentNode) return;
-            if (!res.length) { holder.parentNode.removeChild(holder); return; }
+            res = res.filter(function (d) { var k = catKey(d); if (seen[k]) return false; seen[k] = 1; return true; });
+            var first = res.slice(0, opt.rank ? 10 : 20);
+            if (!first.length) return gone();
+            if (opt.cat && catSame(scroll, first)) return gone();
+            catNote(scroll, first);
             var urls = [];
-            res.forEach(function (d) { urls.push(backdrop(d, 'w300'), poster(d)); });
+            first.forEach(function (d) { urls.push(backdrop(d, 'w300'), poster(d)); });
             PIC.warm(urls, function () {
                 if (!holder.parentNode) return;
-                var row = makeRow(title, res, opt);
+                var row = makeRow(title, first, opt);
+                if (paged) {
+                    // the rest of page 1 stays for the next step; it is shown before page 2 is asked for
+                    var s2 = {};
+                    first.forEach(function (d) { s2[catKey(d)] = 1; });
+                    row.n_cat = { fetch: fetch, clean: clean, page: 1, pages: Math.min((j && j.total_pages) || 1, 500), seen: s2, rest: res.slice(first.length) };
+                }
                 holder.parentNode.replaceChild(row, holder);
-                if (opt.after) opt.after(res);
+                if (opt.after) opt.after(first);
+                catAfter(scroll);
             });
         });
     }
@@ -668,6 +688,7 @@
         var my = listCards('book');
         if (my.length) scroll.appendChild(makeRow(L('Мой список', 'My list'), my.slice(0, 20)));
         lazyRow(scroll, L('Сериалы, получившие признание критиков', 'Critically acclaimed series'), 'discover/tv?sort_by=vote_average.desc&vote_count.gte=1500', { tv: true });
+        catFeed(scroll, 'home');
     };
 
     function genreScreen(kind) {
@@ -685,6 +706,7 @@
             if (!nm) return;
             lazyRow(scroll, L(nm[0], nm[1]), base + 'sort_by=popularity.desc&vote_count.gte=100&with_genres=' + g, { tv: tv });
         });
+        catFeed(scroll, kind);
     }
 
     SCREENS.movies = function () { genreScreen('movies'); };

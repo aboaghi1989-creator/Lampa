@@ -39,6 +39,7 @@
         var sec = e.closest('.n-sec');
         if (sec) sec.n_last = e;
         if (!inNav(e) && rootEl() === NAPP.el) NAPP.lastContent = e;
+        catFocus(e);
         NAPP.el.classList.toggle('n-in-nav', inNav(e));
         // Netflix: the colour around the hero goes black once the rows have the focus
         NAPP.el.classList.toggle('n-low', !!(e.closest && e.closest('.n-row')));
@@ -96,6 +97,7 @@
     }
 
     function loadPosters(row) {
+        row.n_pl = 1;
         var imgs = row.querySelectorAll('img[data-src]');
         for (var i = 0; i < imgs.length; i++) { imgs[i].src = PIC.src(imgs[i].getAttribute('data-src')); imgs[i].removeAttribute('data-src'); }
     }

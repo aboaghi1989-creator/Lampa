@@ -20,7 +20,12 @@
         if (NAPP.cache[ck] && Date.now() - NAPP.cache[ck].t < 20 * 60000) return cb(NAPP.cache[ck].d);
         var direct = 'https://api.themoviedb.org/3/' + full;
         var relay = (Lampa.TMDB && Lampa.TMDB.api) ? Lampa.TMDB.api(full) : direct;
-        function ok(j) { NAPP.cache[ck] = { t: Date.now(), d: j }; cb(j); }
+        function ok(j) {
+            NAPP.cache[ck] = { t: Date.now(), d: j };
+            var ks = Object.keys(NAPP.cache);
+            if (ks.length > 300) ks.sort(function (a, b) { return NAPP.cache[a].t - NAPP.cache[b].t; }).slice(0, 100).forEach(function (k) { delete NAPP.cache[k]; });
+            cb(j);
+        }
         getJSON(relay, function (j) {
             if (j && (j.results || j.id || j.episodes || j.cast)) ok(j);
             else if (relay !== direct) getJSON(direct, ok, function () { cb(null); });
