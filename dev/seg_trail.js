@@ -275,12 +275,12 @@
                 return;
             }
             if (d.state === 1 && !this.playing) {
-                this.playing = true; clearTimeout(this.wait);
+                this.playing = true; this.since = Date.now(); clearTimeout(this.wait);
                 var t0 = this.opt && this.opt.t0, tPlay = t0 ? Date.now() - t0 : 0, what = (this.opt && this.opt.what) || '';
                 var vol = this.opt && this.opt.volume, me = this, key = this.key;
                 // a short beat after the picture moves (the crop already hides YouTube's title bar); a plain video shows at once
                 clearTimeout(this.reveal);
-                this.reveal = setTimeout(function () {
+                this.show = function () {
                     if (me.key !== key || !me.cb) return;
                     // sound starts with the picture, not over the still before it
                     if (vol > 0) me.post('unmute', { volume: vol });
@@ -288,7 +288,8 @@
                     if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what + (me.vurl ? ' DD' : ''), look: (me.opt && me.opt.tl) || 0, play: tPlay, shown: Date.now() - t0, key: key, q: d.q || '' }]).slice(-6); }
                 // YouTube draws a pause mark in the middle for ~3 s after a start: tiny on a tile, plain to see on the
                 // big home picture or a details page, so those keep their picture until it is gone
-                }, this.vurl ? 60 : (what === 'tile' ? 500 : 2800));
+                };
+                this.reveal = setTimeout(this.show, this.vurl ? 60 : (what === 'tile' ? 500 : 2800));
             }
             if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
         }
@@ -435,7 +436,11 @@
             void this.el.offsetWidth;
             this.place(target);
             this.el.style.transition = '';
-            if (on) setTimeout(function () { if (me.owner === owner && me.p.cb && me.p.playing) me.p.cb(true); }, 60);
+            if (!this.p.playing) return; // still loading: it shows itself when it plays
+            // a tile shows YouTube's trailer early, with the small pause mark: full screen waits until the mark is gone
+            var left = this.p.vurl ? 60 : Math.max(60, 2800 - (Date.now() - (this.p.since || 0)));
+            clearTimeout(this.p.reveal);
+            this.p.reveal = setTimeout(on ? function () { if (me.owner === owner && me.p.cb && me.p.playing) me.p.cb(true); } : this.p.show, left);
         },
         play: function (target, owner, video, opt, onShown) {
             if (!canPlay()) return; // a late answer: Lampa N is hidden, or a film, a trailer or the screensaver is on
