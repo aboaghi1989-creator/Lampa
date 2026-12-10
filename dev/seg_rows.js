@@ -724,7 +724,7 @@
         ['details', 'Карточка', 'Details screen', 'Что показывать в карточке фильма или сериала.', 'What the details screen shows.',
             ['ln_ends_at', 'ln_new_episode']],
         ['watch', 'Просмотр', 'Watching', 'Куда ведёт кнопка «Смотреть» и серия в списке эпизодов.', 'Where Play and an episode in the episode list take you.',
-            ['ln_play_src']],
+            ['ln_play_src', 'ln_player']],
         ['remote', 'Кнопки пульта', 'Remote buttons', 'Цветные кнопки пульта.', 'The coloured remote buttons.',
             ['ln_color_keys']],
         ['about', 'О Lampa N', 'About', '', '', []]
@@ -776,6 +776,7 @@
                     (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('Трейлеры (поиск / видео / показ)', 'Trailers (found / video / shown)')) + ': ' + LNT.tr.map(function (x) {
                         return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s' + (x.q ? ' ' + esc(String(x.q).replace('hd', '').replace('large', '480').replace('medium', '360')) : '');
                     }).join(' · ') + '</p>' : '') +
+                    (LNT.play ? '<p class="n-set__tm">' + esc(L('Последний фильм', 'Last film')) + ': ' + esc([LNT.play.src, LNT.play.how, LNT.play.fmt, LNT.play.ms ? (LNT.play.ms / 1000).toFixed(1) + ' s' : ''].filter(Boolean).join(' · ')) + '</p>' : '') +
                     '<p class="n-set__tm">' + esc(L('Картинки на ТВ', 'Pictures kept on the TV')) + ': ' + esc(PIC.info()) + '</p>';
                 var all = $('<div class="n-btn n-f">' + esc(L('Все настройки Lampa', 'All Lampa settings')) + '</div>');
                 all.on('n:enter', function () { try { Lampa.Controller.toggle('settings'); } catch (e) {} });

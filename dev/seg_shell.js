@@ -213,6 +213,7 @@
         PIC.open();
         // any film or trailer in Lampa's own player: Lampa N's trailer stops at once
         try { Lampa.Player.listener.follow('start', function () { stopTile(); stopHero(); PV.stop(); clearTimeout(NAPP.detTimer); }); } catch (e) {}
+        NP.init();
         Lampa.Component.add('lampa_n_app', AppComponent);
         // Any other screen showing: keep the app hidden
         Lampa.Listener.follow('activity', function (e) {
@@ -240,7 +241,11 @@
         menuEntry();
         Lampa.Listener.follow('activity', function () { setTimeout(menuEntry, 50); });
         Lampa.Listener.follow('activity', function (e) {
-            if (e && e.type === 'start' && /modss/i.test(String(e.component || ''))) modsEpisode(e.object);
+            if (e && e.type === 'start' && GO.on) {
+                if (e.component === 'lampa_n_app') GO.done();               // Back while it was starting
+                else if (e.component !== 'full') { NAPP.wantEp = null; GO.page(e.object); }
+            }
+            else if (e && e.type === 'start' && /modss/i.test(String(e.component || ''))) modsEpisode(e.object);
             if (e && e.type === 'start') { if (/modss/i.test(String(e.component || ''))) MODS.on(e.object); else MODS.off(); }
         });
         try { Lampa.Controller.listener.follow('toggle', function (e) { document.body.classList.toggle('ln-mods-head', !!(e && e.name === 'head')); }); } catch (e) {}

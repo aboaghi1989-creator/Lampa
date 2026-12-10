@@ -78,9 +78,10 @@
     // where Play goes: MODS's, Lampa N's torrents, an online source from Lampa's list (Filmix, BWA…) or Lampa's own menu
     function playSource() { return String(field('ln_play_src') || 'mods'); }
 
-    function openFull(d, ctx) {
+    // how: {src: another source this once, plain: show the source's own page}
+    function openFull(d, ctx, how) {
         if (!d) return;
-        var srcPick = playSource();
+        var srcPick = (how && how.src) || playSource();
         if (srcPick === 'torrents') {
             // this title's page is open already: its torrents open over it, so Back goes one step
             var pg = overOn() && NAPP.over.querySelector('.n-dp');
@@ -96,17 +97,19 @@
         if (isTv(d) && !d.name && d.title) d.name = d.title;
         if (isTv(d) && !d.original_name) d.original_name = d.original_title || d.name;
         var obj = { url: d.url || '', component: 'full', id: d.id, method: isTv(d) ? 'tv' : 'movie', card: d, source: src, page: 1, ln_auto: srcPick !== 'ask', ln_src: srcPick, ln_ctx: ctx || null };
+        if (srcPick !== 'ask' && !(how && how.plain)) GO.start(d, ctx); else { GO.on = false; GO.direct = false; }
         Lampa.Activity.push(obj);
         if (srcPick !== 'ask') autoWatch(obj);
     }
 
     // Press the card's watch button for the user (MODS's first), behind a black loading screen
-    function loadCover(on) {
+    function loadCover(on, go) {
+        if (GO.on && !go) return; // a film is starting: its picture stays until the film is there
         var c = document.querySelector('.n-load');
         if (!c) {
             c = document.createElement('div');
             c.className = 'n-load';
-            c.innerHTML = '<div class="n-splash__n">N</div><div class="n-splash__spin"></div>';
+            c.innerHTML = '<div class="n-load__bg"></div><div class="n-splash__n">N</div><div class="n-splash__spin"></div>';
             document.body.appendChild(c);
         }
         c.classList.toggle('on', !!on);
