@@ -277,7 +277,9 @@
             if (!P || !P.play || P.play.n_wrap) return;
             var orig = P.play;
             P.play = function (data) {
-                var app = me.toApp, as = function (x) { try { if (P.runas) P.runas(x); } catch (e) {} };
+                // On a TV the web view can't play films well: it loses half the pictures (measured on the TCL, WebView 158, even at
+                // 720p with nothing else on the page) and paints 1080p at most. A player app draws straight on the panel.
+                var app = me.toApp || !!(window.AndroidJS && !window.LN_WEB && me.want(data)), as = function (x) { try { if (P.runas) P.runas(x); } catch (e) {} };
                 me.armed = me.toApp = false;
                 // Lampa keeps the last launcher until its own player closes: after the player app every film would go there
                 if (app) { data.launch_player = 'android'; as('android'); }
@@ -404,38 +406,11 @@
                 LNT.play.how = 'Lampa N player'; LNT.play.ms = Date.now() - (GO.on ? GO.tf : me.t0); if (GO.direct) SRC.good(h);
                 LNT.play.fmt = ((me.data.url.split('?')[0].match(/\.(m3u8|mp4|mkv|mpd|webm|avi|ts)\b/i) || [])[1] || 'stream').toLowerCase() + ' ' + v.videoWidth + 'x' + v.videoHeight;
                 GO.done();
-                me.set(''); me.xp(v);/*DIAG*/
+                me.set('');
                 me.ageT = setTimeout(function () { me.age(); }, 1000);
                 me.sndT = setTimeout(function () { me.sound(); }, 6000);
             })();
         },
-        /*DIAG*/xp: function (v) {
-            if (this.xpOn) return; this.xpOn = true;
-            var me = this, st = document.createElement('style'), i = -1, out = LNT.xp = [], raf = 0, go = true;
-            document.head.appendChild(st);
-            (function f() { raf++; if (go) requestAnimationFrame(f); })();
-            var an = {}; try { document.getAnimations().forEach(function (a) { if (a.playState === 'running') { var t = a.effect && a.effect.target, k = (t && String(t.className || t.tagName).slice(0, 26)) + ':' + (a.animationName || a.transitionProperty || ''); an[k] = (an[k] || 0) + 1; } }); } catch (e) {}
-            out.push('run:' + Object.keys(an).map(function (k) { return k + 'x' + an[k]; }).slice(0, 8).join(', ') + ' | frames:' + Array.prototype.map.call(document.querySelectorAll('iframe'), function (f) { var r = f.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height) + (getComputedStyle(f).visibility[0]); }).join(',') + ' | nodes ' + document.querySelectorAll('*').length + ' | hls ' + (v.src.slice(0, 5)) + ' | ' + (navigator.userAgent.match(/Chrome\/\d+/) || '') + ' dpr ' + devicePixelRatio);
-            var T = [
-                ['base', ''],
-                ['noapp', '.n-app,.n-over,.n-load{display:none!important}'],
-                ['noclassic', '.n-app,.n-over,.n-load,.activitys,.head,.menu,.wrap,.background{display:none!important}'],
-                ['noiframe', 'iframe{display:none!important}'],
-                ['nopl', '.n-pl{display:none!important}'],
-                ['nosubs', '.player-video__subtitles,.player-video__paused,.player-panel,.player-info{display:none!important}'],
-                ['onlyvideo', 'body>*:not(.player){display:none!important}.player>*:not(.player-video){display:none!important}.n-pl{display:none!important}'],
-                ['small', 'body>*:not(.player){display:none!important}.n-pl{display:none!important}.player-video__video{transform:none!important;width:50%!important;height:50%!important}'],
-                ['base2', '']];
-            (function next() {
-                if (!me.on || ++i >= T.length) { st.textContent = ''; go = false; me.xpOn = false; return; }
-                st.textContent = T[i][1];
-                setTimeout(function () {
-                    if (!me.on) return next();
-                    var q = v.getVideoPlaybackQuality(), a = q.totalVideoFrames, d = q.droppedVideoFrames, r = raf, t = Date.now(), c = v.currentTime;
-                    setTimeout(function () { var q = v.getVideoPlaybackQuality(), n = q.totalVideoFrames - a, s = (Date.now() - t) / 1000; out.push(T[i][0] + ' ' + (n ? Math.round(100 * (q.droppedVideoFrames - d) / n) : '?') + '% of ' + n + ' raf ' + Math.round((raf - r) / s) + ' play ' + (v.currentTime - c).toFixed(1) + '/' + s.toFixed(1) + ' ' + v.videoHeight); next(); }, 7000);
-                }, 2500);
-            })();
-        },/*DIAG*/
         // a web view without the film's sound format plays the picture silently: the player app can play it
         sound: function () {
             var v = this.vid;
@@ -765,7 +740,6 @@
         },
         // not smooth: one quality down (not below 720p), else another source
         down: function (why) {
-            if (this.xpOn) return;/*DIAG*/
             var l = this.qual(), cur = 0, best = null;
             l.forEach(function (o) { if (o.on) cur = parseInt(o.name, 10) || 0; });
             l.forEach(function (o) { var h = parseInt(o.name, 10) || 0; if (h >= 700 && h < cur && (!best || h > best.h)) best = { h: h, o: o }; });
