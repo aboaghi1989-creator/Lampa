@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.76
+ * Lampa N v2.77
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.76';
+    var VERSION = '2.77';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -5876,7 +5876,8 @@
                 if (/\u0434\u0443\u0431\u043b|dub/.test(l)) s += 40;
                 if (/\u0434\u0443\u0431\u043b|dub/.test(n)) s += 20;
                 if (/\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original/.test(n)) s -= 80;
-                if (/\u0443\u043a\u0440\u0430|ukr/.test(n)) s -= 150;
+                // Ukrainian only; "+UKR" is the dub with a Ukrainian track besides: more languages
+                if (/\u0443\u043a\u0440\u0430|ukr/.test(n) && !/\+\s*(ukr|\u0443\u043a\u0440)/i.test(me.label(t) + ' ' + w)) s -= 150;
                 // sound the web view can't decode by itself; at equal quality the AAC one is safer
                 if (!NV.can() && /ac3|ac-3|eac3|dts|truehd/.test(l) && !/aac/.test(l)) s -= 30;
                 if (s > top) { top = s; best = t; }

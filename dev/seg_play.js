@@ -208,7 +208,8 @@
                 if (/дубл|dub/.test(l)) s += 40;
                 if (/дубл|dub/.test(n)) s += 20;
                 if (/оригинал|original/.test(n)) s -= 80;
-                if (/укра|ukr/.test(n)) s -= 150;
+                // Ukrainian only; "+UKR" is the dub with a Ukrainian track besides: more languages
+                if (/укра|ukr/.test(n) && !/\+\s*(ukr|укр)/i.test(me.label(t) + ' ' + w)) s -= 150;
                 // sound the web view can't decode by itself; at equal quality the AAC one is safer
                 if (!NV.can() && /ac3|ac-3|eac3|dts|truehd/.test(l) && !/aac/.test(l)) s -= 30;
                 if (s > top) { top = s; best = t; }
