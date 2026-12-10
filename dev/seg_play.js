@@ -96,7 +96,7 @@
                     var btn = SRC.button(R), b = store('ln_src_best')[SRC.id()], now = btn && SRC.shown(R);
                     if (change) return choose();
                     // what worked for this title last time is on the page already
-                    if (b && now && b.p === E.prov && b.s === SRC.key(now) && (!b.m || SRC.failed(SRC.key("MODS's"))) && Date.now() - b.t < 7 * 864e5) { chosen = true; E.cur = { k: b.s, name: now, said: 0 }; DEV.add('Trying ' + now + ': worked last time and is on the page already'); }
+                    if (b && now && b.p === E.prov && b.s === SRC.key(now) && [].concat(b.m === true ? [SRC.key("MODS's")] : b.m || []).every(function (k) { return SRC.failed(k); }) && Date.now() - b.t < 7 * 864e5) { chosen = true; E.cur = { k: b.s, name: now, said: 0 }; DEV.add('Trying ' + now + ': worked last time and is on the page already'); }
                     else if (files.length || dirs.length || n > 30) {
                         if (btn && ++ready > 1) return choose();
                         if (!btn && ++ready > 3) chosen = true; // a provider without a list

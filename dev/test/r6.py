@@ -27,6 +27,13 @@ async def main():
         need([name(x) for x in L]==['FXpro','ManGo','Alloha','VeoVeo',"MODS's"],'Fast start: when nothing else plays, MODS\'s after all %s'%[name(x) for x in L]); await b.close()
         b,pg,J,L=await run({'ln_second':'mango','ln_third':'alloha','ln_first':'fast'},[{'end':'fail','why':'http','shown':False},{'end':'user','pos':10}],2)
         need([name(x) for x in L]==['ManGo','Alloha'],'second and third as chosen %s'%[name(x) for x in L]); await b.close()
+        b,pg,J,L=await run({},[{'end':'fail','why':'http','shown':False},{'end':'user','pos':10},{'end':'user','pos':10}],2,"MX.src=MX.src.map(x=>x.n=='FXpro'?Object.assign({},x,{q:'FHD'}):x)")
+        need([name(x) for x in L]==["MODS's",'FXpro'],'MODS\'s fails: FXpro next even when it promises less than ManGo %s'%[name(x) for x in L])
+        await J("LAUNCH.length=0"); await pg.wait_for_timeout(2500); await pg.keyboard.press('Enter')
+        for i in range(300):
+            if await J('LAUNCH.length>=1'): break
+            await pg.wait_for_timeout(50)
+        L=await J('LAUNCH'); need(L and name(L[0])=='FXpro','next time: MODS\'s failed for this film within 2 hours, so FXpro, never ManGo %s'%[name(x) for x in L]); await b.close()
         b,pg,J,L=await run({'ln_size':'50','ln_hdr':'bright'},[{'end':'fail','why':'too big','shown':False},{'end':'user','pos':10}],2)
         need(L[0]['max']==50000 and L[0]['hdr']=='bright' and name(L[1])=='FXpro','size and brightness go to the player; too big: the next source')
         no=await J("Lampa.Storage.get('ln_src_no')"); need(any(v['why']=='too big' for v in no.values()),'remembered as too big'); await J("LAUNCH.length=0;PLAN.push({end:'user',pos:10})"); await pg.wait_for_timeout(2500)

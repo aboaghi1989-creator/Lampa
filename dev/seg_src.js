@@ -1,7 +1,7 @@
     /* ── The source engine: which source of a provider (MODS's, BWA, Filmix…) a film starts from ──
        Runs behind the film's picture. The provider's own "Source" list is opened there, read and pressed:
-       MODS's own source, then the second and third from Settings (FXpro, ManGo), the others by quality.
-       A source that turns out to have fewer lines than another one promises is left before its picture shows.
+       MODS's own source, then the second and third from Settings (FXpro, ManGo) – never weighed against each other or the rest –,
+       then the others by quality. One of the others that turns out to have fewer lines than another promises is left before its picture shows.
        A source that has nothing, won't start, plays silently or keeps stopping is left for the next one;
        after the provider's last source come the other providers, and last the player app (EMBER). */
     var SRC_TILE = '.online_modss.selector, .online-prestige.selector, .online.selector, .season-episode.selector, [class*="-lcard"].selector';
@@ -48,9 +48,9 @@
     };
     // what was learnt with the web player (it couldn't play MODS's files) says nothing about the native one
     function srcFresh() {
-        if (String(Lampa.Storage.get('ln_src_v', '')) === '8') return;
+        if (String(Lampa.Storage.get('ln_src_v', '')) === '9') return;
         ['ln_src_best', 'ln_src_stat', 'ln_src_real', 'ln_src_no'].forEach(function (k) { Lampa.Storage.set(k, {}); });
-        Lampa.Storage.set('ln_src_v', '8');
+        Lampa.Storage.set('ln_src_v', '9');
     }
     // the best quality wanted: the one chosen in Lampa's settings, else all there is (Lampa's own default is 1080p)
     function qCap() {
@@ -123,11 +123,11 @@
             }).filter(function (o) { return o.name; }).map(function (o, i, l) {
                 // the owner's first source (MODS's) always goes first when nobody promises more, unless it failed for this very title in the last two hours
                 o.top = o.ord === 0 && !fast && !o.far && !me.failed(o.k) && !l.some(function (x) { return !x.far && x.q > o.q; });
-                // the second and third from Settings: also when they don't say their quality (FXpro often doesn't), until it was seen
-                o.line = (o.ord === 1 || o.ord === 2) && !o.far && !me.failed(o.k) && (!o.said && !o.known || !l.some(function (x) { return !x.far && !x.last && x.q > o.q; })) ? 3 - o.ord : 0;
+                // the second and third from Settings, in that order, whatever quality the others promise: the owner knows which is better
+                o.line = (o.ord === 1 || o.ord === 2) && !o.far && !me.failed(o.k) ? 3 - o.ord : 0;
                 return o;
             }).sort(function (a, b) {
-                return (a.last - b.last) || (b.top - a.top) || (b.won - a.won) || (a.far - b.far) || (b.line - a.line) || (b.q - a.q) || (a.weak - b.weak) || (a.ord - b.ord);
+                return (a.last - b.last) || (b.top - a.top) || (b.line - a.line) || (b.won - a.won) || (a.far - b.far) || (b.q - a.q) || (a.weak - b.weak) || (a.ord - b.ord);
             });
         },
 
@@ -198,14 +198,15 @@
             if (!c) return;
             st = store('ln_src_stat'); var s = st[c.k] || (st[c.k] = { ok: 0, bad: 0 }); s.ok++; s.bad = Math.max(0, s.bad - 1); s.t = Date.now(); storeSet('ln_src_stat', st, 80);
             b = store('ln_src_best'); var was = b[this.id()];
-            // m: the owner's first source is there too and promises no less, so it gets its turn again tomorrow
-            b[this.id()] = { p: E.prov, s: c.k, n: c.name, h: h, t: Date.now(), m: E.list ? E.list.some(function (o) { return o.ord === 0 && !o.last && !o.far && o.k !== c.k && !E.list.some(function (x) { return !x.far && x.q > o.q; }); }) : !!(was && was.m) }; storeSet('ln_src_best', b, 200);
+            // m: sources that come before this one in Settings (MODS's when it promises no less, the second before the third): they get their turn again next time
+            var cl = (E.list || []).filter(function (o) { return o.k === c.k; })[0], line = cl ? cl.line : 0;
+            b[this.id()] = { p: E.prov, s: c.k, n: c.name, h: h, t: Date.now(), m: E.list ? E.list.filter(function (o) { return o.k !== c.k && !o.far && !o.last && (o.ord === 0 && !E.list.some(function (x) { return !x.far && x.q > o.q; }) || o.line > line); }).map(function (o) { return o.k; }) : was && was.m || [] }; storeSet('ln_src_best', b, 200);
             LNT.play.src = E.prov + ' · ' + c.name;
         },
         // the lines this source should have: what it said, or (it said nothing) the best another one promises
         due: function () {
             var E = this.E, c = E && E.cur, q = 0;
-            if (!c || E.last || !E.list) return 0;
+            if (!c || E.last || !E.list || c.line) return 0;
             E.list.forEach(function (o) { if (!E.tried[o.k] && o !== c && !o.far && !o.last && o.q > q) q = o.q; });
             return c.said ? (q > c.said * .74 ? c.said : 0) : c.line ? q : 0;
         },
@@ -214,7 +215,7 @@
             var E = this.E, c = E && E.cur, due = this.due();
             if (!c || !h || !GO.direct || !(due || c.said) || h > (due || c.said) * .75) return false;
             var r = store('ln_src_real'); r[this.id() + '|' + c.k] = { h: h, t: Date.now() }; storeSet('ln_src_real', r, 200);
-            if (E.last || !E.list || !E.list.some(function (o) { return !E.tried[o.k] && o !== c && !o.far && o.q > h * 1.2; })) return false;
+            if (c.line || E.last || !E.list || !E.list.some(function (o) { return !E.tried[o.k] && o !== c && !o.far && o.q > h * 1.2; })) return false;
             if (!E.low || E.low.h < h) E.low = { k: c.k, h: h };
             return true;
         },
