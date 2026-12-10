@@ -205,8 +205,8 @@
             // between two episodes the engine closes and opens again at once
             l.follow('destroy', function () { if (!me.on || me.leaving) return; me.unhook(); me.set('load'); clearTimeout(me.goneT); me.goneT = setTimeout(function () { if (me.on) me.leave(); }, 12000); });
             if (!V || !V.listener) return;
-            V.listener.follow('tracks', function (e) { if (me.on) { me.tracks = e.tracks || []; me.chips(); } });
-            V.listener.follow('subs', function (e) { if (me.on) { me.subs = (e.subs || []).filter(function (s) { return s.index !== -1; }); me.chips(); } });
+            V.listener.follow('tracks', function (e) { if (me.on) { me.tracks = e.tracks || []; me.recall('a'); me.chips(); } });
+            V.listener.follow('subs', function (e) { if (me.on) { me.subs = (e.subs || []).filter(function (s) { return s.index !== -1; }); me.recall('s'); me.chips(); } });
             V.listener.follow('levels', function (e) { if (me.on && e.levels) { me.levels = e.levels; me.level = e.current; me.chips(); } });
             V.listener.follow('error', function (e) { if (me.on && e && e.fatal) me.trouble(e.error); });
             V.listener.follow('ended', function () { if (me.on) setTimeout(function () { if (me.on && me.mode !== 'load' && !me.leaving) me.leave(); }, 900); });
@@ -440,8 +440,12 @@
         },
         // a small picture every 10 s of what was watched, for the skipping strip (the sources have none of their own)
         snap: function (c) {
-            var i = Math.round(c / 10), v = this.vid, me = this;
+            var i = Math.round(c / 10), v = this.vid;
             if (this.pics[i] || this.noPics || v.paused || v.seeking || Math.abs(c - i * 10) > 1 || !v.videoWidth) return;
+            this.shoot(i);
+        },
+        shoot: function (i) {
+            var v = this.vid;
             this.pics[i] = 1;
             try {
                 var cv = this.cv || (this.cv = document.createElement('canvas'));
@@ -455,7 +459,7 @@
             var v = this.vid;
             if (!v || !v.duration || !isFinite(v.duration)) return;
             if (this.mode !== 'seek') {
-                this.wasPlay = !v.paused; this.sk = Math.round(v.currentTime / 10); this.sk0 = this.sk; this.rep = 0;
+                this.wasPlay = !v.paused; this.at = v.currentTime; this.peeked = false; this.sk = Math.round(v.currentTime / 10); this.sk0 = this.sk; this.rep = 0;
                 this.q('.n-pl__pics').innerHTML = '';
                 this.pauseFilm(); this.set('seek');
             }
@@ -463,6 +467,26 @@
             var by = this.rep > 30 ? 6 : this.rep > 12 ? 3 : 1, max = Math.floor((v.duration - 3) / 10);
             this.sk = Math.max(0, Math.min(max, this.sk + (k === 'right' ? by : -by)));
             this.strip();
+            var me = this;
+            clearTimeout(this.peekT);
+            this.peekT = setTimeout(function () { me.peek(); }, 450);
+        },
+        // pictures ahead: the stopped film itself goes to the place the user rests on (one video only)
+        peek: function () {
+            var v = this.vid, i = this.sk, me = this;
+            if (this.mode !== 'seek' || !v || this.noPics || typeof this.pics[i] === 'string' || i === this.sk0) return;
+            function got() {
+                v.removeEventListener('seeked', got);
+                if (me.mode !== 'seek' || me.vid !== v) return;
+                setTimeout(function () {
+                    if (me.mode !== 'seek' || v.seeking || Math.abs(v.currentTime - i * 10) > 3) return;
+                    me.shoot(i);
+                    var l = me.el.querySelectorAll('.n-pl__pic');
+                    for (var n = 0; n < l.length; n++) if (l[n].n_i === i && !l[n].querySelector('img') && typeof me.pics[i] === 'string') l[n].insertAdjacentHTML('afterbegin', '<img src="' + me.pics[i] + '" alt="">');
+                }, 120);
+            }
+            v.addEventListener('seeked', got);
+            try { v.currentTime = i * 10; this.peeked = true; } catch (e) {}
         },
         strip: function () {
             var box = this.q('.n-pl__pics'), me = this, v = this.vid, keep = {}, max = Math.floor((v.duration - 3) / 10), have = {}, i, e;
@@ -484,23 +508,40 @@
         },
         k_seek: function (k) {
             if (k === 'left' || k === 'right') return this.seek(k);
-            if (k === 'enter') { var t = this.sk * 10, me = this; this.set(''); try { if (this.sk !== this.sk0) { this.ring(false); Lampa.PlayerVideo.to(t); } else this.playFilm(); } catch (e) {} clearTimeout(this.ageT); this.ageT = setTimeout(function () { me.age(); }, 1800); return; }
+            clearTimeout(this.peekT);
+            if (k === 'back' && this.peeked) { try { this.vid.currentTime = this.at; } catch (e) {} }
+            if (k === 'enter') { var t = this.sk * 10, me = this; this.set(''); if (this.sk === this.sk0 && this.peeked) { try { this.vid.currentTime = this.at; } catch (e) {} } try { if (this.sk !== this.sk0) { this.ring(false); Lampa.PlayerVideo.to(t); } else this.playFilm(); } catch (e) {} clearTimeout(this.ageT); this.ageT = setTimeout(function () { me.age(); }, 1800); return; }
             if (k === 'back') { if (this.wasPlay) { this.playFilm(); this.set(''); } else this.set('ctl'); }
         },
 
         /* audio, subtitles, quality */
-        trackName: function (t, i) { var n = [t.language, t.label || t.name].filter(Boolean).join(' · '); return n || L('Дорожка ', 'Track ') + (i + 1); },
+        // "01. Дубляж. Пифагор (RUS)" -> "Дубляж. Пифагор"; another language's code stays
+        trackName: function (t, i) {
+            var l = String(t.label || t.name || '').replace(/^\s*\d+\s*[.)]\s*/, '').replace(/\s*#\d+/, '').trim(), g = String(t.language || '').trim();
+            var n = l.replace(/\s*\((rus?|рус)\)\s*$/i, '').trim() || l;
+            if (g && n && n.toLowerCase().indexOf(g.toLowerCase()) < 0 && !/^(ru|rus|und|\d+)$/i.test(g)) n = g + ' · ' + n;
+            return n || g || L('Дорожка ', 'Track ') + (i + 1);
+        },
+        // what was chosen for this title comes back with the next episode and the next evening
+        pref: function (k, v) {
+            var all = Lampa.Storage.get('ln_lang', '{}') || {}, id = (this.ep ? 't' : 'm') + ((this.d && this.d.id) || 0);
+            if (typeof all === 'string') { try { all = JSON.parse(all); } catch (e) { all = {}; } }
+            if (v === undefined) return (all[id] || {})[k];
+            (all[id] = all[id] || {})[k] = v; all[id].t = Date.now();
+            var ids = Object.keys(all);
+            if (ids.length > 150) { ids.sort(function (a, b) { return (all[a].t || 0) - (all[b].t || 0); }); delete all[ids[0]]; }
+            Lampa.Storage.set('ln_lang', all);
+        },
+        useTrack: function (t) { Array.prototype.forEach.call(this.tracks, function (x) { x.enabled = false; x.selected = false; }); t.enabled = true; t.selected = true; if (t.onSelect) t.onSelect(t); },
         audio: function () {
             var me = this, out = [];
             if (GO.direct && !GO.ctx && GO.voices.length > 1) GO.voices.forEach(function (n) { out.push({ name: n, on: n === GO.voice, go: function () { GO.switchVoice(n); return true; } }); });
             else Array.prototype.forEach.call(this.tracks, function (t, i) {
-                out.push({ name: me.trackName(t, i), on: !!(t.selected || t.enabled), go: function () {
-                    Array.prototype.forEach.call(me.tracks, function (x) { x.enabled = false; x.selected = false; });
-                    t.enabled = true; t.selected = true; if (t.onSelect) t.onSelect(t);
-                } });
+                out.push({ name: me.trackName(t, i), on: t === me.curTrack(), go: function () { me.useTrack(t); me.pref('a', normName(me.trackName(t, i))); } });
             });
             return out;
         },
+        curTrack: function () { var l = this.tracks, i; for (i = 0; i < l.length; i++) if (l[i].selected) return l[i]; for (i = 0; i < l.length; i++) if (l[i].enabled) return l[i]; return null; },
         subOn: function () { return this.subs.filter(function (s) { return s.selected || s.mode === 'showing'; })[0]; },
         setSub: function (s) {
             this.subs.forEach(function (x) { x.mode = 'disabled'; x.selected = false; });
@@ -508,10 +549,26 @@
             try { Lampa.PlayerPanel.listener.send('subsview', { status: !!s }); } catch (e) {}
             if (s && s.onSelect) s.onSelect(s);
         },
+        recall: function (k) {
+            var want = this.pref(k), me = this, list = k === 'a' ? this.tracks : this.subs, i;
+            if (!want) return;
+            if (k === 's' && want === '-') { if (this.subOn()) this.setSub(null); return; }
+            for (i = 0; i < list.length; i++) if (normName(me.trackName(list[i], i)) === want) {
+                if (k === 'a') { if (list[i] !== this.curTrack()) this.useTrack(list[i]); }
+                else if (list[i] !== this.subOn()) this.setSub(list[i]);
+                return;
+            }
+        },
+        // the interface's language, whole dialogue (not only the forced lines)
+        bestSub: function () {
+            var me = this, re = L('ru', 'en') === 'ru' ? /rus|рус|^ru/i : /eng|^en/i, full = this.subs.filter(function (s, i) { return !/forced|форс/i.test(me.trackName(s, i)); });
+            return full.filter(function (s, i) { return re.test((s.language || '') + ' ' + me.trackName(s, i)); })[0] || full[0] || this.subs[0];
+        },
+        pickSub: function (s) { this.setSub(s); this.pref('s', s ? normName(this.trackName(s, this.subs.indexOf(s))) : '-'); },
         subList: function () {
             var me = this, cur = this.subOn();
             if (!this.subs.length) return [];
-            return [{ name: L('Выкл.', 'Off'), on: !cur, go: function () { me.setSub(null); } }].concat(this.subs.map(function (s, i) { return { name: me.trackName(s, i), on: s === cur, go: function () { me.setSub(s); } }; }));
+            return [{ name: L('Выкл.', 'Off'), on: !cur, go: function () { me.pickSub(null); } }].concat(this.subs.map(function (s, i) { return { name: me.trackName(s, i), on: s === cur, go: function () { me.pickSub(s); } }; }));
         },
         qual: function () {
             var me = this, q = this.data.quality, out = [];
@@ -534,8 +591,8 @@
             function use(o) { return function () { if (!o.go()) { me.chips(); me.paint(); me.arm(); } }; }
             var base = cur ? cur.name : GO.direct && GO.voice ? GO.voice : L('Основной звук', 'Main audio'), w = L(' с субтитрами', ' with subtitles');
             chip(ICONS.check + '<span>' + esc(base + (sub ? w : '')) + '</span>', function () { me.toggle(); }, true);
-            if (this.subs.length) chip('<span>' + esc(base + (sub ? '' : w)) + '</span>', use({ go: function () { me.setSub(sub ? null : me.lastSub || me.subs[0]); } }));
-            au.filter(function (a) { return !a.on; }).slice(0, 4 - n).forEach(function (a) { chip('<span>' + esc(a.name) + '</span>', use(a)); });
+            if (this.subs.length) chip('<span>' + esc(base + (sub ? '' : w)) + '</span>', use({ go: function () { me.pickSub(sub ? null : me.lastSub || me.bestSub()); } }));
+            au.filter(function (a) { return !a.on; }).slice(0, 3 - n).forEach(function (a) { chip('<span>' + esc(a.name) + '</span>', use(a)); });
             if (au.length > 1 || this.subs.length || this.qual().length > 1) chip('<span>' + esc(L('Другие…', 'Other…')) + '</span>', function () { me.side(); });
             if (this.subs.length) chip(PI.gear, function () { me.style(); });
             if (this.mode === 'ctl') this.paint();

@@ -656,7 +656,7 @@ body.ln-pl-up .player-video__subtitles{transform:translateY(-140px)}
 .n-pl__bar u{background:rgba(255,255,255,.35)}
 .n-pl__bar i{z-index:1;background:#e50914}
 .n-pl__chips{position:absolute;left:109px;right:81px;top:92px;display:flex;gap:10px;overflow:hidden}
-.n-pl__chip{position:relative;height:38px;padding:0 17px;border-radius:19px;display:flex;align-items:center;gap:8px;max-width:330px;font-size:16px;font-weight:700;color:#e4e4e7;white-space:nowrap;overflow:hidden;background:rgba(70,70,74,.6)}
+.n-pl__chip{position:relative;flex:none;height:38px;padding:0 17px;border-radius:19px;display:flex;align-items:center;gap:8px;max-width:290px;font-size:16px;font-weight:700;color:#e4e4e7;white-space:nowrap;overflow:hidden;background:rgba(70,70,74,.6)}
 .n-pl__chip span{overflow:hidden;text-overflow:ellipsis}
 .n-pl__chip svg{width:19px;height:19px;flex:none}
 .n-pl__chip.is-f{background:#fff;color:#000}
@@ -709,7 +709,7 @@ body.ln-pl-up .player-video__subtitles{transform:translateY(-140px)}
 .n-pl__im .n-mi svg{width:23px;height:23px}
 .n-pl__nx{position:absolute;right:64px;bottom:64px;display:none;gap:12px}
 .m-nx .n-pl__nx{display:flex;animation:nFade .25s ease-out}
-.n-pl__nx .n-pl__chip{height:52px;padding:0 26px;border-radius:26px;font-size:18px}
+.n-pl__nx .n-pl__chip{max-width:none;height:52px;padding:0 26px;border-radius:26px;font-size:18px}
 .n-pl__nx .n-pl__chip i{position:absolute;left:0;top:0;bottom:0;width:100%;background:rgba(0,0,0,.16);transform-origin:0 50%;animation:nBar 10s linear both}
 .n-pl__nx .is-still i{display:none}
 .n-pl__ring{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;border:3px solid rgba(229,9,20,.2);border-top-color:#e50914;animation:nSpin .9s linear infinite;display:none}
