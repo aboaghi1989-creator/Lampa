@@ -147,7 +147,7 @@
     }
     OwnPlayer.prototype.url = function () {
         var base = Lampa.Storage.get('ln_yt_page', '') || 'https://aboaghi1989-creator.github.io/Lampa/ln-yt.html';
-        return base + '?v=10&id=' + encodeURIComponent(this.id) + (this.ytDelay ? '&yd=' + this.ytDelay : '');
+        return base + '?v=11&id=' + encodeURIComponent(this.id) + (this.ytDelay ? '&yd=' + this.ytDelay : '');
     };
     OwnPlayer.prototype.mount = function (holder) {
         var f = document.createElement('iframe');
@@ -197,13 +197,13 @@
         this.opt = opt; this.cb = cb; this.playing = false;
         this.post('play');
         clearTimeout(this.wait);
-        this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, 7000);
+        this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, me.vurl ? 11000 : 7000);
     };
     OwnPlayer.prototype.send = function () {
         var me = this, key = this.key;
         this.post('load', { key: key, url: this.vurl || '', start: this.opt.start || 0, muted: this.opt.muted !== false, q: this.opt.q || 'hd720' });
         clearTimeout(this.wait);
-        this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, 7000);
+        this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, me.vurl ? 11000 : 7000);
     };
     OwnPlayer.prototype.next = function (why) {
         dbg('trailer ' + this.key + ' ' + why);
@@ -250,14 +250,17 @@
                 this.playing = true; clearTimeout(this.wait);
                 var t0 = this.opt && this.opt.t0, tPlay = t0 ? Date.now() - t0 : 0, what = (this.opt && this.opt.what) || '';
                 var vol = this.opt && this.opt.volume, me = this, key = this.key;
-                if (vol > 0) this.post('unmute', { volume: vol });
                 // a short beat after the picture moves (the crop already hides YouTube's title bar); a plain video shows at once
                 clearTimeout(this.reveal);
                 this.reveal = setTimeout(function () {
                     if (me.key !== key || !me.cb) return;
+                    // sound starts with the picture, not over the still before it
+                    if (vol > 0) me.post('unmute', { volume: vol });
                     me.cb(true);
                     if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what + (me.vurl ? ' DD' : ''), look: (me.opt && me.opt.tl) || 0, play: tPlay, shown: Date.now() - t0, key: key, q: d.q || '' }]).slice(-6); }
-                }, this.vurl ? 120 : 500);
+                // YouTube draws a pause mark in the middle for ~3 s after a start: tiny on a tile, plain to see on the
+                // big home picture or a details page, so those keep their picture until it is gone
+                }, this.vurl ? 60 : (what === 'tile' ? 500 : 2800));
             }
             if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
         }

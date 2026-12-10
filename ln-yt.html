@@ -31,10 +31,28 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
         v.style.display = 'none';
         direct = false;
     }
+    // "playing" comes before the TV has drawn a frame (on the TCL up to ~1.5 s): Lampa N only swaps the tile's
+    // picture for the video once frames are really on screen, so the tile never goes black in between
+    var playTok = 0;
     v.addEventListener('playing', function () {
         if (!direct) return;
-        send('state', { state: 1, key: cur });
-        send('q', { key: cur, q: (v.videoHeight || '') + 'p' });
+        var gen = G, key = cur, t0 = v.currentTime, n = 0, done = false, tok = ++playTok;
+        function go() {
+            if (done || gen !== G || tok !== playTok || !direct || cur !== key) return;
+            done = true;
+            send('state', { state: 1, key: key });
+            send('q', { key: key, q: (v.videoHeight || '') + 'p' });
+        }
+        if (v.requestVideoFrameCallback) {
+            // two frames really presented
+            v.requestVideoFrameCallback(function () { v.requestVideoFrameCallback(function () { go(); }); });
+        }
+        // also: the clock has moved on (and a safety limit of 4 s)
+        (function tick() {
+            if (done || gen !== G || tok !== playTok) return;
+            if (v.currentTime > t0 + 0.2 || ++n > 80) return go();
+            setTimeout(tick, 50);
+        })();
     });
     v.addEventListener('ended', function () {
         if (!direct) return;

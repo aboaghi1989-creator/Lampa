@@ -510,3 +510,8 @@ body.ln-mods .online-prestige .online_modss__descr{color:#a1a1aa!important}
 /* Back from MODS's: Lampa's card page underneath is never drawn on the way back to Lampa N */
 body.ln-bounce{background:#000!important}
 body.ln-bounce .wrap,body.ln-bounce .head{visibility:hidden!important}
+/* Back from details (Netflix 1.10): details fade out over ~0.5 s, the row brightens from dim, the nav bar comes last */
+.n-back-in .n-over{transition:opacity .5s ease}
+.n-back-in .n-row.is-act .n-row__clip,.n-back-in .n-row.is-act .n-row__info{animation:nBackIn .6s ease-out}
+.n-back-in .n-nav{transition:opacity .25s ease .4s}
+@keyframes nBackIn{from{opacity:.45}to{opacity:1}}
