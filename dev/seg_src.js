@@ -155,6 +155,12 @@
             if (!E.low || E.low.h < h) E.low = { k: c.k, h: h };
             return true;
         },
+        // the fewest lines worth showing: less than three quarters of what the source said, while a better one is left
+        floor: function () {
+            var E = this.E, c = E && E.cur;
+            if (!c || !c.said || E.last || !E.list) return 0;
+            return E.list.some(function (o) { return !E.tried[o.k] && o !== c && !o.far && o.q > c.said * .74; }) ? Math.round(c.said * .74) : 0;
+        },
         // a season in the page's own filter (providers without season buttons)
         season: function (R, s, cb) {
             var me = this, btn = R.querySelector('.filter--filter'), my = GO.t0;

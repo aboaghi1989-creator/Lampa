@@ -1,0 +1,721 @@
+package app.lampan.player
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.PixelCopy
+import android.view.SurfaceView
+import android.view.View
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.ImageView
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
+import androidx.media3.common.text.Cue
+import androidx.media3.common.text.CueGroup
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.CaptionStyleCompat
+import androidx.media3.ui.SubtitleView
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/**
+ * Lampa N's player. The decoder draws straight onto the panel (SurfaceView), so a film keeps its own resolution and HDR;
+ * Lampa N's page only chooses the source. The window is see-through until the first picture: the page's starting picture
+ * stays up, and when a source fails the player closes unseen and the page goes on to the next one.
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+class PlayerActivity : Activity() {
+    private class Choice(val name: String, val on: Boolean, val go: () -> Unit)
+
+    private lateinit var film: Film
+    private lateinit var k: Kit
+    private lateinit var ui: Ui
+    private lateinit var surface: SurfaceView
+    private lateinit var frame: AspectRatioFrameLayout
+    private lateinit var captions: SubtitleView
+    private val h = Handler(Looper.getMainLooper())
+    private val mem by lazy { getSharedPreferences("player", MODE_PRIVATE) }
+    private var p: ExoPlayer? = null
+
+    private var url = ""
+    private var usedReserve = false
+    private var retries = 0
+    private var shown = false           // the first picture is on the screen
+    private var closed = false
+    private var startAt = 0L
+    private var opened = 0L
+    private var readyMs = 0L
+    private var dropped = 0
+    private var stalls = ArrayList<Long>()
+    private var jumped = 0L
+    private var listed = false
+    private var lastPos = 0L
+
+    private var mode = ""
+    private var row = 1
+    private var col = 0
+    private var icons = ArrayList<Item>()
+    private var chips = ArrayList<Item>()
+    private var menu = ArrayList<Item>()
+    private var lines = ArrayList<Item>()
+    private var cards = ArrayList<Item>()
+    private var li = 0
+    private var sideFrom = ""
+    private var nextShown = false
+    private var skipDone = HashSet<Long>()
+    private var skipNow: Film.Segment? = null
+
+    private var subLines: List<Subtitles.Line> = emptyList()
+    private var subFile = -1
+    private var subWanted = -1
+    private var cueText = ""
+    private var embedded: CueGroup? = null
+
+    private val http by lazy { OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build() }
+
+    /* ── start and end ── */
+
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        film = runCatching { Film(intent.getStringExtra("film").orEmpty()) }.getOrNull()?.takeIf { it.url.startsWith("http") }
+            ?: run { closed = true; finish(); return }
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC)
+        opened = SystemClock.elapsedRealtime()
+        startAt = b?.getLong("pos") ?: film.startMs
+        listed = film.inList
+        url = film.url
+        build()
+        open()
+        h.postDelayed(tick, 250)
+        h.postDelayed(late, if (film.more) 16_000 else 40_000)
+    }
+
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); closed = true; release(); setIntent(i); closed = false; recreate() }
+    override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putLong("pos", position()) }
+
+    override fun onStop() {
+        super.onStop()
+        if (closed) return
+        p?.pause(); report("play", "")
+        if (shown && mode == "") set("ctl")
+    }
+
+    override fun onDestroy() { release(); super.onDestroy() }
+
+    private fun release() { h.removeCallbacksAndMessages(null); p?.let { lastPos = it.currentPosition; it.release() }; p = null }
+    private fun position() = p?.let { if (shown) it.currentPosition else startAt } ?: lastPos
+    private fun duration() = p?.duration?.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
+
+    private fun report(state: String, end: String, why: String = "", extra: String = "") {
+        val v = p?.videoFormat; val a = p?.audioFormat
+        Report.set(film.token, JSONObject().put("state", state).put("end", end).put("why", why).put("extra", extra)
+            .put("pos", position() / 1000.0).put("dur", duration() / 1000.0).put("shown", shown).put("ms", readyMs).put("inList", listed)
+            .put("height", v?.let { maxOf(it.height, (it.width / 1.778f).roundToInt()) } ?: 0)
+            .put("fmt", listOfNotNull(v?.let { "${it.width}x${it.height} ${short(it)}${if (hdr(it)) " HDR" else ""}" }, a?.let { short(it) + " " + it.channelCount }).joinToString(" · "))
+            .put("frames", p?.videoDecoderCounters?.let { it.ensureUpdated(); it.renderedOutputBufferCount } ?: 0).put("lost", dropped).toString())
+    }
+
+    private fun leave(end: String, why: String = "", extra: String = "") {
+        if (closed) return
+        closed = true
+        report("end", end, why, extra)
+        Log.i(TAG, "end: $end $why at ${position() / 1000} s, $dropped pictures lost")
+        // the sound stops now, the last picture stays until the page is there
+        p?.pause()
+        finish()
+        @Suppress("DEPRECATION") overridePendingTransition(0, 0)
+    }
+
+    private val late = Runnable { if (!shown) leave("fail", "slow") }
+
+    /* ── the engine ── */
+
+    private fun build() {
+        val w = resources.displayMetrics.widthPixels
+        k = Kit(this, w / 1280f)
+        val root = FrameLayout(this)
+        frame = AspectRatioFrameLayout(this)
+        surface = SurfaceView(this)
+        frame.addView(surface, FrameLayout.LayoutParams(Kit.M, Kit.M))
+        root.addView(frame, FrameLayout.LayoutParams(Kit.M, Kit.M, Gravity.CENTER))
+        // before the first picture nothing of the video layer may cover the page
+        frame.visibility = View.VISIBLE; surface.alpha = 1f
+        captions = SubtitleView(this)
+        root.addView(captions, FrameLayout.LayoutParams(Kit.M, Kit.M))
+        subStyle()
+        ui = Ui(this, k, film)
+        root.addView(ui, FrameLayout.LayoutParams(Kit.M, Kit.M))
+        ui.visibility = View.INVISIBLE
+        setContentView(root)
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+    }
+
+    private fun open() {
+        val ua = film.headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
+        val net = OkHttpDataSource.Factory(http).setUserAgent(ua ?: "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36")
+            .setDefaultRequestProperties(film.headers.filterKeys { !it.equals("User-Agent", true) && !it.equals("Range", true) && !it.equals("Host", true) })
+        val load = DefaultLoadControl.Builder().setBufferDurationsMs(40_000, 120_000, 1_500, 4_000).setTargetBufferBytes(BUFFER).setPrioritizeTimeOverSizeThresholds(false).build()
+        // the TV's own decoders first (they draw on the panel); ours for sound the TV doesn't know
+        val renderers = NextRenderersFactory(this).setEnableDecoderFallback(true).setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+        val select = DefaultTrackSelector(this).apply {
+            setParameters(buildUponParameters()
+                // always the film's best picture: never fitted to the 1080p menus, never lowered by itself
+                .clearViewportSizeConstraints().clearVideoSizeConstraints().setForceHighestSupportedBitrate(true)
+                .setExceedRendererCapabilitiesIfNecessary(true)
+                .setPreferredAudioLanguages(*film.languages.toTypedArray())
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true))
+        }
+        p = ExoPlayer.Builder(this, renderers).setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, net)))
+            .setLoadControl(load).setTrackSelector(select).setWakeMode(C.WAKE_MODE_NETWORK)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+            .build().apply {
+                addListener(events); addAnalyticsListener(counts)
+                setVideoSurfaceView(surface)
+                source(url, startAt, true)
+            }
+    }
+
+    private fun ExoPlayer.source(u: String, at: Long, play: Boolean) {
+        val low = u.lowercase()
+        val mime = when { ".m3u8" in low -> MimeTypes.APPLICATION_M3U8; ".mpd" in low -> MimeTypes.APPLICATION_MPD; else -> null }
+        setMediaItem(MediaItem.Builder().setUri(u).setMimeType(mime).build(), at)
+        playWhenReady = play
+        prepare()
+    }
+
+    private val events = object : Player.Listener {
+        override fun onVideoSizeChanged(s: VideoSize) { if (s.height > 0) frame.setAspectRatio(s.width * s.pixelWidthHeightRatio / s.height) }
+
+        override fun onRenderedFirstFrame() {
+            if (shown || closed) return
+            if (film.min > 0 && (p?.videoFormat?.let { lines(it) } ?: 9999) < film.min) leave("fail", "lower") else first()
+        }
+
+        override fun onPlaybackStateChanged(state: Int) {
+            val pl = p ?: return
+            h.removeCallbacks(busy)
+            when (state) {
+                Player.STATE_BUFFERING -> h.postDelayed(busy, 450)
+                Player.STATE_READY -> {
+                    ui.ring.show(false); h.removeCallbacks(stuck)
+                    val d = duration()
+                    if (!shown && d in 1..150_000 && !film.short) { leave("fail", "no film"); return }
+                    // sound only, or a picture this TV can't decode
+                    if (!shown && pl.currentTracks.groups.none { it.type == C.TRACK_TYPE_VIDEO && it.isSelected }) { leave("fail", "no picture"); return }
+                }
+                Player.STATE_ENDED -> leave(if (film.next) "next" else "ended")
+                else -> Unit
+            }
+        }
+
+        override fun onIsPlayingChanged(on: Boolean) { pp() }
+
+        override fun onTracksChanged(t: Tracks) {
+            val audio = t.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
+            if (audio.isNotEmpty() && audio.none { it.isSupported(true) } && film.more) { leave("fail", "no sound"); return }
+            recall(); makeChips()
+        }
+
+        override fun onCues(g: CueGroup) { embedded = g; if (subFile < 0) captions.setCues(g.cues.map(::plain)) }
+
+        override fun onPlayerError(e: PlaybackException) {
+            val pl = p ?: return
+            Log.w(TAG, "error ${e.errorCodeName} (${e.cause?.javaClass?.simpleName})")
+            val at = position()
+            if (!usedReserve && film.reserve.startsWith("http") && film.reserve != url) { usedReserve = true; url = film.reserve; pl.source(url, at, true); return }
+            // the line dropped in the middle of the film: wait for it; a source that never started: the next one
+            val net = e.errorCode in 2000..2999
+            if (net && retries < (if (shown) 6 else 1)) { retries++; ui.ring.show(true); h.postDelayed({ p?.source(url, at, true) }, if (shown) 2000L * retries else 800); return }
+            leave("fail", e.errorCodeName.removePrefix("ERROR_CODE_").lowercase())
+        }
+    }
+
+    private val counts = object : AnalyticsListener {
+        override fun onDroppedVideoFrames(t: AnalyticsListener.EventTime, n: Int, ms: Long) { if (shown) dropped += n }
+        override fun onVideoDecoderInitialized(t: AnalyticsListener.EventTime, name: String, at: Long, ms: Long) { Log.i(TAG, "video decoder $name") }
+        override fun onAudioDecoderInitialized(t: AnalyticsListener.EventTime, name: String, at: Long, ms: Long) { Log.i(TAG, "audio decoder $name") }
+    }
+
+    /** The first picture: the window stops being see-through and the film is there. */
+    private fun first() {
+        shown = true; retries = 0
+        h.removeCallbacks(late)
+        readyMs = SystemClock.elapsedRealtime() - opened
+        window.decorView.setBackgroundColor(Color.BLACK)
+        if (Build.VERSION.SDK_INT >= 30) runCatching { setTranslucent(false) }
+        ui.visibility = View.VISIBLE
+        makeIcons(); makeChips()
+        p?.videoFormat?.let { Log.i(TAG, "first picture after $readyMs ms: ${it.width}x${it.height} ${it.sampleMimeType} ${if (hdr(it)) "HDR" else "SDR"} ${it.frameRate} fps") }
+        report("play", "")
+        h.postDelayed({ ageNote() }, 1000)
+    }
+
+    private fun ageNote() { if (film.age.isEmpty() || mode != "" || closed) return; ui.showAge(true); h.postDelayed(ageOff, 5000) }
+    private val ageOff = Runnable { ui.showAge(false) }
+
+    // loading in the middle of the film
+    private val busy = Runnable {
+        if (!shown || closed) return@Runnable
+        ui.ring.show(mode == "" || mode == "ctl")
+        val now = SystemClock.elapsedRealtime()
+        if (now - jumped < 8000 || p?.playWhenReady != true) return@Runnable
+        stalls.removeAll { now - it > 120_000 }; stalls += now
+        if (film.more) { if (stalls.size >= 3) leave("fail", "stops") else h.postDelayed(stuck, 14_000) }
+    }
+    private val stuck = Runnable { if (p?.playbackState == Player.STATE_BUFFERING && p?.playWhenReady == true && film.more) leave("fail", "stuck") }
+
+    private val tick = object : Runnable {
+        var n = 0
+        override fun run() {
+            h.postDelayed(this, 200)
+            val pl = p ?: return
+            if (!shown || closed) return
+            val at = pl.currentPosition; val d = duration()
+            if (mode == "ctl") times(at, d)
+            if (subFile >= 0) { val t = Subtitles.at(subLines, at); if (t != cueText) { cueText = t; captions.setCues(if (t.isEmpty()) emptyList() else listOf(Cue.Builder().setText(t).build())) } }
+            if (++n % 25 == 0) report("play", "")
+            if (!pl.isPlaying) return
+            film.ads.firstOrNull { at >= it.start && at < it.end - 700 && skipDone.add(it.start) }?.let { jump(it.end); return }
+            snap(at)
+            if (d <= 0) return
+            // the closing titles, where the source says they begin, else the last seconds
+            val end = film.skips.firstOrNull { it.start > d * .8 }?.start ?: (d - 25_000)
+            if (film.next && !nextShown && mode == "" && d > 300_000 && at >= end && d - at > 4_000) { nextCard(); return }
+            val s = film.skips.firstOrNull { it.start <= d * .8 && at >= it.start && at < it.end - 3_000 }
+            if (s != null && mode == "" && skipDone.add(s.start)) skipCard(s)
+            else if (mode == "card" && skipNow != null && (s == null)) set("")
+        }
+    }
+
+    private fun jump(to: Long) { jumped = SystemClock.elapsedRealtime(); p?.seekTo(to.coerceAtLeast(0)) }
+
+    /* ── pictures for the skipping strip: the film itself, every ten seconds and where the user rests ── */
+
+    private val pics = object : LinkedHashMap<Int, Bitmap>(64, .75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<Int, Bitmap>?) = size > 160 }
+    private val asked = HashSet<Int>()
+    private var picFails = 0
+
+    private fun snap(at: Long) { val i = (at / 10_000.0).roundToInt(); if (abs(at - i * 10_000L) < 1200 && asked.add(i)) shoot(i) }
+    private fun shoot(i: Int, done: (() -> Unit)? = null) {
+        if (picFails > 3 || !surface.holder.surface.isValid) return
+        val r = frame.width.toFloat() / maxOf(1, frame.height)
+        val b = Bitmap.createBitmap(310, (310 / r.coerceIn(1f, 3f)).roundToInt(), Bitmap.Config.ARGB_8888)
+        runCatching { PixelCopy.request(surface, b, { res -> if (res == PixelCopy.SUCCESS) { pics[i] = b; done?.invoke() } else { picFails++; Log.i(TAG, "no small picture: $res") } }, h) }.onFailure { picFails = 9 }
+    }
+
+    /* ── the remote ── */
+
+    override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        val c = e.keyCode
+        if (c == KeyEvent.KEYCODE_VOLUME_UP || c == KeyEvent.KEYCODE_VOLUME_DOWN || c == KeyEvent.KEYCODE_VOLUME_MUTE) return super.dispatchKeyEvent(e)
+        val key = when (c) {
+            KeyEvent.KEYCODE_DPAD_UP -> "up"; KeyEvent.KEYCODE_DPAD_DOWN -> "down"; KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> "left"
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> "right"
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> "enter"
+            KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> "back"
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE -> "pp"
+            KeyEvent.KEYCODE_MEDIA_PLAY -> if (p?.playWhenReady == true) "" else "pp"
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> if (p?.playWhenReady == true) "pp" else ""
+            KeyEvent.KEYCODE_MEDIA_STOP -> "stop"
+            KeyEvent.KEYCODE_MEDIA_NEXT -> if (film.next) "next" else ""
+            else -> return super.dispatchKeyEvent(e)
+        }
+        if (closed || key.isEmpty()) return true
+        // Back acts when it is let go, so its second half never reaches the page
+        if (key == "back") { if (e.action == KeyEvent.ACTION_UP && !e.isCanceled) key("back"); return true }
+        if (e.action == KeyEvent.ACTION_DOWN && (e.repeatCount == 0 || key in MOVES)) key(key)
+        return true
+    }
+
+    private fun key(q: String) {
+        if (!shown) { if (q == "back" || q == "stop") leave("user"); return }
+        h.removeCallbacks(ageOff); ui.showAge(false)
+        when (q) {
+            "stop" -> leave("user")
+            "next" -> leave("next")
+            "pp" -> if (p?.playWhenReady == true) { p?.pause(); set("ctl") } else { p?.play(); set("") }
+            else -> when (mode) { "ctl" -> ctl(q); "seek" -> seekKey(q); "side" -> sideKey(q); "style" -> styleKey(q); "info" -> infoKey(q); "card" -> cardKey(q); else -> filmKey(q) }
+        }
+    }
+
+    private fun set(m: String) {
+        val was = mode
+        mode = m
+        if (m != "card") { skipNow = null; h.removeCallbacks(count) }
+        ui.screen(m)
+        h.removeCallbacks(hide); h.removeCallbacks(longPause)
+        captions.animate().translationY(if (m == "ctl") -k.d(140).toFloat() else 0f).setDuration(250).start()
+        captions.visibility = if (m == "side" || m == "info" || m == "style" || m == "seek") View.INVISIBLE else View.VISIBLE
+        if (m == "seek" || m == "side" || m == "info") ui.ring.show(false)
+        if (m == "ctl") { if (was != "ctl") { row = 1; col = 0 }; pp(); times(position(), duration()); paint(); arm() }
+    }
+
+    private val hide = Runnable { if (mode == "ctl" && p?.playWhenReady == true) set("") }
+    private val longPause = Runnable { if (mode == "ctl" && p?.playWhenReady != true) details() }
+    private fun arm() { h.removeCallbacks(hide); h.removeCallbacks(longPause); h.postDelayed(hide, 4500); h.postDelayed(longPause, 60_000) }
+
+    private fun filmKey(q: String) {
+        when (q) { "back" -> details(); "left", "right" -> seek(q); else -> { if (q == "enter") p?.pause(); set("ctl") } }
+    }
+
+    private fun rows() = listOf<List<Item>>(icons, listOf(ui.pp), chips)
+    private fun paint() = rows().forEachIndexed { i, l -> l.forEachIndexed { j, x -> x.focus(i == row && j == col) } }
+    private fun pp() { ui.ppIcon.set(if (p?.playWhenReady == true) Icons.pause else Icons.play) }
+    private fun times(at: Long, d: Long) {
+        ui.now.text = clock(at); ui.left.text = clock(d - at)
+        if (d > 0) ui.bar.set(at.toFloat() / d, (p?.bufferedPosition ?: 0).toFloat() / d)
+    }
+
+    private fun ctl(q: String) {
+        val r = rows()
+        when (q) {
+            "back" -> { if (p?.playWhenReady == true) set("") else details(); return }
+            "up" -> if (row > 0) { row--; col = 0 }
+            "down" -> if (row < 2 && r[row + 1].isNotEmpty()) { row++; col = 0 }
+            "left", "right" -> { if (row == 1) { seek(q); return }; col = (col + if (q == "right") 1 else -1).coerceIn(0, r[row].size - 1) }
+            "enter" -> { if (row == 1) { toggle(); if (mode != "ctl") return } else { r[row].getOrNull(col)?.go?.invoke(); if (mode != "ctl" || closed) return } }
+        }
+        paint(); arm()
+    }
+
+    private fun toggle() { if (p?.playWhenReady == true) p?.pause() else { p?.play(); set("") } }
+
+    private fun makeIcons() {
+        ui.icons.removeAllViews(); icons.clear()
+        icons += ui.roundButton(Icons.back, film.tr("Назад", "Back")) { details() }
+        icons += ui.roundButton(Icons.again, film.tr("Сначала", "Start again")) { restart() }
+        if (film.next) icons += ui.roundButton(Icons.next, film.tr("След. серия", "Next episode")) { leave("next") }
+    }
+    private fun restart() { jump(0); p?.play(); nextShown = false; skipDone.clear(); set("") }
+
+    /* ── skipping ── */
+
+    private var sk = 0; private var sk0 = 0; private var back = 0L; private var wasPlay = false; private var peeked = false
+    private var rep = 0; private var repT = 0L
+    private val boxes = HashMap<Int, FrameLayout>()
+
+    private fun seek(q: String) {
+        val d = duration(); if (d <= 0) return
+        if (mode != "seek") {
+            back = position(); wasPlay = p?.playWhenReady == true; peeked = false; sk = (back / 10_000.0).roundToInt(); sk0 = sk; rep = 0
+            ui.pics.removeAllViews(); boxes.clear()
+            p?.pause(); set("seek")
+        }
+        val now = SystemClock.elapsedRealtime(); rep = if (now - repT < 260) rep + 1 else 0; repT = now
+        val by = if (rep > 30) 6 else if (rep > 12) 3 else 1
+        sk = (sk + if (q == "right") by else -by).coerceIn(0, ((d - 3000) / 10_000).toInt())
+        strip(d)
+        h.removeCallbacks(peek); h.postDelayed(peek, 450)
+    }
+
+    private fun strip(d: Long) {
+        val last = ((d - 3000) / 10_000).toInt(); val step = k.d(309) * 1.023f
+        val keep = (sk - 3..sk + 3).filter { it in 0..last }
+        boxes.keys.filter { it !in keep }.forEach { ui.pics.removeView(boxes.remove(it)) }
+        for (i in keep) {
+            val fresh = i !in boxes
+            val v = boxes.getOrPut(i) { ui.picture(pics[i], clock(i * 10_000L)).also { ui.pics.addView(it) } }
+            val x = (i - sk) * step
+            if (fresh) v.translationX = x else v.animate().translationX(x).setDuration(160).start()
+            v.foreground = if (i == sk) GradientDrawable().apply { cornerRadius = 4 * k.px; setStroke(k.d(4), Color.WHITE) } else null
+        }
+        boxes[sk]?.bringToFront()
+        ui.snow.text = clock(sk * 10_000L); ui.sleft.text = clock(d - sk * 10_000L)
+        ui.sbar.set(sk * 10_000f / d, (p?.bufferedPosition ?: 0).toFloat() / d)
+    }
+
+    // the stopped film itself goes to the place the user rests on
+    private val peek = Runnable {
+        val i = sk; val pl = p
+        if (mode != "seek" || pl == null || i == sk0 || pics[i] != null) return@Runnable
+        peeked = true; jump(i * 10_000L)
+        fun look(n: Int) {
+            if (mode != "seek" || sk != i || closed) return
+            if (pl.playbackState != Player.STATE_READY) { if (n < 60) h.postDelayed({ look(n + 1) }, 100); return }
+            h.postDelayed({ if (mode == "seek") shoot(i) { (boxes[i]?.findViewWithTag<View>("img") as? ImageView)?.setImageBitmap(pics[i]) } }, 150)
+        }
+        h.postDelayed({ look(0) }, 100)
+    }
+
+    private fun seekKey(q: String) {
+        when (q) {
+            "left", "right" -> seek(q)
+            "enter" -> { h.removeCallbacks(peek); if (sk != sk0) jump(sk * 10_000L) else if (peeked) jump(back); p?.play(); set(""); h.postDelayed({ ageNote() }, 1800) }
+            "back" -> { h.removeCallbacks(peek); if (peeked) jump(back); if (wasPlay) { p?.play(); set("") } else set("ctl") }
+        }
+    }
+
+    /* ── audio, subtitles, quality ── */
+
+    private fun name(f: Format, i: Int, audio: Boolean): String {
+        val l = f.label.orEmpty().replace(Regex("""^\s*\d+\s*[.)]\s*"""), "").replace(Regex("""\s*\((rus?|рус)\)\s*$""", RegexOption.IGNORE_CASE), "").trim()
+        val lang = f.language?.takeIf { it != "und" }?.let { Locale.forLanguageTag(it).getDisplayLanguage(if (film.ru) Locale("ru") else Locale.ENGLISH).replaceFirstChar { c -> c.uppercase() } }.orEmpty()
+        val n = when { l.isEmpty() -> lang; lang.isEmpty() || l.contains(lang, true) || f.language == "ru" -> l; else -> "$lang · $l" }.ifEmpty { film.tr("Дорожка ", "Track ") + (i + 1) }
+        return if (audio && f.channelCount > 2) n + if (f.channelCount == 8) " 7.1" else " 5.1" else n
+    }
+
+    private fun tracks(type: Int): List<Triple<Tracks.Group, Int, String>> {
+        val out = ArrayList<Triple<Tracks.Group, Int, String>>()
+        p?.currentTracks?.groups?.filter { it.type == type }?.forEach { g -> for (i in 0 until g.length) if (g.isTrackSupported(i, true) || g.isTrackSelected(i)) out += Triple(g, i, name(g.getTrackFormat(i), out.size, type == C.TRACK_TYPE_AUDIO)) }
+        return out
+    }
+    private fun use(g: Tracks.Group?, i: Int, type: Int) {
+        val pl = p ?: return
+        val b = pl.trackSelectionParameters.buildUpon().clearOverridesOfType(type).setTrackTypeDisabled(type, g == null)
+        if (g != null) b.setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, i))
+        pl.trackSelectionParameters = b.build()
+    }
+    private fun keep(what: String, v: String) { if (film.key.isNotEmpty()) mem.edit().putString(film.key + what, v).apply() }
+
+    private fun audio(): List<Choice> {
+        val t = tracks(C.TRACK_TYPE_AUDIO)
+        return if (t.size < 2) emptyList() else t.map { (g, i, n) -> Choice(n, g.isTrackSelected(i)) { use(g, i, C.TRACK_TYPE_AUDIO); keep(":a", n) } }
+    }
+    private fun voices() = if (film.voices.size < 2) emptyList() else film.voices.map { v -> Choice(v, v == film.voice) { if (v != film.voice) leave("voice", extra = v) } }
+
+    private fun subs(): List<Choice> {
+        val t = tracks(C.TRACK_TYPE_TEXT)
+        if (t.isEmpty() && film.subs.isEmpty()) return emptyList()
+        val off = subFile < 0 && subWanted < 0 && t.none { it.first.isTrackSelected(it.second) }
+        return listOf(Choice(film.tr("Выкл.", "Off"), off) { subOff(); keep(":s", "-") }) +
+            t.map { (g, i, n) -> Choice(n, subFile < 0 && g.isTrackSelected(i)) { subOff(); use(g, i, C.TRACK_TYPE_TEXT); keep(":s", n) } } +
+            film.subs.mapIndexed { i, s -> Choice(s.label.ifEmpty { film.tr("Субтитры ", "Subtitles ") + (i + 1) }, subFile == i || subWanted == i) { subOff(); subLoad(i); keep(":s", s.label) } }
+    }
+    private fun subOff() { subFile = -1; subWanted = -1; subLines = emptyList(); cueText = ""; captions.setCues(emptyList()); use(null, 0, C.TRACK_TYPE_TEXT) }
+    private fun subLoad(i: Int) {
+        subWanted = i
+        val s = film.subs[i]
+        thread(name = "subtitles") {
+            val l = runCatching { http.newCall(Request.Builder().url(s.url).build()).execute().use { r -> if (!r.isSuccessful) emptyList() else Subtitles.parse(decode(r.body!!.bytes())) } }.getOrDefault(emptyList())
+            h.post { if (subWanted == i && !closed) { subWanted = -1; if (l.isNotEmpty()) { subLines = l; subFile = i }; makeChips(); if (mode == "ctl") paint() } }
+        }
+    }
+    private fun decode(b: ByteArray): String = runCatching { Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(b)).toString() }.getOrElse { String(b, charset("windows-1251")) }
+
+    private var recalled = false
+    private fun recall() {
+        if (recalled || film.key.isEmpty() || tracks(C.TRACK_TYPE_AUDIO).isEmpty()) return
+        recalled = true
+        mem.getString(film.key + ":a", null)?.let { n -> audio().firstOrNull { it.name == n && !it.on }?.go?.invoke() }
+        mem.getString(film.key + ":s", null)?.takeIf { it != "-" }?.let { n -> subs().firstOrNull { it.name == n && !it.on }?.go?.invoke() }
+    }
+
+    private fun quality(): List<Choice> {
+        if (film.qualities.size > 1) return film.qualities.map { q -> Choice(q.name, q.url == url) { if (q.url != url) { val at = position(); url = q.url; usedReserve = true; jumped = SystemClock.elapsedRealtime(); p?.source(url, at, true) } } }
+        val g = p?.currentTracks?.groups?.firstOrNull { it.type == C.TRACK_TYPE_VIDEO } ?: return emptyList()
+        val now = p?.videoFormat
+        return (0 until g.length).filter { g.isTrackSupported(it, true) }.map { it to g.getTrackFormat(it) }.sortedByDescending { it.second.bitrate }.distinctBy { lines(it.second) }.takeIf { it.size > 1 }
+            ?.map { (i, f) -> Choice(lines(f).toString() + "p", now != null && lines(now) == lines(f)) { use(g, i, C.TRACK_TYPE_VIDEO) } }.orEmpty()
+    }
+    private fun lines(f: Format): Int { val x = maxOf(f.height, (f.width / 1.778f).roundToInt()); return listOf(2160, 1440, 1080, 720, 480, 360).minBy { abs(it - x) } }
+
+    private fun makeChips() {
+        if (!shown) return
+        ui.chips.removeAllViews(); chips.clear()
+        fun add(text: String?, icon: Icon?, go: () -> Unit) { val c = ui.chip(text, icon, go = go); ui.chips.addView(c.view); chips += c }
+        val tr = audio(); val vo = voices(); val a = tr.ifEmpty { vo }; val s = subs(); val sub = s.firstOrNull { it.on && it !== s[0] }
+        val base = a.firstOrNull { it.on }?.name ?: film.voice.ifEmpty { film.tr("Основной звук", "Main audio") }; val w = film.tr(" с субтитрами", " with subtitles")
+        fun again(c: Choice) = { c.go(); if (!closed) { makeChips(); paint(); arm() } }
+        add(base + if (sub != null) w else "", Icons.check) { toggle() }
+        if (s.isNotEmpty()) add(base + if (sub != null) "" else w, null) { again(if (sub != null) s[0] else bestSub(s))() }
+        a.filter { !it.on }.take(3 - chips.size).forEach { c -> add(c.name, null, again(c)) }
+        if (a.size > 1 || s.isNotEmpty() || quality().size > 1) add(film.tr("Другие…", "Other…"), null) { side("") }
+        if (s.isNotEmpty()) add(null, Icons.gear) { openStyle() }
+        if (row == 2) col = col.coerceIn(0, chips.size - 1)
+    }
+    private fun bestSub(s: List<Choice>): Choice {
+        val full = s.drop(1).filter { !Regex("forced|форс", RegexOption.IGNORE_CASE).containsMatchIn(it.name) }.ifEmpty { s.drop(1) }
+        val re = Regex(if (film.ru) "rus|рус|^ru" else "eng|англ|^en", RegexOption.IGNORE_CASE)
+        return full.firstOrNull { re.containsMatchIn(it.name) } ?: full.first()
+    }
+
+    private fun side(from: String) {
+        sideFrom = from
+        p?.pause()
+        ui.list.removeAllViews(); ui.list.translationY = 0f; lines.clear()
+        var on = -1
+        fun part(title: String, l: List<Choice>) {
+            if (l.isEmpty()) return
+            ui.list.addView(k.text(22, 800, s = title), k.lin(Kit.W, Kit.W, l = 18, t = if (lines.isEmpty()) 0 else 30).apply { bottomMargin = k.d(12) })
+            l.forEach { c -> lines += ui.listLine(c.name, c.on, false) { c.go(); if (!closed) sideEnd() }; if (c.on && on < 0) on = lines.size - 1 }
+        }
+        part(film.tr("Субтитры", "Subtitles"), subs())
+        part(film.tr("Аудио", "Audio"), audio())
+        part(film.tr("Озвучка", "Versions"), voices())
+        part(film.tr("Качество", "Quality"), quality())
+        if (lines.isEmpty()) ui.list.addView(k.text(22, 800, s = film.tr("У этого видео одна дорожка", "This video has one track")), k.lin(Kit.W, Kit.W, l = 18))
+        li = maxOf(0, on); set("side"); ui.list.post { sidePaint() }
+    }
+    private fun sidePaint() {
+        lines.forEachIndexed { i, x -> x.focus(i == li) }
+        val v = lines.getOrNull(li)?.view ?: return
+        ui.list.animate().translationY(minOf(0f, ui.height * .45f - v.top)).setDuration(200).start()
+    }
+    private fun sideKey(q: String) {
+        when (q) { "up" -> li = maxOf(0, li - 1); "down" -> li = minOf(maxOf(0, lines.size - 1), li + 1); "back" -> { sideEnd(); return }; "enter" -> { lines.getOrNull(li)?.go?.invoke(); return } }
+        sidePaint()
+    }
+    private fun sideEnd() { makeChips(); if (sideFrom == "info") details() else { p?.play(); set("ctl") } }
+
+    /* ── how subtitles look ── */
+
+    private var sr = 0; private var sc = 0
+    private val sizes = listOf(24, 30, 40)
+    private fun subStyle() {
+        val size = mem.getInt("size", 1); val look = mem.getInt("look", 1)
+        captions.setApplyEmbeddedStyles(false); captions.setApplyEmbeddedFontSizes(false)
+        captions.setFixedTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizes[size] * k.px); captions.setBottomPaddingFraction(.07f)
+        captions.setStyle(CaptionStyleCompat(Color.WHITE, if (look == 2) 0xBF000000.toInt() else 0, 0, if (look == 1) CaptionStyleCompat.EDGE_TYPE_OUTLINE else CaptionStyleCompat.EDGE_TYPE_NONE, Color.BLACK, k.text(10, 600).typeface))
+    }
+    private fun openStyle() { sr = 0; sc = mem.getInt("size", 1); p?.pause(); styleDraw(); set("style") }
+    private fun styleDraw() {
+        val size = mem.getInt("size", 1); val look = mem.getInt("look", 1)
+        ui.sample.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizes[size] * k.px)
+        ui.sample.setBackgroundColor(if (look == 2) 0xBF000000.toInt() else 0); ui.sample.setShadowLayer(if (look == 1) 4 * k.px else 0f, 0f, 0f, Color.BLACK)
+        ui.styleRow.removeAllViews()
+        listOf(film.tr("Размер", "Size") to size, film.tr("Стиль", "Style") to look).forEachIndexed { r, (t, on) ->
+            val s = k.row(8); s.addView(k.text(17, 700, s = t), k.lin(Kit.W, Kit.W))
+            for (i in 0..2) {
+                val f = r == sr && i == sc
+                s.addView(k.text(if (r == 0) listOf(14, 18, 24)[i] else 18, 700, if (f) Color.BLACK else Color.WHITE, "Aa").apply {
+                    gravity = Gravity.CENTER
+                    background = k.round(if (f) Color.WHITE else if (r == 1 && i == 2) Color.BLACK else CHIP, 21).apply { if (i == on) setStroke(k.d(2), Color.WHITE) }
+                    if (r == 1 && i == 1 && !f) setShadowLayer(4 * k.px, 0f, 0f, Color.BLACK)
+                }, k.lin(62, 42))
+            }
+            ui.styleRow.addView(s)
+        }
+    }
+    private fun styleKey(q: String) {
+        when (q) {
+            "back" -> { p?.play(); set("ctl"); return }
+            "left" -> if (sc > 0) sc-- else if (sr == 1) { sr = 0; sc = 2 }
+            "right" -> if (sc < 2) sc++ else if (sr == 0) { sr = 1; sc = 0 }
+            "enter" -> { mem.edit().putInt(if (sr == 0) "size" else "look", sc).apply(); subStyle() }
+        }
+        styleDraw()
+    }
+
+    /* ── Back or a long pause: the film stands still, its details come over it ── */
+
+    private fun details() {
+        p?.pause()
+        val box = ui.info
+        if (box.childCount == 0) {
+            val head = FrameLayout(this)
+            val name = k.text(46, 800, s = film.title, lines = 2)
+            head.addView(name)
+            box.addView(head, k.lin(Kit.W, Kit.W).apply { bottomMargin = k.d(16) })
+            if (film.logo.startsWith("http")) thread(name = "logo") {
+                val b = runCatching { http.newCall(Request.Builder().url(film.logo).build()).execute().use { r -> r.body!!.bytes().let { BitmapFactory.decodeByteArray(it, 0, it.size) } } }.getOrNull()
+                if (b != null) h.post {
+                    val f = minOf(k.d(330) / b.width.toFloat(), k.d(110) / b.height.toFloat())
+                    head.removeAllViews(); head.addView(ImageView(this).apply { setImageBitmap(b); scaleType = ImageView.ScaleType.FIT_XY }, FrameLayout.LayoutParams((b.width * f).toInt(), (b.height * f).toInt()))
+                }
+            }
+            val meta = k.row(10)
+            film.meta.forEachIndexed { i, m -> if (i > 0) meta.addView(k.text(16, 700, 0xFF8C8C91.toInt(), "•")); meta.addView(k.text(16, 600, SOFT, m)) }
+            if (film.age.isNotEmpty()) meta.addView(k.text(13, 700, SOFT, film.age).apply { setPadding(k.d(6), k.d(2), k.d(6), k.d(3)); background = k.round(0, 3).apply { setStroke(k.d(1), 0xFF8C8C91.toInt()) } })
+            box.addView(meta, k.lin(Kit.W, Kit.W))
+            if (film.heading.isNotEmpty()) box.addView(k.text(20, 800, s = film.heading), k.lin(550, Kit.W, t = 20))
+            if (film.text.isNotEmpty()) box.addView(k.text(18, 500, 0xFFF4F4F5.toInt(), film.text, 4).apply { setLineSpacing(0f, 1.25f) }, k.lin(550, Kit.W, t = 12))
+            box.addView(ui.menu, k.lin(Kit.W, Kit.W, t = 24))
+        }
+        ui.menu.removeAllViews(); menu.clear()
+        menu += ui.menuLine(Icons.play, film.tr("Продолжить", "Resume") + film.tag) { p?.play(); set(""); h.postDelayed({ ageNote() }, 1000) }
+        menu += ui.menuLine(Icons.again, film.tr("Смотреть сначала", "Watch from the beginning")) { restart() }
+        if (film.episodes) menu += ui.menuLine(Icons.eps, film.tr("Эпизоды и другое", "Episodes & more")) { leave("episodes") }
+        if (film.moreLike) menu += ui.menuLine(Icons.like, film.tr("Похожее", "More like this")) { leave("more") }
+        menu += ui.menuLine(Icons.cc, film.tr("Аудио и субтитры", "Audio & subtitles")) { side("info") }
+        if (film.canList) menu += ui.menuLine(if (listed) Icons.check else Icons.plus, listName()) { listed = !listed; menu.last().let { it.label?.text = listName(); it.icons[0].set(if (listed) Icons.check else Icons.plus) } }
+        li = 0; menu.forEachIndexed { i, x -> x.focus(i == 0) }
+        set("info")
+    }
+    private fun listName() = if (listed) film.tr("В моём списке", "In My list") else film.tr("Добавить в Мой список", "Add to My list")
+    private fun infoKey(q: String) {
+        when (q) { "back" -> { leave("user"); return }; "enter" -> { menu.getOrNull(li)?.go?.invoke(); return }; "up" -> li = maxOf(0, li - 1); "down" -> li = minOf(menu.size - 1, li + 1) }
+        menu.forEachIndexed { i, x -> x.focus(i == li) }
+    }
+
+    /* ── the cards in the corner: skip the opening, the next episode ── */
+
+    private var secs = 0
+    private val count = object : Runnable {
+        override fun run() {
+            if (mode != "card" || closed) return
+            h.postDelayed(this, 1000)
+            if (skipNow != null) { if (--secs <= 0) set(""); return }
+            if (p?.isPlaying != true || li != 1) return
+            if (--secs <= 0) leave("next") else cards[1].label?.text = film.tr("Следующая серия · ", "Next episode · ") + secs
+        }
+    }
+    private fun openCards(vararg c: Item) { ui.card.removeAllViews(); cards.clear(); c.forEach { ui.card.addView(it.view); cards += it }; li = c.size - 1; cards.forEachIndexed { i, x -> x.focus(i == li) }; set("card"); h.postDelayed(count, 1000) }
+    private fun nextCard() {
+        nextShown = true; secs = 10
+        openCards(ui.chip(film.tr("Смотреть титры", "Watch credits"), null, true) { set("") }, ui.chip(film.tr("Следующая серия", "Next episode"), Icons.play, true) { leave("next") })
+    }
+    private fun skipCard(s: Film.Segment) {
+        secs = 10
+        openCards(ui.chip(if (s.start < 600_000) film.tr("Пропустить заставку", "Skip intro") else film.tr("Пропустить", "Skip"), null, true) { set(""); jump(s.end) })
+        skipNow = s
+    }
+    private fun cardKey(q: String) {
+        when (q) {
+            "enter" -> cards.getOrNull(li)?.go?.invoke()
+            "back" -> set("")
+            "left", "right" -> if (cards.size > 1) { li = if (q == "right") 1 else 0; cards.forEachIndexed { i, x -> x.focus(i == li) } } else { set(""); seek(q) }
+            else -> if (cards.size == 1) set("ctl")
+        }
+    }
+
+    /* ── small things ── */
+
+    private fun plain(c: Cue) = if (c.bitmap != null) c else Cue.Builder().setText(c.text?.toString().orEmpty()).build()
+    private fun hdr(f: Format) = f.colorInfo?.colorTransfer.let { it == C.COLOR_TRANSFER_ST2084 || it == C.COLOR_TRANSFER_HLG } || f.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION
+    private fun short(f: Format) = f.sampleMimeType.orEmpty().substringAfter('/').removePrefix("vnd.").uppercase()
+
+    companion object {
+        private const val TAG = "LampaNPlayer"
+        private const val BUFFER = 80 * 1024 * 1024
+        private val MOVES = setOf("left", "right", "up", "down")
+        fun clock(ms: Long): String { val s = maxOf(0, (ms + 500) / 1000); val h = s / 3600; val m = s % 3600 / 60; return if (h > 0) "%d:%02d:%02d".format(h, m, s % 60) else "%d:%02d".format(m, s % 60) }
+    }
+}

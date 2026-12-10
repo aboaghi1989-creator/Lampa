@@ -1,0 +1,4 @@
+-keep class io.github.anilbeesetti.nextlib.** { *; }
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**

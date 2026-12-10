@@ -17,7 +17,7 @@ def conv(m):
     if abs(v) <= 3: return m.group(0)
     return ('%.3f' % (v / 12.8)).rstrip('0').rstrip('.') + 'vw'   # designed at 1280px wide -> vw
 css = '\n'.join(l if l.startswith('body.ln-n .player') else re.sub(r'(-?\d+(?:\.\d+)?)px', conv, l) for l in css.split('\n'))
-code = ''.join(open(P('seg_' + k + '.js')).read() for k in ['head', 'nav', 'trail', 'rows', 'new', 'search', 'det', 'saver', 'src', 'play', 'shell'])
+code = ''.join(open(P('seg_' + k + '.js')).read() for k in ['head', 'nav', 'trail', 'rows', 'new', 'search', 'det', 'saver', 'src', 'native', 'play', 'shell'])
 s = open(P('base.js')).read()
 a = s.index('    var APP_CSS = ')
 b = s.index("    var onFull = safe('card', function (e) {")

@@ -10,7 +10,7 @@
         var eaten = {};
         function eat(e) { e.stopImmediatePropagation(); e.preventDefault(); }
         window.addEventListener('keydown', function (e) {
-            if ((GO.on || GO.hopping) && !NP.on && !/^(8|27|88|461|10009)$/.test(String(e.keyCode)) && !document.body.classList.contains('selectbox--open')) { eaten[e.keyCode] = 1; eat(e); }
+            if ((GO.on || GO.hopping || NV.on) && !NP.on && !/^(8|27|88|461|10009)$/.test(String(e.keyCode)) && !document.body.classList.contains('selectbox--open')) { eaten[e.keyCode] = 1; eat(e); }
             else eaten[e.keyCode] = 0;
         }, true);
         window.addEventListener('keyup', function (e) { if (eaten[e.keyCode]) { eaten[e.keyCode] = 0; eat(e); } }, true);
@@ -26,8 +26,17 @@
             SRC.begin(prov, keep);
             var me = this, my = this.t0;
             if (!this.full) tmdb(fullUrl(d), function (f) { if (me.d === d) me.full = f; });
+            if (!keep) this.at = null;
+            this.names();
             this.cover(true);
             this.wait(45000, 'slow');
+        },
+        // the episodes' names and texts, for the player
+        names: function () {
+            var me = this, d = this.d, s = this.ctx && this.ctx.season, e;
+            if (!s || !d.id) return;
+            e = this.eps && this.eps.id === d.id ? this.eps : (this.eps = { id: d.id });
+            if (!e[s]) tmdb('tv/' + d.id + '/season/' + s, function (j) { var m = {}; ((j && j.episodes) || []).forEach(function (q) { m[q.episode_number] = q; }); e[s] = m; });
         },
         // nothing happened for this long: the next source, or the choice
         wait: function (ms, why) {
@@ -189,7 +198,7 @@
         // an episode the running list doesn't hold (the next season): its line on the same source's page
         goTo: function (c) {
             var me = this, obj = this.obj;
-            this.on = true; this.ctx = c; this.t0 = Date.now(); LNT.play = { src: playSource(), how: 'looking', t: [] }; this.cover(true);
+            this.on = true; this.ctx = c; this.names(); this.t0 = this.tf = Date.now(); this.at = null; SRC.begin(SRC.E ? SRC.E.prov : playSource()); LNT.play = { src: playSource(), how: 'looking', t: [] }; this.cover(true);
             NP.quit(function () { setTimeout(function () { me.page(obj); }, 300); });
         },
         // step back to Lampa N; the source's page and Lampa's card are never drawn
@@ -279,7 +288,9 @@
             P.play = function (data) {
                 // On a TV the web view can't play films well: it loses half the pictures (measured on the TCL, WebView 158, even at
                 // 720p with nothing else on the page) and paints 1080p at most. A player app draws straight on the panel.
-                var app = me.toApp || !!(window.AndroidJS && !window.LN_WEB && me.want(data)), as = function (x) { try { if (P.runas) P.runas(x); } catch (e) {} };
+                var tv = !me.toApp && (window.AndroidJS || window.LN_NV) && !window.LN_WEB && me.want(data);
+                if (tv && NV.can()) { NV.play(data); return; }
+                var app = me.toApp || !!tv, as = function (x) { try { if (P.runas) P.runas(x); } catch (e) {} };
                 me.armed = me.toApp = false;
                 // Lampa keeps the last launcher until its own player closes: after the player app every film would go there
                 if (app) { data.launch_player = 'android'; as('android'); }
@@ -335,12 +346,8 @@
             document.body.appendChild(e);
             this.el = e;
         },
-        open: function (data) {
-            if (!this.el) this.build();
-            var again = this.on, me = this;
-            clearTimeout(this.goneT);
-            this.on = true; this.leaving = false; this.data = data; this.tracks = data.voiceovers || []; this.subs = []; this.levels = null; this.pics = {}; this.played = false; this.credits = false; this.stalls = []; if (!again) this.ownLevel = false;
-            this.t0 = Date.now(); if (GO.on) GO.mark('link');
+        // whose film this is: the title, the episode, where it was left
+        who: function (data, again) {
             var d = data.card || (GO.direct && GO.d) || data.movie || {};
             if (GO.direct && GO.d && (!d.id || d.id === GO.d.id)) d = GO.d;
             this.d = d;
@@ -352,6 +359,14 @@
             // "ask where to start" would put Lampa's window over the film: Lampa N always resumes (and offers the beginning)
             var tl = data.timeline;
             this.resume = tl && tl.time > 10 && tl.percent < 90 ? tl.time : 0;
+        },
+        open: function (data) {
+            if (!this.el) this.build();
+            var again = this.on, me = this;
+            clearTimeout(this.goneT);
+            this.on = true; this.leaving = false; this.data = data; this.tracks = data.voiceovers || []; this.subs = []; this.levels = null; this.pics = {}; this.played = false; this.credits = false; this.stalls = []; if (!again) this.ownLevel = false;
+            this.t0 = Date.now(); if (GO.on) GO.mark('link');
+            this.who(data, again); var d = this.d, tl = data.timeline;
             this.seekTo = 0;
             try { if (tl && tl.percent && Lampa.Storage.field('player_timecode') !== 'continue') { tl.stop_recording = true; tl.percent = 0; tl.continued = true; this.seekTo = this.resume; } } catch (e) {}
             document.body.classList.add('ln-pl');
@@ -465,6 +480,7 @@
         },
         // close the engine (it saves the position), stay where we are
         quit: function (then) {
+            if (!this.on || !this.el) { if (then) then(); return; }
             this.leaving = true; this.unhook();
             clearTimeout(this.hideT); clearTimeout(this.goneT); clearTimeout(this.pauseT); clearInterval(this.nxT);
             this.on = false; this.mode = ''; this.firstOn = false;

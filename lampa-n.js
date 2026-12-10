@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.63
+ * Lampa N v2.64
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.63';
+    var VERSION = '2.64';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -197,7 +197,7 @@
             ln_vol_mid: { ru: '\u0421\u0440\u0435\u0434\u043d\u0435', en: 'Medium' },
             ln_vol_full: { ru: '\u0413\u0440\u043e\u043c\u043a\u043e', en: 'Full' },
             ln_player: { ru: '\u041f\u043b\u0435\u0435\u0440', en: 'Player' },
-            ln_player_d: { ru: '\u041f\u043b\u0435\u0435\u0440 Lampa N \u0438\u043b\u0438 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435, \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u0435 \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445 Lampa. \u0422\u043e\u0440\u0440\u0435\u043d\u0442\u044b \u0432\u0441\u0435\u0433\u0434\u0430 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435.', en: 'The Lampa N player, or the app chosen in Lampa settings. Torrents always use the app.' },
+            ln_player_d: { ru: '\u041f\u043b\u0435\u0435\u0440 Lampa N (\u043f\u043e\u043b\u043d\u043e\u0435 \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u043e, \u0432\u0441\u0435 \u0444\u043e\u0440\u043c\u0430\u0442\u044b) \u0438\u043b\u0438 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435, \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u0435 \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445 Lampa. \u0422\u043e\u0440\u0440\u0435\u043d\u0442\u044b \u0432\u0441\u0435\u0433\u0434\u0430 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435.', en: 'The Lampa N player (full quality, all formats), or the app chosen in Lampa settings. Torrents always use the app.' },
             ln_player_app: { ru: '\u041f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435', en: 'Player app' },
             ln_prop: { ru: '\u041f\u0440\u043e\u043f\u043e\u0440\u0446\u0438\u0438 \u0438\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430', en: 'Interface proportions' },
             ln_prop_d: { ru: '\u0420\u0430\u0437\u043c\u0435\u0440\u044b \u043c\u0435\u043d\u044e, \u043f\u043b\u0438\u0442\u043e\u043a \u0438 \u0442\u0435\u043a\u0441\u0442\u0430. \u0418\u0441\u0442\u043e\u0447\u043d\u0438\u043a\u0438 \u0438 \u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440 \u043d\u0435 \u043c\u0435\u043d\u044f\u044e\u0442\u0441\u044f.', en: 'Sizes of the menu, tiles and text. Sources and playback stay the same.' },
@@ -5344,6 +5344,12 @@
             if (!E.low || E.low.h < h) E.low = { k: c.k, h: h };
             return true;
         },
+        // the fewest lines worth showing: less than three quarters of what the source said, while a better one is left
+        floor: function () {
+            var E = this.E, c = E && E.cur;
+            if (!c || !c.said || E.last || !E.list) return 0;
+            return E.list.some(function (o) { return !E.tried[o.k] && o !== c && !o.far && o.q > c.said * .74; }) ? Math.round(c.said * .74) : 0;
+        },
         // a season in the page's own filter (providers without season buttons)
         season: function (R, s, cb) {
             var me = this, btn = R.querySelector('.filter--filter'), my = GO.t0;
@@ -5362,6 +5368,130 @@
         }
     };
 
+    /* \u2500\u2500 The native player (player/, app.lampan.player): the film is drawn straight on the panel, in its own resolution \u2500\u2500
+       The page chooses the source and hands the film over in an intent link. The app's window is see-through until its first
+       picture, so the film's starting picture stays up; how it ended is asked at http://127.0.0.1:47811/r/<token>.
+       The page's timers stand still while the app is in front. LN_NV: the tests' stand-in. */
+    var NV = {
+        on: false, data: null,
+        can: function () {
+            if (window.LN_NV) return true;
+            // not installed on this TV: asked again after a day
+            return !!window.AndroidJS && Date.now() - (parseInt(Lampa.Storage.get('ln_nv_no', '0'), 10) || 0) > 864e5;
+        },
+        play: function (data) {
+            var me = this, go = function () { if (!sent) { sent = true; me.send(data, logo); } }, sent = false, logo = '';
+            clearTimeout(GO.limit); clearTimeout(this.pollT);
+            if (GO.on) GO.mark('link');
+            NP.who(data, false);
+            this.data = data; this.on = true; this.n = 0; this.t = '';
+            GO.cover(true);
+            try { logoFor(NP.d, function (u) { logo = u; go(); }); } catch (e) {}
+            setTimeout(go, 250);
+        },
+        film: function (data, logo) {
+            var d = NP.d || {}, ep = NP.ep, full = GO.full && GO.full.id === d.id ? GO.full : null, tv = !!ep, q = data.quality, list = [], url = data.url, best = 0, cap = parseInt(Lampa.Storage.field('video_quality_default'), 10) || 2160;
+            var pg = GO.direct && overOn() && NAPP.over.querySelector('.n-dp'), info = ep && GO.eps && GO.eps.id === d.id && GO.eps[ep.s] ? GO.eps[ep.s][ep.e] : null, age = full ? ageOf(full, tv) : '';
+            if (info) { ep.name = info.name || ep.name; ep.text = info.overview || ''; }
+            if (q && typeof q === 'object') Object.keys(q).forEach(function (n) {
+                var u = typeof q[n] === 'object' && q[n] ? q[n].url : q[n], h = parseInt(n, 10) || 0;
+                if (typeof u !== 'string' || !u) return;
+                list.push({ n: n, u: u });
+                if (h > best && h <= cap + 50) { best = h; url = u; }
+            });
+            function bits(html) { return html.replace(/<\/span>/g, '\n').replace(/<[^>]+>/g, '').split('\n').map(function (x) { var e = document.createElement('i'); e.innerHTML = x; return e.textContent.trim(); }).filter(Boolean); }
+            var meta = bits(metaHtml(full || d) + (full ? lengthBits(full, tv).filter(function (x) { return x.indexOf('n-age') < 0; }).join('') : ''));
+            var o = {
+                t: this.t, id: d.id ? (tv ? 't' : 'm') + d.id : '', title: titleOf(d) || String(data.title || '').replace(/<[^>]+>/g, ''), logo: logo || '',
+                line: ep ? L('\u0421', 'S') + ep.s + L(': \u042d', ': E') + ep.e + (ep.name ? L(' \u00ab' + ep.name + '\u00bb', ' \u201c' + ep.name + '\u201d') : '') : '',
+                heading: ep ? ep.e + '. ' + (ep.name || L('\u0421\u0435\u0440\u0438\u044f ', 'Episode ') + ep.e) : '', tag: ep ? L(' \u0421', ' S') + ep.s + L(':\u042d', ':E') + ep.e : '',
+                meta: meta, age: /^\d+$/.test(age) ? age + '+' : age, ageWhy: full && age ? ageWhy(full, tv) : '', text: (ep && ep.text) || d.overview || '',
+                url: url, q: list, reserve: typeof data.url_reserve === 'string' && url === data.url ? data.url_reserve : '', headers: data.headers && typeof data.headers === 'object' ? data.headers : {},
+                subs: (data.subtitles && data.subtitles.length ? data.subtitles : []).map(function (s) { return { label: String(s.label || s.name || '').replace(/<[^>]+>/g, ''), url: s.url }; }).filter(function (s) { return typeof s.url === 'string'; }),
+                pos: GO.at != null && GO.direct ? GO.at : NP.resume || 0, segments: data.segments && typeof data.segments === 'object' ? data.segments : {},
+                voices: GO.direct && !GO.ctx ? GO.voices : [], voice: GO.direct ? GO.voice || '' : data.voice_name || '',
+                lang: /\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original|\beng\b/i.test(GO.direct && GO.voice || data.voice_name || '') ? ['en', 'ru'] : ['ru', 'en'],
+                next: GO.direct ? !!NP.after() : !!this.following(), episodes: !!(ep && pg && pg.n_full), moreLike: !!(pg && pg.n_data),
+                more: !!(GO.direct && SRC.more()), min: GO.direct ? SRC.floor() : 0, short: !!(full && full.runtime && full.runtime < 5), ru: L('ru', 'en') === 'ru'
+            };
+            if (d.id) o.inList = inList(d);
+            return o;
+        },
+        send: function (data, logo) {
+            if (!this.on || this.data !== data) return;
+            for (var a = 'abcdefghijklmnopqrstuvwxyz0123456789', i = 0; i < 24; i++) this.t += a.charAt(Math.floor(Math.random() * 36));
+            var o = this.film(data, logo);
+            LNT.play = LNT.play || {}; LNT.play.how = 'native';
+            this.hadList = o.inList;
+            if (window.LN_NV) window.LN_NV.launch(o);
+            else try { window.location.href = 'intent://film#Intent;component=app.lampan.player/.PlayerActivity;S.film=' + encodeURIComponent(JSON.stringify(o)) + ';end'; } catch (e) {}
+            this.poll(300);
+        },
+        poll: function (ms) {
+            var me = this, t = this.t;
+            clearTimeout(this.pollT);
+            this.pollT = setTimeout(function () {
+                if (!me.on || me.t !== t) return;
+                var heard = false;
+                function got(r) {
+                    if (heard || !me.on || me.t !== t) return;
+                    heard = true;
+                    if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = null; } }
+                    if (r && r.state === 'end') return me.end(r);
+                    if (r && r.state === 'play') me.n = 0;
+                    // it never opened: not on this TV
+                    else if (++me.n > 14) { me.on = false; Lampa.Storage.set('ln_nv_no', String(Date.now())); LNT.play.how = 'native player missing'; NP.toApp = true; Lampa.Player.play(me.data); return; }
+                    me.poll(250);
+                }
+                if (window.LN_NV) return window.LN_NV.ask(t, got);
+                try { var n = new Lampa.Reguest(); n.timeout(1500); n.native('http://127.0.0.1:47811/r/' + t, got, function () { got(null); }, false, { dataType: 'text' }); } catch (e) { got(null); }
+                setTimeout(function () { got(null); }, 2500);
+            }, ms);
+        },
+        // the next one of the source's own list (a film opened on the source's page, not by Lampa N)
+        following: function () {
+            var l = this.data && this.data.playlist, u = this.data && this.data.url, i;
+            if (!l || !l.length) return null;
+            for (i = 0; i < l.length - 1; i++) if (l[i].url === u || (l[i].title && l[i].title === this.data.title)) return typeof l[i + 1].url === 'string' ? l[i + 1] : null;
+            return null;
+        },
+        end: function (r) {
+            var data = this.data, tl = data.timeline, d = NP.d, ep = NP.ep, done = r.end === 'next' && r.dur && r.pos > r.dur * .85 || r.end === 'ended', next = r.end === 'next' && !GO.direct ? this.following() : null;
+            this.on = false; clearTimeout(this.pollT);
+            LNT.play = LNT.play || {};
+            LNT.play.fmt = r.fmt; if (r.shown) { LNT.play.ms = r.ms; LNT.play.fa = r.frames + r.lost; LNT.play.fd = r.lost; }
+            if (r.shown && r.dur > 0 && tl) {
+                var p = done ? 100 : Math.min(99, Math.round(r.pos / r.dur * 100)), at = done ? r.dur : r.pos;
+                tl.percent = p; tl.time = at; tl.duration = r.dur;
+                try { if (tl.handler) tl.handler(p, at, r.dur); else if (tl.hash) Lampa.Timeline.update({ hash: tl.hash, percent: p, time: at, duration: r.dur }); } catch (e) {}
+            }
+            if (d && d.id && this.hadList != null && r.inList !== this.hadList && inList(d) !== r.inList) toggleList(d);
+            if (r.shown && r.end !== 'fail') SRC.good(r.height);
+            GO.at = null;
+            if (!GO.direct || !GO.obj) {
+                GO.done();
+                if (next) Lampa.Player.play(next.playlist ? next : Object.assign({}, next, { playlist: data.playlist }));
+                else if (r.end === 'fail') try { Lampa.Noty.show(L('\u0412\u0438\u0434\u0435\u043e \u043d\u0435 \u0432\u043e\u0441\u043f\u0440\u043e\u0438\u0437\u0432\u043e\u0434\u0438\u0442\u0441\u044f', 'This video can\u2019t be played')); } catch (e) {}
+                return;
+            }
+            if (r.end === 'fail') {
+                // quietly the next source, from the same second
+                GO.on = true; GO.t0 = Date.now(); if (r.shown) { GO.tf = GO.t0; GO.at = r.pos; }
+                if (r.why === 'lower') SRC.lower(r.height);
+                LNT.play.err = r.why; SRC.next(r.why);
+                return;
+            }
+            if (r.end === 'voice' && r.extra) { GO.at = r.pos; return GO.switchVoice(r.extra); }
+            if (r.end === 'next') { var a = NP.after(); if (a) return GO.goTo(a); }
+            GO.home(function () {
+                if (!overOn()) return;
+                var pg = NAPP.over.querySelector('.n-dp');
+                if (r.end === 'episodes' && pg && pg.n_full && ep && !NAPP.eps.classList.contains('on')) openEps(pg.n_full, { s: ep.s, e: ep.e });
+                if (r.end === 'more' && pg && pg.n_data) openMore(pg, pg.n_data);
+            });
+        }
+    };
+
 
     /* \u2500\u2500 Direct play: a film or an episode starts from Lampa N without showing a source's page \u2500\u2500
        The source (MODS's, Filmix, BWA, Online\u2026) still opens and works, behind the film's picture and a ring;
@@ -5374,7 +5504,7 @@
         var eaten = {};
         function eat(e) { e.stopImmediatePropagation(); e.preventDefault(); }
         window.addEventListener('keydown', function (e) {
-            if ((GO.on || GO.hopping) && !NP.on && !/^(8|27|88|461|10009)$/.test(String(e.keyCode)) && !document.body.classList.contains('selectbox--open')) { eaten[e.keyCode] = 1; eat(e); }
+            if ((GO.on || GO.hopping || NV.on) && !NP.on && !/^(8|27|88|461|10009)$/.test(String(e.keyCode)) && !document.body.classList.contains('selectbox--open')) { eaten[e.keyCode] = 1; eat(e); }
             else eaten[e.keyCode] = 0;
         }, true);
         window.addEventListener('keyup', function (e) { if (eaten[e.keyCode]) { eaten[e.keyCode] = 0; eat(e); } }, true);
@@ -5390,8 +5520,17 @@
             SRC.begin(prov, keep);
             var me = this, my = this.t0;
             if (!this.full) tmdb(fullUrl(d), function (f) { if (me.d === d) me.full = f; });
+            if (!keep) this.at = null;
+            this.names();
             this.cover(true);
             this.wait(45000, 'slow');
+        },
+        // the episodes' names and texts, for the player
+        names: function () {
+            var me = this, d = this.d, s = this.ctx && this.ctx.season, e;
+            if (!s || !d.id) return;
+            e = this.eps && this.eps.id === d.id ? this.eps : (this.eps = { id: d.id });
+            if (!e[s]) tmdb('tv/' + d.id + '/season/' + s, function (j) { var m = {}; ((j && j.episodes) || []).forEach(function (q) { m[q.episode_number] = q; }); e[s] = m; });
         },
         // nothing happened for this long: the next source, or the choice
         wait: function (ms, why) {
@@ -5553,7 +5692,7 @@
         // an episode the running list doesn't hold (the next season): its line on the same source's page
         goTo: function (c) {
             var me = this, obj = this.obj;
-            this.on = true; this.ctx = c; this.t0 = Date.now(); LNT.play = { src: playSource(), how: 'looking', t: [] }; this.cover(true);
+            this.on = true; this.ctx = c; this.names(); this.t0 = this.tf = Date.now(); this.at = null; SRC.begin(SRC.E ? SRC.E.prov : playSource()); LNT.play = { src: playSource(), how: 'looking', t: [] }; this.cover(true);
             NP.quit(function () { setTimeout(function () { me.page(obj); }, 300); });
         },
         // step back to Lampa N; the source's page and Lampa's card are never drawn
@@ -5643,7 +5782,9 @@
             P.play = function (data) {
                 // On a TV the web view can't play films well: it loses half the pictures (measured on the TCL, WebView 158, even at
                 // 720p with nothing else on the page) and paints 1080p at most. A player app draws straight on the panel.
-                var app = me.toApp || !!(window.AndroidJS && !window.LN_WEB && me.want(data)), as = function (x) { try { if (P.runas) P.runas(x); } catch (e) {} };
+                var tv = !me.toApp && (window.AndroidJS || window.LN_NV) && !window.LN_WEB && me.want(data);
+                if (tv && NV.can()) { NV.play(data); return; }
+                var app = me.toApp || !!tv, as = function (x) { try { if (P.runas) P.runas(x); } catch (e) {} };
                 me.armed = me.toApp = false;
                 // Lampa keeps the last launcher until its own player closes: after the player app every film would go there
                 if (app) { data.launch_player = 'android'; as('android'); }
@@ -5699,12 +5840,8 @@
             document.body.appendChild(e);
             this.el = e;
         },
-        open: function (data) {
-            if (!this.el) this.build();
-            var again = this.on, me = this;
-            clearTimeout(this.goneT);
-            this.on = true; this.leaving = false; this.data = data; this.tracks = data.voiceovers || []; this.subs = []; this.levels = null; this.pics = {}; this.played = false; this.credits = false; this.stalls = []; if (!again) this.ownLevel = false;
-            this.t0 = Date.now(); if (GO.on) GO.mark('link');
+        // whose film this is: the title, the episode, where it was left
+        who: function (data, again) {
             var d = data.card || (GO.direct && GO.d) || data.movie || {};
             if (GO.direct && GO.d && (!d.id || d.id === GO.d.id)) d = GO.d;
             this.d = d;
@@ -5716,6 +5853,14 @@
             // "ask where to start" would put Lampa's window over the film: Lampa N always resumes (and offers the beginning)
             var tl = data.timeline;
             this.resume = tl && tl.time > 10 && tl.percent < 90 ? tl.time : 0;
+        },
+        open: function (data) {
+            if (!this.el) this.build();
+            var again = this.on, me = this;
+            clearTimeout(this.goneT);
+            this.on = true; this.leaving = false; this.data = data; this.tracks = data.voiceovers || []; this.subs = []; this.levels = null; this.pics = {}; this.played = false; this.credits = false; this.stalls = []; if (!again) this.ownLevel = false;
+            this.t0 = Date.now(); if (GO.on) GO.mark('link');
+            this.who(data, again); var d = this.d, tl = data.timeline;
             this.seekTo = 0;
             try { if (tl && tl.percent && Lampa.Storage.field('player_timecode') !== 'continue') { tl.stop_recording = true; tl.percent = 0; tl.continued = true; this.seekTo = this.resume; } } catch (e) {}
             document.body.classList.add('ln-pl');
@@ -5829,6 +5974,7 @@
         },
         // close the engine (it saves the position), stay where we are
         quit: function (then) {
+            if (!this.on || !this.el) { if (then) then(); return; }
             this.leaving = true; this.unhook();
             clearTimeout(this.hideT); clearTimeout(this.goneT); clearTimeout(this.pauseT); clearInterval(this.nxT);
             this.on = false; this.mode = ''; this.firstOn = false;

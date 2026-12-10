@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <!-- The sources' links are often plain http -->
+    <application android:name=".App" android:label="Lampa N Player" android:icon="@drawable/icon" android:banner="@drawable/icon"
+        android:largeHeap="true" android:allowBackup="false" android:usesCleartextTraffic="true" android:theme="@style/Player">
+        <!-- Opened by Lampa N only (intent link with the component's name), in Lampa's own task -->
+        <activity android:name=".PlayerActivity" android:exported="true" android:launchMode="singleTop" android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density" />
+    </application>
+</manifest>
