@@ -1,0 +1,5 @@
+# Netflix pictures stay on this Mac: the repo is public
+design-research/netflix-reference/**/*.jpg
+design-research/netflix-reference/**/*.png
+design-research/netflix-reference/**/*.mov
+design-research/netflix-reference/**/*.mp4
