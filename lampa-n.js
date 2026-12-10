@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.71
+ * Lampa N v2.72
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.71';
+    var VERSION = '2.72';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -5238,9 +5238,9 @@
     };
     // what was learnt with the web player (it couldn't play MODS's files) says nothing about the native one
     function srcFresh() {
-        if (String(Lampa.Storage.get('ln_src_v', '')) === '4') return;
+        if (String(Lampa.Storage.get('ln_src_v', '')) === '5') return;
         ['ln_src_best', 'ln_src_stat', 'ln_src_real', 'ln_src_no'].forEach(function (k) { Lampa.Storage.set(k, {}); });
-        Lampa.Storage.set('ln_src_v', '4');
+        Lampa.Storage.set('ln_src_v', '5');
     }
     // the best quality wanted: the one chosen in Lampa's settings, else all there is (Lampa's own default is 1080p)
     function qCap() {

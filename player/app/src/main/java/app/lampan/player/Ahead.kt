@@ -25,7 +25,7 @@ import kotlin.concurrent.thread
  * asks for the beginning, then for the index at the end, then for the beginning again. Here the first two are fetched at the same
  * time, and for the next episode while this one still plays.
  */
-class Ahead(private val dir: File, http: OkHttpClient, val url: String, headers: Map<String, String>, head: Long, together: Boolean = true, private val say: (String) -> Unit = {}) {
+class Ahead(private val dir: File, http: OkHttpClient, val url: String, headers: Map<String, String>, head: Long, private val say: (String) -> Unit = {}) {
     /** A piece of the file, read while it is still growing. from < 0: the last bytes of the file. */
     inner class Part(private val from: Long, val max: Long) {
         private val lock = Object()
@@ -37,9 +37,9 @@ class Ahead(private val dir: File, http: OkHttpClient, val url: String, headers:
         @Volatile var done = false; private set
         @Volatile var failed = false; private set
         @Volatile private var call: Call? = null
-        private var gone = false
+        @Volatile private var gone = false
 
-        fun fetch(http: OkHttpClient, headers: Map<String, String>) = thread(isDaemon = true, name = "ahead") {
+        fun fetch(http: Call.Factory, headers: Map<String, String>) = thread(isDaemon = true, name = "ahead") {
             val t = System.nanoTime()
             fun ms() = (System.nanoTime() - t) / 1_000_000
             val me = if (from < 0) "index" else "beginning"
@@ -52,6 +52,8 @@ class Ahead(private val dir: File, http: OkHttpClient, val url: String, headers:
                     synchronized(lock) { start = range.groupValues[1].toLong(); total = range.groupValues[2].toLong(); lock.notifyAll() }
                     val b = ByteArray(128 * 1024); val s = r.body!!.byteStream()
                     while (have < max) {
+                        // the small index first: nothing plays without it
+                        while (from == 0L && have > 2_500_000 && !index().done && !gone) Thread.sleep(40)
                         val n = s.read(b, 0, minOf(b.size.toLong(), max - have).toInt()); if (n < 0) break
                         synchronized(lock) { if (gone) return@thread; disk.seek(have); disk.write(b, 0, n); have += n; lock.notifyAll() }
                     }
@@ -75,9 +77,11 @@ class Ahead(private val dir: File, http: OkHttpClient, val url: String, headers:
         fun close() { call?.cancel(); synchronized(lock) { gone = true; done = true; lock.notifyAll(); runCatching { disk.close() }; file.delete() } }
     }
 
-    private val slow = http.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()
-    val head = Part(0, head).also { it.fetch(slow, headers) }
-    val tail = Part(-1, 6L * 1024 * 1024).also { x -> if (together) x.fetch(slow, headers) else thread(isDaemon = true) { runCatching { this.head.known() }; x.fetch(slow, headers) } }
+    private fun index() = tail
+    private val slow = Again(http.newBuilder().readTimeout(60, TimeUnit.SECONDS).build()) { say(it) }
+    val head = Part(0, head)
+    val tail = Part(-1, 3L * 1024 * 1024)
+    init { this.head.fetch(slow, headers); tail.fetch(slow, headers) }
 
     /** The part that holds this place, or null: ask the source. */
     fun at(p: Long): Part? {
@@ -124,7 +128,7 @@ class AheadSource(private val make: DataSource.Factory, private val find: (Strin
             pos += n
             // it is really being played: ask the source for what comes after this part already now
             val stop = p.start + if (p.done) p.have else p.max
-            if (later == null && pos - first > 1_500_000 && (p.done || stop - pos < 45_000_000) && stop < end) goOn(stop)
+            if (later == null && p.max > 45_000_000 && pos - first > 1_500_000 && (p.done || stop - pos < 45_000_000) && stop < end) goOn(stop)
             return n
         }
         // the end of the part

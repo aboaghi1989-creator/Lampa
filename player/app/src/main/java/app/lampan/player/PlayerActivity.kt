@@ -285,7 +285,7 @@ class PlayerActivity : Activity() {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
     }
 
-    private val web by lazy { OkHttpDataSource.Factory(http) }
+    private val web by lazy { OkHttpDataSource.Factory(Again(http, { big(film, url) }) { Log.i(TAG, "net  $it") }) }
     private fun headers() {
         val ua = film.headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
         web.setUserAgent(ua ?: UA)
@@ -343,7 +343,7 @@ class PlayerActivity : Activity() {
     private fun ExoPlayer.source(u: String, at: Long, play: Boolean) {
         val old = now
         if (old?.url != u) now = then?.takeIf { it.url == u }?.also { then = null; Log.i(TAG, "ahead: its beginning is here already (${it.head.have / 1_000_000} MB, index ${if (it.tail.done) "too" else "on the way"})") }
-            ?: if (big(film, u) && !Log.isLoggable("LampaNOff", Log.DEBUG)) Ahead(cacheDir, http, u, sent(film), if (at < 10_000) START else 2_000_000, !Log.isLoggable("LampaNOne", Log.DEBUG)) { Log.i(TAG, "ahead: $it") } else null
+            ?: if (big(film, u)) Ahead(cacheDir, http, u, sent(film), if (at < 10_000) START else 2_000_000) { Log.i(TAG, "ahead: $it") } else null
         setMediaItem(item(u), at)
         playWhenReady = play
         prepare()
@@ -685,10 +685,10 @@ class PlayerActivity : Activity() {
     private fun subOff() { subFile = -1; subWanted = -1; subLines = emptyList(); cueText = ""; captions.setCues(emptyList()); use(null, 0, C.TRACK_TYPE_TEXT) }
     private fun subLoad(i: Int) {
         subWanted = i
-        val s = film.subs[i]
+        val s = film.subs[i]; val f = film
         thread(name = "subtitles") {
-            val l = runCatching { http.newCall(Request.Builder().url(s.url).build()).execute().use { r -> if (!r.isSuccessful) emptyList() else Subtitles.parse(decode(r.body!!.bytes())) } }.getOrDefault(emptyList())
-            h.post { if (subWanted == i && !closed) { subWanted = -1; if (l.isNotEmpty()) { subLines = l; subFile = i }; makeChips(); if (mode == "ctl") paint() } }
+            val l = runCatching { http.newCall(Request.Builder().url(s.url).apply { sent(f).forEach { (k, v) -> header(k, v) } }.build()).execute().use { r -> if (!r.isSuccessful) emptyList<Subtitles.Line>().also { Log.i(TAG, "subtitles refused: ${r.code}") } else Subtitles.parse(decode(r.body!!.bytes())) } }.getOrDefault(emptyList())
+            h.post { if (subWanted == i && !closed) { subWanted = -1; if (l.isNotEmpty() && film === f) { subLines = l; subFile = i; Log.i(TAG, "subtitles: ${l.size} lines") }; makeChips(); if (mode == "ctl") paint() } }
         }
     }
     private fun decode(b: ByteArray): String = runCatching { Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(b)).toString() }.getOrElse { String(b, charset("windows-1251")) }

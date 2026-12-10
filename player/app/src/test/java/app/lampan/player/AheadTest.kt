@@ -34,6 +34,21 @@ class AheadTest {
         assertTrue("together, not one after the other", System.currentTimeMillis() - t < 1150)
         assertTrue(a.ready()); a.close(); assertEquals(0, dir.list()!!.size); s.stop(0)
     }
+    @Test fun askedAgain() {
+        val n = java.util.concurrent.atomic.AtomicInteger()
+        val s = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            executor = Executors.newCachedThreadPool { Thread(it).apply { isDaemon = true } }
+            createContext("/hang") { x -> if (n.incrementAndGet() == 1) Thread.sleep(8000); x.sendResponseHeaders(200, 2); runCatching { x.responseBody.write("ok".toByteArray()) }; x.close() }
+            createContext("/quick") { x -> n.incrementAndGet(); x.sendResponseHeaders(404, -1); x.close() }
+            start()
+        }
+        val u = "http://127.0.0.1:${s.address.port}"; val http = Again(OkHttpClient(), after = 300); fun q(p: String) = okhttp3.Request.Builder().url(u + p).build()
+        val t = System.currentTimeMillis(); http.newCall(q("/hang")).execute().use { assertEquals("ok", it.body!!.string()) }
+        assertTrue(System.currentTimeMillis() - t < 2000); assertEquals(2, n.get())
+        n.set(0); http.newCall(q("/quick")).execute().use { assertEquals(404, it.code) }; Thread.sleep(500); assertEquals(1, n.get())
+        n.set(0); val c = http.newCall(q("/hang")); kotlin.concurrent.thread { Thread.sleep(100); c.cancel() }
+        assertTrue(runCatching { c.execute() }.exceptionOrNull() is java.io.IOException); Thread.sleep(500); assertEquals(1, n.get()); s.stop(0)
+    }
     @Test fun refused() {
         val s = server(false, 50); val dir = Files.createTempDirectory("a").toFile()
         val a = Ahead(dir, OkHttpClient(), "http://127.0.0.1:${s.address.port}/f", emptyMap(), 2_000_000)
