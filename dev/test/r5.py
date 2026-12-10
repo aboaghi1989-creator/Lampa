@@ -38,5 +38,21 @@ async def main():
         await J("PLAN.push({end:'fail',why:'no film',shown:false,dur:140});var it={title:'Some other trailer',url:'http://v.test/e1.webm'};Lampa.Player.play(it);Lampa.Player.playlist([it])"); await wait("LAUNCH.length==2")
         x=await J('LAUNCH[1]'); need(x['title']=='Some other trailer' and x['short'] and not x['id'] and not x['more'],'a trailer after a film is a trailer'); await pg.wait_for_timeout(3000); need(await J('LAUNCH.length')==2,'and starts no search')
         errs=[e for e in pg.errs if 'video id' not in e]; need(not errs,'no errors %s'%errs); await b.close()
+        # a series: its dub, the episodes after it, and what the player did by itself
+        b,pg=await setup(p); J=pg.evaluate; await J(NVJ)
+        async def wait(js,s=40):
+            for i in range(int(s*20)):
+                if await J(js): return True
+                await pg.wait_for_timeout(50)
+            return False
+        await J("MX.dubs=['Pazl Voice','Оригинал (ENG)','Пифагор'];PLAN.push({end:'voice',extra:'Оригинал (ENG)',pos:500},{end:'user',moved:true,s:1,e:3,pos:700,dur:6000,done:[{s:1,e:1,pos:5900,dur:6000},{s:1,e:2,pos:1200,dur:6000}]},{end:'fail',why:'http',shown:false,moved:true,s:1,e:4,done:[]},{end:'user',pos:100})")
+        await pg.keyboard.press('ArrowUp'); await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(3500); await pg.keyboard.press('ArrowDown'); await pg.wait_for_timeout(800); await pg.keyboard.press('Enter')
+        ok=await wait('LAUNCH.length==2'); L=await J('LAUNCH'); print('     ',[(x['voice'],x['voices'],x['line'],len(x['queue']),x['next'],x['pos']) for x in L])
+        need(ok and L[0]['voice']=='Пифагор' and len(L[0]['voices'])==3,'a series starts in its Russian dub, and all its dubs go along'); need(ok and L[1]['voice']=='Оригинал (ENG)' and L[1]['pos']==500 and L[1]['lang'][0]=='en','another dub from the same second')
+        need(L[0]['queue'] and L[0]['queue'][0]['e']==2 and '“' in L[0]['queue'][0]['line'] and 'x=12' in L[0]['queue'][0]['url'],'the next episodes go along with their names and links')
+        need(await wait(home),'back in Lampa N'); i=L[0]['id'][1:]; t=await J("i=>[1,2,3].map(e=>{const t=Lampa.Timeline.view('ser'+i+'1'+e);return [t.percent,Math.round(t.time)]})",i); need(t==[[100,6000],[20,1200],[12,700]],'each episode the player went through is saved %s'%t)
+        await pg.wait_for_timeout(1500); await pg.keyboard.press('Enter'); ok=await wait('LAUNCH.length==4'); L=await J('LAUNCH'); print('     ',[(x['tag'],x['voice'],x['pos']) for x in L])
+        need(ok and L[3]['e']==4 and L[3]['voice']=='Оригинал (ENG)','an old link in the list: the same episode is asked for again, same dub')
+        errs=[e for e in pg.errs if 'video id' not in e]; need(not errs,'no errors %s'%errs); await b.close()
         print('PASS' if not bad else 'FAILED: %s'%bad)
 asyncio.run(main())

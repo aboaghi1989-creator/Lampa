@@ -23,6 +23,19 @@ class PlayerTest {
         assertEquals("2160p", f.qualities[0].name); assertEquals(12500L, f.startMs); assertEquals(setOf("Referer"), f.headers.keys)
         assertEquals(40000L, f.skips[0].end); assertTrue(!f.canList && !f.next && f.ads.isEmpty())
     }
+    @Test fun dubsAndEpisodes() {
+        val f = Film("""{"t":"abcdefgh1","title":"T","url":"http://x/1","s":1,"e":1,"line":"S1: E1","next":true,"tail":false,"voice":"A","voices":["A","Оригинал (ENG)"],"min":1600,"pos":90,
+            "dubs":[{"n":"A","url":"http://x/1","q":[],"subs":[]},{"n":"Оригинал (ENG)","url":"http://x/o","q":[{"n":"2160p","u":"http://x/o4"}],"subs":[],"headers":{"Referer":"http://o"}}],
+            "queue":[{"url":"http://x/2","s":1,"e":2,"line":"S1: E2","pos":0,"subs":[{"label":"ru","url":"http://s"}]},{"url":"http://x/3","s":1,"e":3,"line":"S1: E3","pos":30}]}""")
+        val o = f.dub("Оригинал (ENG)")!!
+        assertEquals("http://x/o", o.url); assertEquals(listOf("en", "ru"), o.languages); assertEquals("Оригинал (ENG)", o.voice); assertEquals(1, o.qualities.size); assertEquals("http://x/1", o.dub("A")!!.url)
+        assertEquals(null, f.dub("B"))
+        val n = f.following()!!
+        assertEquals(2, n.episode); assertEquals("S1: E2", n.line); assertEquals(0L, n.startMs); assertEquals(1, n.subs.size); assertEquals(0, n.min); assertTrue(n.next && n.ready)
+        val l = n.following()!!
+        assertEquals("http://x/3", l.url); assertEquals(30000L, l.startMs); assertTrue(!l.next && l.following() == null)
+        assertEquals("http://x/1", f.url)
+    }
     @Test fun report() {
         Report.set("abcdefgh1", """{"state":"end"}""")
         assertEquals("""{"state":"end"}""", Report.answer("GET /r/abcdefgh1?x=1 HTTP/1.1"))

@@ -24,52 +24,78 @@
             if (NP.ep && GO.direct) GO.names(NP.ep.s, part); else part();
             setTimeout(go, NP.ep ? 700 : 250);
         },
-        film: function (data, logo) {
-            var d = NP.d || {}, ep = NP.ep, full = GO.full && GO.full.id === d.id ? GO.full : null, tv = !!ep, q = data.quality, list = [], url = data.url, best = 0, cap = qCap();
-            var mine = !!(GO.direct && d.id), info = ep && GO.eps && GO.eps.id === d.id && GO.eps[ep.s] ? GO.eps[ep.s][ep.e] : null, age = full ? ageOf(full, tv) : '';
-            if (info) { ep.name = info.name || ep.name; ep.text = info.overview || ''; }
+        clean: function (x) { var e = document.createElement('i'); e.innerHTML = String(x || '').replace(/<svg[\s\S]*?<\/svg>/g, ''); return e.textContent.replace(/\s+/g, ' ').trim(); },
+        // what changes from one version or episode to another: links, subtitles, places to skip
+        part: function (x) {
+            var me = this, q = x.quality, list = [], url = x.url, best = 0, cap = qCap();
             if (q && typeof q === 'object') Object.keys(q).forEach(function (n) {
                 var u = typeof q[n] === 'object' && q[n] ? q[n].url : q[n], h = parseInt(n, 10) || 0;
                 if (typeof u !== 'string' || !u) return;
                 list.push({ n: n, u: u });
                 if (h > best && h <= cap + 50) { best = h; url = u; }
             });
-            function bits(html) { return html.replace(/<\/span>/g, '\n').replace(/<[^>]+>/g, '').split('\n').map(function (x) { var e = document.createElement('i'); e.innerHTML = x; return e.textContent.trim(); }).filter(Boolean); }
-            var meta = bits(metaHtml(full || d) + (full ? lengthBits(full, tv).filter(function (x) { return x.indexOf('n-age') < 0; }).join('') : ''));
-            var o = {
-                t: this.t, id: d.id ? (tv ? 't' : 'm') + d.id : '', title: titleOf(d) || String(data.title || '').replace(/<[^>]+>/g, ''), logo: logo || '',
-                line: ep ? L('С', 'S') + ep.s + L(': Э', ': E') + ep.e + (ep.name ? L(' «' + ep.name + '»', ' “' + ep.name + '”') : '') : '',
-                heading: ep ? ep.e + '. ' + (ep.name || L('Серия ', 'Episode ') + ep.e) : '', tag: ep ? L(' С', ' S') + ep.s + L(':Э', ':E') + ep.e : '',
-                meta: meta, age: /^\d+$/.test(age) ? age + '+' : age, ageWhy: full && age ? ageWhy(full, tv) : '', text: (ep && ep.text) || d.overview || '',
-                url: url, q: list, reserve: typeof data.url_reserve === 'string' && url === data.url ? data.url_reserve : '', headers: data.headers && typeof data.headers === 'object' ? data.headers : {},
-                subs: (data.subtitles && data.subtitles.length ? data.subtitles : []).map(function (s) { return { label: String(s.label || s.name || '').replace(/<[^>]+>/g, ''), url: s.url }; }).filter(function (s) { return typeof s.url === 'string'; }),
-                pos: GO.at != null && GO.direct ? GO.at : NP.resume || 0, segments: data.segments && typeof data.segments === 'object' ? data.segments : {},
-                voices: GO.direct && !GO.ctx ? GO.voices : [], voice: GO.direct ? GO.voice || '' : data.voice_name || '',
-                lang: /оригинал|original|\beng\b/i.test(GO.direct && GO.voice || data.voice_name || '') ? ['en', 'ru'] : ['ru', 'en'],
-                next: GO.direct ? !!NP.after() : !!this.following(), episodes: !!(ep && mine), moreLike: mine,
-                more: !!(GO.direct && SRC.more()), wait: GO.direct && SRC.E && SRC.E.cur && SRC.E.cur.ord === 0 ? 45 : 0, min: GO.direct ? SRC.floor() : 0, short: !GO.direct || !!(ep ? info && info.runtime && info.runtime < 5 : full && full.runtime && full.runtime < 5), ru: L('ru', 'en') === 'ru'
+            return {
+                url: url, q: list, reserve: typeof x.url_reserve === 'string' && url === x.url ? x.url_reserve : '', headers: x.headers && typeof x.headers === 'object' ? x.headers : {},
+                subs: (x.subtitles && x.subtitles.length ? x.subtitles : []).map(function (s) { return { label: me.clean(s.label || s.name), url: s.url }; }).filter(function (s) { return typeof s.url === 'string'; }),
+                segments: x.segments && typeof x.segments === 'object' ? x.segments : {}
             };
+        },
+        epInfo: function (ep) {
+            var d = NP.d || {}, i = GO.eps && GO.eps.id === d.id && GO.eps[ep.s] ? GO.eps[ep.s][ep.e] : null;
+            if (i) { ep.name = i.name || ep.name; ep.text = i.overview || ''; }
+            return { s: ep.s, e: ep.e, line: L('С', 'S') + ep.s + L(': Э', ': E') + ep.e + (ep.name ? L(' «' + ep.name + '»', ' “' + ep.name + '”') : ''), heading: ep.e + '. ' + (ep.name || L('Серия ', 'Episode ') + ep.e),
+                tag: L(' С', ' S') + ep.s + L(':Э', ':E') + ep.e, text: ep.text || d.overview || '', short: !GO.direct || !!(i && i.runtime && i.runtime < 5) };
+        },
+        // the source's own list: the same film in other dubs, or the season's episodes, with links that work at once
+        items: function () { return (this.list || []).filter(function (x) { return x && typeof x.url === 'string' && /^http/.test(x.url); }); },
+        item: function (s, e) { return this.items().filter(function (x) { return +x.season === +s && +x.episode === +e; })[0] || null; },
+        film: function (data, logo) {
+            var me = this, d = NP.d || {}, ep = NP.ep, full = GO.full && GO.full.id === d.id ? GO.full : null, tv = !!ep, mine = !!(GO.direct && d.id), age = full ? ageOf(full, tv) : '', l = this.items(), seen = {}, voice = this.clean(data.voice_name), voices = [], dubs = [], queue = [], x, n;
+            function bits(html) { return html.replace(/<\/span>/g, '\n').replace(/<[^>]+>/g, '').split('\n').map(me.clean).filter(Boolean); }
+            function name(x) { var n = me.clean(x.title) || me.clean(x.voice_name); seen[n] = (seen[n] || 0) + 1; return seen[n] > 1 ? n + ' (' + seen[n] + ')' : n; }
+            if (!ep) {
+                if (l.length > 1 && !l.some(function (x) { return +x.episode > 0; })) l.slice(0, 40).forEach(function (x) { var n = name(x); voices.push(n); dubs.push(Object.assign({ n: n }, me.part(x))); if (x.url === data.url) voice = n; });
+                else if (GO.direct) { voices = GO.voices; voice = GO.voice || voice; }
+            } else {
+                if (GO.direct) { voices = GO.dubs.map(function (x) { return x.n; }); voice = GO.dub || voice; }
+                // the rest of the season: the player goes on by itself
+                for (n = 1; n <= 12 && (x = this.item(ep.s, ep.e + n)); n++) queue.push(Object.assign({ pos: x.timeline && x.timeline.time > 10 && x.timeline.percent < 90 ? x.timeline.time : 0 }, this.part(x), this.epInfo({ s: ep.s, e: ep.e + n, name: '' })));
+            }
+            var o = Object.assign({
+                t: this.t, id: d.id ? (tv ? 't' : 'm') + d.id : '', title: titleOf(d) || this.clean(data.title), logo: logo || '', line: '', heading: '', tag: '',
+                meta: bits(metaHtml(full || d) + (full ? lengthBits(full, tv).filter(function (x) { return x.indexOf('n-age') < 0; }).join('') : '')), age: /^\d+$/.test(age) ? age + '+' : age, ageWhy: full && age ? ageWhy(full, tv) : '', text: d.overview || '',
+                pos: GO.at != null && GO.direct ? GO.at : NP.resume || 0, voices: voices, voice: voice, dubs: dubs, queue: queue,
+                lang: /оригинал|original|\beng\b/i.test(voice) ? ['en', 'ru'] : ['ru', 'en'], episodes: !!(ep && mine), moreLike: mine,
+                more: !!(GO.direct && SRC.more()), wait: GO.direct && SRC.E && SRC.E.cur && SRC.E.cur.ord === 0 ? 45 : 0, min: GO.direct ? SRC.floor() : 0, short: !GO.direct || !!(full && full.runtime && full.runtime < 5), ru: L('ru', 'en') === 'ru'
+            }, this.part(data), ep ? this.epInfo(ep) : {});
+            // is there anything after the source's list: the next season
+            if (ep && GO.direct) { n = NP.ep; NP.ep = { s: ep.s, e: ep.e + queue.length }; o.tail = !!NP.after(); NP.ep = n; }
+            else o.tail = !queue.length && !!this.following();
+            o.next = queue.length > 0 || o.tail;
             if (d.id) o.inList = inList(d);
             if (DEV.on()) o.dev = this.dev(data, o);
+            // what Android can hand over in one go
+            while (encodeURIComponent(JSON.stringify(o)).length > 600000 && (o.queue.length || o.dubs.length)) { if (o.queue.length) { o.queue = o.queue.slice(0, Math.floor(o.queue.length / 2)); o.tail = true; } else o.dubs = []; }
             return o;
         },
         dev: function (data, o) {
-            var E = SRC.E, c = GO.direct && E && E.cur, v = data.voiceovers, pl = data.playlist || this.list, n = pl && pl.length;
+            var me = this, E = SRC.E, c = GO.direct && E && E.cur, v = data.voiceovers, pl = this.list, n = pl && pl.length;
             DEV.add('Link: ' + (o.q.length ? o.q.map(function (x) { return x.n; }).join(', ') : 'one quality') + ' · ' + (v && v.length ? v.length + ' dubs: ' + v.slice(0, 12).map(function (x) { return [x.language, x.name, x.label, x.title].filter(Boolean).join(' '); }).join(', ') : 'no list of dubs') + ' · ' + o.subs.length + ' subtitles' + (n ? ' · list of ' + n + ' (' + typeof pl[Math.min(1, n - 1)].url + ')' : ''));
-            DEV.add('Fields: ' + Object.keys(data).join(', '));
-            DEV.add('Named: ' + [data.title, data.voice_name, 's' + data.season + 'e' + data.episode, data.balanser, data.source].join(' ; ') + ' · tracks: ' + JSON.stringify(data.translate || '').slice(0, 260));
-            if (n) DEV.add('List: ' + pl.slice(0, 5).map(function (x) { return [x.title, x.voice_name, 's' + x.season + 'e' + x.episode, typeof x.url, x.quality && typeof x.quality === 'object' ? Object.keys(x.quality).join('/') : ''].join(';'); }).join(' | '));
+            DEV.add('Named: ' + [me.clean(data.title), me.clean(data.voice_name), me.clean(data.source || data.balanser)].join(' ; ') + (data.translate && data.translate.tracks ? ' · tracks: ' + data.translate.tracks.map(function (x) { return [x.language, x.label].filter(Boolean).join(' '); }).join(', ') : ''));
+            if (o.voices.length) DEV.add('Dubs: ' + o.voices.join(', '));
+            if (o.queue.length) DEV.add('Ready for later: ' + o.queue.length + ' episodes');
             return [(GO.direct && E ? E.prov + ' → ' : '') + (c ? c.name : o.title), c ? (c.said ? 'Promised ' + c.said + 'p' : 'No quality promised') + (c.ord === 0 ? ', first in your order' : '') : 'Not chosen by the engine', 'Dub: ' + (o.voice || 'not named by the source')].concat(DEV.log.slice(-30));
         },
         send: function (data, logo) {
             if (!this.on || this.data !== data) return;
             for (var a = 'abcdefghijklmnopqrstuvwxyz0123456789', i = 0; i < 24; i++) this.t += a.charAt(Math.floor(Math.random() * 36));
-            var o = this.film(data, logo);
+            var o = this.film(data, logo), n;
             LNT.play = LNT.play || {}; LNT.play.how = 'native';
             this.hadList = o.inList;
             this.heard = null; this.away = 0;
             // if the page itself dies behind the film, the place is picked up at the next start
-            if (data.timeline && data.timeline.hash) Lampa.Storage.set('ln_nv_open', { t: this.t, h: data.timeline.hash });
+            this.voice = o.voice; n = {}; this.items().forEach(function (x) { if (+x.episode > 0 && x.timeline && x.timeline.hash) n[x.season + ':' + x.episode] = x.timeline.hash; });
+            if (data.timeline && data.timeline.hash) Lampa.Storage.set('ln_nv_open', { t: this.t, h: data.timeline.hash, q: n });
             if (window.LN_NV) window.LN_NV.launch(o);
             else try { window.location.href = 'intent://film#Intent;component=app.lampan.player/.PlayerActivity;S.film=' + encodeURIComponent(JSON.stringify(o)) + ';end'; } catch (e) {}
             this.poll(300);
@@ -118,26 +144,41 @@
             Lampa.Storage.set('ln_nv_open', {});
             this.ask(o.t, function (r) {
                 if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = null; } }
-                if (r && r.dur > 0 && r.pos > 10) try { Lampa.Timeline.update({ hash: o.h, percent: Math.min(99, Math.round(r.pos / r.dur * 100)), time: r.pos, duration: r.dur }); } catch (e) {}
+                if (!r) return;
+                (r.done || []).concat(r).forEach(function (x) {
+                    var h = x.s && o.q && o.q[x.s + ':' + x.e] || (x === r && !r.moved ? o.h : '');
+                    if (h && x.dur > 0 && x.pos > 10) try { Lampa.Timeline.update({ hash: h, percent: Math.min(x === r ? 99 : 100, Math.round(x.pos / x.dur * 100)), time: x.pos, duration: x.dur }); } catch (e) {}
+                });
             });
         },
         // the next one of the source's own list (a film opened on the source's page, not by Lampa N)
         following: function () {
-            var l = this.data && this.data.playlist, u = this.data && this.data.url, i;
+            var l = this.list, u = this.data && this.data.url, i;
             if (!l || !l.length) return null;
             for (i = 0; i < l.length - 1; i++) if (l[i].url === u || (l[i].title && l[i].title === this.data.title)) return typeof l[i + 1].url === 'string' ? l[i + 1] : null;
             return null;
         },
+        save: function (tl, pos, dur, done) {
+            if (!tl || !(dur > 0)) return;
+            var p = done ? 100 : Math.min(99, Math.round(pos / dur * 100)), at = done ? dur : pos;
+            tl.percent = p; tl.time = at; tl.duration = dur;
+            try { if (tl.handler) tl.handler(p, at, dur); else if (tl.hash) Lampa.Timeline.update({ hash: tl.hash, percent: p, time: at, duration: dur }); } catch (e) {}
+        },
         end: function (r) {
-            var data = this.data, tl = data.timeline, d = NP.d, ep = NP.ep, done = r.end === 'next' && r.dur && r.pos > r.dur * .85 || r.end === 'ended', next = r.end === 'next' && !GO.direct ? this.following() : null;
+            var me = this, data = this.data, d = NP.d, ep = NP.ep, done = r.end === 'next' && r.dur && r.pos > r.dur * .85 || r.end === 'ended', next = r.end === 'next' && !GO.direct ? this.following() : null, x;
             this.on = false; clearTimeout(this.pollT); Lampa.Storage.set('ln_nv_open', {});
             LNT.play = LNT.play || {};
             LNT.play.fmt = r.fmt; if (r.shown) { LNT.play.ms = r.ms; LNT.play.fa = r.frames + r.lost; LNT.play.fd = r.lost; }
-            if ((r.shown || r.again) && r.dur > 0 && tl) {
-                var p = done ? 100 : Math.min(99, Math.round(r.pos / r.dur * 100)), at = done ? r.dur : r.pos;
-                tl.percent = p; tl.time = at; tl.duration = r.dur;
-                try { if (tl.handler) tl.handler(p, at, r.dur); else if (tl.hash) Lampa.Timeline.update({ hash: tl.hash, percent: p, time: at, duration: r.dur }); } catch (e) {}
+            // the player went on to later episodes by itself
+            if (r.moved && ep && r.e) {
+                (r.done || []).forEach(function (q) { var i = me.item(q.s, q.e), t = i && i.timeline || (q.e === ep.e && q.s === ep.s ? data.timeline : null); me.save(t, q.pos, q.dur, q.pos > q.dur * .85); });
+                x = this.item(r.s, r.e);
+                if (x) { data = this.data = x; try { if (x.callback) x.callback(); } catch (e) {} }
+                ep = NP.ep = { s: r.s, e: r.e, name: '', text: '' }; this.epInfo(ep);
+                if (GO.direct) GO.ctx = { season: r.s, episode: r.e, name: ep.name };
             }
+            if (r.shown || r.again) this.save(data.timeline, r.pos, r.dur, done);
+            if (r.voice && r.voice !== this.voice && d && d.id) GO.keepVoice(r.voice);
             if (d && d.id && this.hadList != null && r.inList !== this.hadList && inList(d) !== r.inList) toggleList(d);
             if (r.shown && r.end !== 'fail') SRC.good(r.height);
             var from = GO.at; GO.at = null;
@@ -147,6 +188,8 @@
                 else if (r.end === 'fail') try { Lampa.Noty.show(L('Видео не воспроизводится', 'This video can’t be played')); } catch (e) {}
                 return;
             }
+            // an episode from the source's list whose link is too old: a fresh one from the same source
+            if (r.end === 'fail' && r.moved && !r.shown) return GO.goTo({ season: ep.s, episode: ep.e, name: ep.name });
             if (r.end === 'fail') {
                 // quietly the next source, from the same second
                 GO.on = true; GO.t0 = Date.now(); GO.at = from; if (r.shown) { GO.tf = GO.t0; GO.at = r.pos; }

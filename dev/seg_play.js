@@ -17,10 +17,10 @@
     })();
 
     var GO = {
-        on: false, d: null, ctx: null, obj: null, voices: [],
+        on: false, d: null, ctx: null, obj: null, voices: [], dubs: [], dub: '',
         // keep: the same search goes on at another provider
         start: function (d, ctx, prov, keep) {
-            this.on = true; this.d = d; this.ctx = ctx && ctx.episode != null ? ctx : null; this.obj = null; this.voices = []; this.ext = 0;
+            this.on = true; this.d = d; this.ctx = ctx && ctx.episode != null ? ctx : null; this.obj = null; this.voices = []; this.dubs = []; this.dub = this.want = ''; this.ext = 0;
             this.t0 = Date.now(); this.direct = true;
             if (!keep) { this.tf = this.t0; this.full = null; LNT.play = { src: prov, how: 'looking', t: [] }; }
             SRC.begin(prov, keep);
@@ -71,7 +71,7 @@
         again: function () { this.run(this.obj, true); },
         // first the source (SRC), then the film's or the episode's line on its page
         run: function (obj, change) {
-            var me = this, my = this.t0, tok = this.tok = (this.tok || 0) + 1, n = 0, seen = 0, ready = 0, seasonTry = 0, lastTry = 0, ctx = this.ctx, E = SRC.E;
+            var me = this, my = this.t0, tok = this.tok = (this.tok || 0) + 1, n = 0, seen = 0, ready = 0, seasonTry = 0, lastTry = 0, ctx = this.ctx, E = SRC.E, dubbed = 0;
             var chosen = !change && !!(E && E.cur);
             this.wait(45000, 'slow');
             function old(on) { Array.prototype.forEach.call(me.root(obj).querySelectorAll(SRC_TILE), function (t) { t.n_old = on; }); }
@@ -92,7 +92,7 @@
                     var btn = SRC.button(R), b = store('ln_src_best')[SRC.id()], now = btn && SRC.shown(R);
                     if (change) return choose();
                     // what worked for this title last time is on the page already
-                    if (b && now && b.p === E.prov && b.s === SRC.key(now) && Date.now() - b.t < 7 * 864e5) { chosen = true; E.cur = { k: b.s, name: now, said: 0 }; DEV.add('Trying ' + now + ': worked last time and is on the page already'); }
+                    if (b && now && b.p === E.prov && b.s === SRC.key(now) && (!b.m || SRC.failed(SRC.key("MODS's"))) && Date.now() - b.t < 7 * 864e5) { chosen = true; E.cur = { k: b.s, name: now, said: 0 }; DEV.add('Trying ' + now + ': worked last time and is on the page already'); }
                     else if (files.length || dirs.length || n > 30) {
                         if (btn && ++ready > 1) return choose();
                         if (!btn && ++ready > 3) chosen = true; // a provider without a list
@@ -100,6 +100,7 @@
                     if (!chosen) { if (++n < 75) setTimeout(look, 200); else SRC.next('none'); return; }
                 }
                 var pick = null;
+                if (dubbed && !all.length && Date.now() - dubbed > 5000) { old(false); dubbed += 1e9; }
                 if (files.length) {
                     if (ctx) {
                         pick = me.episode(files, ctx);
@@ -108,9 +109,14 @@
                     else pick = me.film(files);
                 }
                 else if (dirs.length) pick = me.folder(dirs);
+                // a series: the season is there, now its dub (the page then draws the episodes again)
+                if (isTv(me.d) && files.length && !dubbed && (pick || seasonTry > 1)) {
+                    dubbed = Date.now(); var dub = me.bestDub(R);
+                    if (dub) { old(true); DEV.add('Dub: ' + dub.n + ' of ' + me.dubs.map(function (x) { return x.n; }).join(', ')); try { $(dub.el).trigger('hover:enter'); } catch (e) {} seen = 0; setTimeout(look, 400); return; }
+                }
                 if (pick) {
                     // the page may still be building: the same line must be there twice
-                    if (seen++ > 0) { me.press(pick, R); if (!/folder/.test(pick.className)) return; pick.n_old = true; seen = 0; setTimeout(look, 1500); return; }
+                    if (seen++ > 0) { me.readDubs(R); me.press(pick, R); if (!/folder/.test(pick.className)) return; pick.n_old = true; seen = 0; setTimeout(look, 1500); return; }
                 }
                 else if (dirs.length && !files.length && ++n > 12) { SRC.next('none'); return; }
                 if (++n < (files.length ? 70 : 50)) setTimeout(look, 200);
@@ -124,7 +130,7 @@
             this.hopping = true; SRC.E.hop = true;
             this.home(function (ok) { me.hopping = false; if (ok) openFull(d, ctx, { src: prov, keep: true }); else me.cover(false); }, true);
         },
-        label: function (t) { var e = t.querySelector('[class*="__title"]'); if (!e) return ''; e = e.cloneNode(true); $(e).find('.modss-tag').remove(); return e.textContent.trim(); },
+        label: function (t) { var e = t.querySelector('[class*="__voice-name"]') || t.querySelector('[class*="__title"]'); if (!e) return ''; e = e.cloneNode(true); $(e).find('.modss-tag').remove(); return e.textContent.trim(); },
         episode: function (files, ctx) {
             var tag = 'S' + ctx.season + ':E' + ctx.episode, i, e, m;
             for (i = 0; i < files.length; i++) { e = files[i].querySelector('.online_modss__episode-number-season'); if (e && e.textContent.replace(/\s+/g, '') === tag) return files[i]; }
@@ -137,6 +143,37 @@
             }
             return null;
         },
+        // a series' dubs are buttons with the number of their episodes
+        readDubs: function (R) {
+            this.dubs = Array.prototype.filter.call(R.querySelectorAll('.modss-chip'), function (c) { return !/season/.test(c.className) && c.querySelector('div') && /\d/.test(c.querySelector('div').textContent); }).map(function (c) {
+                var n = c.querySelector('span') || c; return { el: c, n: n.textContent.trim(), c: parseInt(c.querySelector('div').textContent, 10) || 0, on: /--active/.test(c.className) };
+            }).filter(function (x) { return x.n; });
+            this.dub = (this.dubs.filter(function (x) { return x.on; })[0] || {}).n || '';
+            return this.dubs;
+        },
+        dubScore: function (n) {
+            var s = 0;
+            if (/дубл|dub|пифагор|невафильм|мосфильм|продубляж|red head|\brhs\b|iyuno|sdi media|netflix|нетфликс/i.test(n)) s += 60;
+            if (/lostfilm|newstudio|tvshows|hdrezka|rezka|кубик|кураж|coldfilm|jask|alexfilm|амедиа|amedia|baibako/i.test(n)) s += 30;
+            if (/оригинал|original|\beng\b/i.test(n)) s -= 80;
+            if (/укра|ukr|\bua\b/i.test(n)) s -= 150;
+            return s;
+        },
+        // the one to change to, or null when the right one is on
+        bestDub: function (R) {
+            var l = this.readDubs(R), me = this, saved = store('ln_voice'), w = normName(this.want), top = null, max = 0;
+            if (l.length < 2) return null;
+            l.forEach(function (x) { if (x.c > max) max = x.c; });
+            l.forEach(function (x, i) {
+                var n = normName(x.n); x.s = me.dubScore(x.n) - i + (x.on ? 5 : 0) - (x.c < max ? 70 : 0);
+                if (w && n === w) x.s += 5000;
+                if (n === saved['t' + me.d.id]) x.s += 1000;
+                if (n === saved.last) x.s += 300;
+                if (!top || x.s > top.s) top = x;
+            });
+            return top && !top.on ? top : null;
+        },
+        keepVoice: function (name) { var v = store('ln_voice'), n = normName(name); v[(isTv(this.d || NP.d) ? 't' : 'm') + (this.d || NP.d).id] = n; v.last = n; Lampa.Storage.set('ln_voice', v); },
         seasonShown: function (tile, s) {
             var R = tile.closest('.activity') || document, txt = (this.label(tile) + ' ' + $(R).find('.filter--filter').text()), m = txt.match(/(?:сезон|season|s)\s*(\d+)/i) || txt.match(/(\d+)\s*(?:сезон|season)/i);
             return m ? +m[1] === +s : +s === 1;
@@ -162,7 +199,7 @@
                 if (/оригинал|original/.test(n)) s -= 80;
                 if (/укра|ukr/.test(n)) s -= 150;
                 // sound the web view can't decode by itself; at equal quality the AAC one is safer
-                if (/ac3|ac-3|eac3|dts|truehd/.test(l) && !/aac/.test(l)) s -= 30;
+                if (!NV.can() && /ac3|ac-3|eac3|dts|truehd/.test(l) && !/aac/.test(l)) s -= 30;
                 if (s > top) { top = s; best = t; }
             });
             return best;
@@ -197,11 +234,8 @@
         },
         // another voice-over of the same film: its line on the source's page, from the same second
         switchVoice: function (name) {
-            var me = this, obj = this.obj, n = normName(name);
-            var saved = Lampa.Storage.get('ln_voice', '{}') || {};
-            if (typeof saved === 'string') { try { saved = JSON.parse(saved); } catch (e) { saved = {}; } }
-            saved['m' + this.d.id] = n; saved.last = n;
-            Lampa.Storage.set('ln_voice', saved);
+            var me = this, obj = this.obj;
+            this.keepVoice(name); this.want = name; if (SRC.E) SRC.E.named = true;
             this.on = true; this.t0 = this.tf = Date.now(); this.cover(true); DEV.clear(); DEV.add('Other dub: ' + name);
             NP.quit(function () { setTimeout(function () { me.page(obj); }, 300); });
         },
@@ -717,7 +751,8 @@
         useTrack: function (t) { Array.prototype.forEach.call(this.tracks, function (x) { x.enabled = false; x.selected = false; }); t.enabled = true; t.selected = true; if (t.onSelect) t.onSelect(t); },
         audio: function () {
             var me = this, out = [];
-            if (GO.direct && !GO.ctx && GO.voices.length > 1) GO.voices.forEach(function (n) { out.push({ name: n, on: n === GO.voice, go: function () { GO.switchVoice(n); return true; } }); });
+            if (GO.direct && NP.ep && GO.dubs.length > 1) GO.dubs.forEach(function (x) { out.push({ name: x.n, on: x.n === GO.dub, go: function () { GO.switchVoice(x.n); return true; } }); });
+            if (GO.direct && !NP.ep && !GO.ctx && GO.voices.length > 1) GO.voices.forEach(function (n) { out.push({ name: n, on: n === GO.voice, go: function () { GO.switchVoice(n); return true; } }); });
             else Array.prototype.forEach.call(this.tracks, function (t, i) {
                 out.push({ name: me.trackName(t, i), on: t === me.curTrack(), go: function () { me.useTrack(t); me.pref('a', normName(me.trackName(t, i))); } });
             });

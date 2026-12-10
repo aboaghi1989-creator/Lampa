@@ -47,9 +47,9 @@
     };
     // what was learnt with the web player (it couldn't play MODS's files) says nothing about the native one
     function srcFresh() {
-        if (String(Lampa.Storage.get('ln_src_v', '')) === '2') return;
-        ['ln_src_best', 'ln_src_stat', 'ln_src_real'].forEach(function (k) { Lampa.Storage.set(k, {}); });
-        Lampa.Storage.set('ln_src_v', '2');
+        if (String(Lampa.Storage.get('ln_src_v', '')) === '3') return;
+        ['ln_src_best', 'ln_src_stat', 'ln_src_real', 'ln_src_no'].forEach(function (k) { Lampa.Storage.set(k, {}); });
+        Lampa.Storage.set('ln_src_v', '3');
     }
     // the best quality wanted: the one chosen in Lampa's settings, else all there is (Lampa's own default is 1080p)
     function qCap() {
@@ -110,10 +110,16 @@
                 o.won = !!(best && best.s === k);
                 o.ord = SRC_FIRST.indexOf(normName(name)); if (me.E.prov !== 'mods' || o.ord < 0) o.ord = 10 + i;
                 return o;
-            }).filter(function (o) { return o.name; }).sort(function (a, b) {
-                return (b.won - a.won) || (a.far - b.far) || (b.q - a.q) || (a.weak - b.weak) || (a.ord - b.ord);
+            }).filter(function (o) { return o.name; }).map(function (o, i, l) {
+                // the owner's first source (MODS's) always goes first when nobody promises more, unless it failed for this very title today
+                o.top = o.ord === 0 && !o.far && !me.failed(o.k) && !l.some(function (x) { return !x.far && x.q > o.q; });
+                return o;
+            }).sort(function (a, b) {
+                return (b.top - a.top) || (b.won - a.won) || (a.far - b.far) || (b.q - a.q) || (a.weak - b.weak) || (a.ord - b.ord);
             });
         },
+
+        failed: function (k) { var x = store('ln_src_no')[this.id() + '|' + k]; return !!(x && Date.now() - x.t < 432e5); },
 
         // choose on this page: done(true) when the right source is on it already, done(false) when another one was pressed or nothing is left
         choose: function (R, done) {
@@ -129,7 +135,7 @@
                 // everything was tried: a source that only had less than it said is better than none
                 if (!next && E.low) { next = l.filter(function (o) { return o.k === E.low.k; })[0]; E.last = true; E.low = null; }
                 if (!next) { me.shut(); return setTimeout(function () { if (GO.on && GO.t0 === my) me.over('none'); }, 150); }
-                E.cur = next; E.n++; DEV.add('Trying ' + next.name + ' ' + (next.said || '?') + ': ' + (next.won ? 'worked last time' : E.last ? 'best of what was left' : Object.keys(E.tried).length ? 'next in order' : 'first in order')); LNT.play.srcs = (LNT.play.srcs || []).concat(next.name + ' ' + (next.q || '?'));
+                E.cur = next; E.n++; DEV.add('Trying ' + next.name + ' ' + (next.said || '?') + ': ' + (next.top ? 'your first source, and nobody promises more' : next.won ? 'worked last time' : E.last ? 'best of what was left' : Object.keys(E.tried).length ? 'next in order' : 'first in order')); LNT.play.srcs = (LNT.play.srcs || []).concat(next.name + ' ' + (next.q || '?'));
                 if (cur && cur === normName(next.name).slice(0, cur.length)) { me.shut(); return setTimeout(function () { done(true); }, 120); }
                 me.press(next.el); done(false);
             });
@@ -149,6 +155,7 @@
             LNT.play.srcs = (LNT.play.srcs || []).concat('(' + why + ')');
             if (c) {
                 E.tried[c.k] = 1;
+                var no = store('ln_src_no'); no[this.id() + '|' + c.k] = { t: Date.now(), why: why }; storeSet('ln_src_no', no, 60);
                 if (why !== 'none' && why !== 'lower') { st = store('ln_src_stat'); var s = st[c.k] || (st[c.k] = { ok: 0, bad: 0 }); s.bad++; s.t = Date.now(); storeSet('ln_src_stat', st, 80); }
             }
             else if (GO.obj) E.tried[this.key(this.shown(GO.root(GO.obj)))] = 1;
@@ -176,7 +183,9 @@
             if (!c && GO.obj) { var nm = this.shown(GO.root(GO.obj)); if (nm) c = { k: this.key(nm), name: nm, said: 0 }; }
             if (!c) return;
             st = store('ln_src_stat'); var s = st[c.k] || (st[c.k] = { ok: 0, bad: 0 }); s.ok++; s.bad = Math.max(0, s.bad - 1); s.t = Date.now(); storeSet('ln_src_stat', st, 80);
-            b = store('ln_src_best'); b[this.id()] = { p: E.prov, s: c.k, n: c.name, h: h, t: Date.now() }; storeSet('ln_src_best', b, 200);
+            b = store('ln_src_best'); var was = b[this.id()];
+            // m: the owner's first source is there too and promises no less, so it gets its turn again tomorrow
+            b[this.id()] = { p: E.prov, s: c.k, n: c.name, h: h, t: Date.now(), m: E.list ? E.list.some(function (o) { return o.ord === 0 && !o.far && o.k !== c.k && !E.list.some(function (x) { return !x.far && x.q > o.q; }); }) : !!(was && was.m) }; storeSet('ln_src_best', b, 200);
             LNT.play.src = E.prov + ' · ' + c.name;
         },
         // before the picture shows: true when this source has clearly less than it said and a better one is left

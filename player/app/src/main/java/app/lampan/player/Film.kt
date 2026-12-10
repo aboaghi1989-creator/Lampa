@@ -4,12 +4,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** What Lampa N hands over: one film or episode, with everything its screens show. Links stay in memory and are never logged. */
-class Film(json: String) {
+class Film(private val o: JSONObject) {
+    constructor(json: String) : this(JSONObject(json))
+
     class Quality(val name: String, val url: String) { val height = name.takeWhile { it.isDigit() }.toIntOrNull() ?: 0 }
     class Sub(val label: String, val url: String)
     class Segment(val start: Long, val end: Long)
 
-    private val o = JSONObject(json)
     val token: String = o.optString("t")
     val key: String = o.optString("id")
     val title: String = o.optString("title")
@@ -32,6 +33,24 @@ class Film(json: String) {
     val voice: String = o.optString("voice")
     val languages: List<String> = strings("lang").ifEmpty { listOf("ru", "en") }
     val next: Boolean = o.optBoolean("next")
+    val season: Int = o.optInt("s")
+    val episode: Int = o.optInt("e")
+    /** The same film in the source's other dubs, links included. */
+    private val dubs: List<JSONObject> = objects("dubs")
+    /** The episodes after this one, links included. */
+    private val queue: List<JSONObject> = objects("queue")
+    val ready: Boolean get() = queue.isNotEmpty()
+
+    private fun with(part: JSONObject): Film { val n = JSONObject(o.toString()); part.keys().forEach { n.put(it, part.get(it)) }; return Film(n) }
+    fun dub(name: String): Film? = dubs.firstOrNull { it.optString("n") == name }?.let { d ->
+        val eng = Regex("оригинал|original|\\beng\\b", RegexOption.IGNORE_CASE).containsMatchIn(name)
+        with(d).with(JSONObject().put("voice", name).put("lang", JSONArray(if (eng) listOf("en", "ru") else listOf("ru", "en"))))
+    }
+    fun following(): Film? = queue.firstOrNull()?.let { q ->
+        val rest = queue.drop(1)
+        with(q).with(JSONObject().put("queue", JSONArray(rest)).put("next", rest.isNotEmpty() || o.optBoolean("tail")).put("min", 0)
+            .put("dev", JSONArray(dev.take(3).let { if (it.isEmpty()) it else it + "Next episode: the source had already given its link" })))
+    }
     val episodes: Boolean = o.optBoolean("episodes")
     val moreLike: Boolean = o.optBoolean("moreLike")
     val canList: Boolean = o.has("inList")

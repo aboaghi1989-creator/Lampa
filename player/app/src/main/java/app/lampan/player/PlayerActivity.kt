@@ -47,6 +47,7 @@ import androidx.media3.ui.SubtitleView
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -126,6 +127,12 @@ class PlayerActivity : Activity() {
         startAt = b?.getLong("pos") ?: film.startMs
         again = b != null; lastDur = b?.getLong("dur") ?: 0
         listed = film.inList
+        // the TV closed the player and opened it again: the same episode and dub
+        b?.let { x ->
+            repeat(x.getInt("moves")) { film.following()?.let { f -> film = f; moves++ } }
+            x.getString("voice")?.takeIf { it != film.voice }?.let { v -> film.dub(v)?.let { f -> film = f } }
+            done = runCatching { JSONArray(x.getString("done")) }.getOrDefault(JSONArray())
+        }
         url = film.url
         build()
         open()
@@ -137,7 +144,7 @@ class PlayerActivity : Activity() {
     private fun wait() = if (film.patience > 0) film.patience * 1000L else if (film.more) 16_000L else 45_000L
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); closed = true; release(); finish(); startActivity(i) }
-    override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putLong("pos", position()); b.putLong("dur", duration()) }
+    override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putLong("pos", position()); b.putLong("dur", duration()); if (::film.isInitialized) { b.putInt("moves", moves); b.putString("voice", film.voice); b.putString("done", done.toString()) } }
 
     override fun onResume() { super.onResume(); if (!closed && !front) { front = true; report("play", "") } }
     override fun onPause() { super.onPause(); if (!closed) { front = false; report("play", "") } }
@@ -173,6 +180,7 @@ class PlayerActivity : Activity() {
         val v = p?.videoFormat; val a = p?.audioFormat
         Report.set(film.token, JSONObject().put("state", state).put("end", end).put("why", why).put("extra", extra)
             .put("pos", position() / 1000.0).put("dur", duration() / 1000.0).put("shown", shown).put("again", again).put("front", front).put("ms", readyMs).put("inList", listed)
+            .put("moved", moves > 0).put("s", film.season).put("e", film.episode).put("done", done).put("voice", film.voice)
             .put("height", v?.let { maxOf(it.height, (it.width / 1.778f).roundToInt()) } ?: 0)
             .put("fmt", listOfNotNull(v?.let { "${it.width}x${it.height} ${short(it)}${if (hdr(it)) " HDR" else ""}" }, a?.let { short(it) + " " + it.channelCount }).joinToString(" · "))
             .put("frames", p?.videoDecoderCounters?.let { it.ensureUpdated(); it.renderedOutputBufferCount } ?: 0).put("lost", lost()).toString())
@@ -180,6 +188,8 @@ class PlayerActivity : Activity() {
 
     private fun leave(end: String, why: String = "", extra: String = "") {
         if (closed) return
+        // another dub that doesn't play: back to the one before
+        before?.takeIf { end == "fail" && !asleep }?.let { Log.i(TAG, "this dub fails ($why): back to the one before"); before = null; play(it, position(), it.url); makeChips(); if (mode == "ctl") paint(); return }
         closed = true
         report("end", end, why, extra)
         Log.i(TAG, "end: $end $why at ${position() / 1000} s, ${lost()} pictures lost")
@@ -187,7 +197,7 @@ class PlayerActivity : Activity() {
         h.removeCallbacksAndMessages(null)
         lastPos = position(); scout?.release(); scout = null
         p?.pause(); p?.stop()
-        val wait = shown && !behind
+        val wait = !behind
         page(true)
         if (wait) h.postDelayed(::out, 500) else out()
     }
@@ -196,6 +206,52 @@ class PlayerActivity : Activity() {
     /** The page behind: asleep while the film plays, drawing again (under the black) when the user may go back to it. */
     private var behind = true
     private fun page(on: Boolean) { if (Build.VERSION.SDK_INT >= 30 && behind != on) { behind = on; runCatching { setTranslucent(on) } } }
+
+    /* ── another dub, the next episode: the source's links are here already, so the player stays ── */
+
+    private var moves = 0
+    private var done = JSONArray()      // the episodes left behind: where they were stopped
+    private var before: Film? = null    // the dub before, until the new one shows its picture
+    private var picked = ""             // a quality chosen by hand stays
+
+    private fun play(f: Film, at: Long, u: String = "") {
+        film = f
+        url = u.ifEmpty { f.qualities.firstOrNull { picked.isNotEmpty() && it.name == picked }?.url ?: f.url }
+        usedReserve = url != f.url; retries = 0; recalled = false; stalls.clear(); jumped = SystemClock.elapsedRealtime(); rough = 0
+        listOf(busy, stuck, retry, look, rest).forEach(h::removeCallbacks)
+        scout?.release(); scout = null; pics.clear()
+        headers()
+        subOff()
+        p?.let {
+            it.trackSelectionParameters = it.trackSelectionParameters.buildUpon().clearOverrides().setPreferredAudioLanguages(*f.languages.toTypedArray()).build()
+            it.source(url, at, true)
+        }
+    }
+
+    private fun dub(name: String) {
+        val f = film.dub(name)
+        if (f == null) { leave("voice", extra = name); return }
+        val at = position(); val was = film.dub(film.voice) ?: film
+        Log.i(TAG, "another dub")
+        play(f, at); before = was
+        h.postDelayed(stuck, 25_000)
+    }
+
+    private fun next() {
+        val f = film.following()
+        if (f == null) { leave("next"); return }
+        done.put(JSONObject().put("s", film.season).put("e", film.episode).put("pos", position() / 1000.0).put("dur", duration() / 1000.0))
+        Log.i(TAG, "next episode from the source's list")
+        before = null; moves++
+        set(""); h.removeCallbacks(ageOff); h.removeCallbacks(late)
+        (ui.parent as FrameLayout).let { r -> r.removeView(ui); ui = Ui(this, k, f); r.addView(ui, FrameLayout.LayoutParams(Kit.M, Kit.M)) }
+        // black until its first picture
+        ui.setBackgroundColor(Color.BLACK); ui.screen(""); ui.ring.show(true)
+        shown = false; startAt = f.startMs; lastDur = 0; again = false; nextShown = false; skipDone.clear(); opened = SystemClock.elapsedRealtime(); dropped = 0
+        play(f, startAt)
+        h.postDelayed(late, wait())
+        report("play", "")
+    }
 
     private val late = Runnable { if (!shown) leave("fail", "slow") }
 
@@ -221,10 +277,15 @@ class PlayerActivity : Activity() {
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
     }
 
-    private fun open() {
+    private val web by lazy { OkHttpDataSource.Factory(http) }
+    private fun headers() {
         val ua = film.headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
-        val web = OkHttpDataSource.Factory(http).setUserAgent(ua ?: "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36")
+        web.setUserAgent(ua ?: "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36")
             .setDefaultRequestProperties(film.headers.filterKeys { !it.equals("User-Agent", true) && !it.equals("Range", true) && !it.equals("Host", true) })
+    }
+
+    private fun open() {
+        headers()
         val files = DefaultDataSource.Factory(this, web); net = files
         val load = DefaultLoadControl.Builder().setBufferDurationsMs(40_000, 120_000, 1_500, 4_000).setTargetBufferBytes(BUFFER).setPrioritizeTimeOverSizeThresholds(false).build()
         // the TV's own decoders first (they draw on the panel); ours for sound the TV doesn't know
@@ -262,6 +323,7 @@ class PlayerActivity : Activity() {
         override fun onVideoSizeChanged(s: VideoSize) { if (s.height > 0) frame.setAspectRatio(s.width * s.pixelWidthHeightRatio / s.height) }
 
         override fun onRenderedFirstFrame() {
+            before = null
             if (shown || closed) return
             if (film.min > 0 && (p?.videoFormat?.let { lines(it) } ?: 9999) < film.min) leave("fail", "lower") else first()
         }
@@ -278,7 +340,7 @@ class PlayerActivity : Activity() {
                     // sound only, or a picture this TV can't decode
                     if (!shown && pl.currentTracks.groups.none { it.type == C.TRACK_TYPE_VIDEO && it.isSelected }) { leave("fail", "no picture"); return }
                 }
-                Player.STATE_ENDED -> if (!asleep) leave(if (film.next) "next" else "ended")
+                Player.STATE_ENDED -> if (!asleep && shown) { if (film.next) next() else leave("ended") }
                 else -> Unit
             }
         }
@@ -287,7 +349,7 @@ class PlayerActivity : Activity() {
 
         override fun onTracksChanged(t: Tracks) {
             val audio = t.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
-            if (audio.isNotEmpty() && audio.none { it.isSupported(true) } && film.more) { leave("fail", "no sound"); return }
+            if (audio.isNotEmpty() && audio.none { it.isSupported(true) } && (film.more || before != null)) { leave("fail", "no sound"); return }
             recall(); makeChips()
         }
 
@@ -323,6 +385,7 @@ class PlayerActivity : Activity() {
         readyMs = SystemClock.elapsedRealtime() - opened
         window.decorView.setBackgroundColor(Color.BLACK)
         page(false)
+        ui.background = null; ui.ring.show(false)
         ui.visibility = View.VISIBLE
         makeIcons(); makeChips()
         p?.videoFormat?.let { Log.i(TAG, "first picture after $readyMs ms: ${it.width}x${it.height} ${it.sampleMimeType} ${if (hdr(it)) "HDR" else "SDR"} ${it.frameRate} fps") }
@@ -359,7 +422,7 @@ class PlayerActivity : Activity() {
         stalls.removeAll { now - it > 120_000 }; stalls += now
         if (film.more) { if (stalls.size >= 3) leave("fail", "stops") else h.postDelayed(stuck, 14_000) }
     }
-    private val stuck = Runnable { if (p?.playbackState == Player.STATE_BUFFERING && p?.playWhenReady == true && film.more) leave("fail", "stuck") }
+    private val stuck = Runnable { if (p?.playbackState == Player.STATE_BUFFERING && p?.playWhenReady == true && (film.more || before != null)) leave("fail", "stuck") }
 
     private val tick = object : Runnable {
         var n = 0
@@ -440,7 +503,7 @@ class PlayerActivity : Activity() {
         h.removeCallbacks(ageOff); ui.showAge(false)
         when (q) {
             "stop" -> leave("user")
-            "next" -> leave("next")
+            "next" -> next()
             "pp" -> if (p?.playWhenReady == true) { p?.pause(); set("ctl") } else { p?.play(); set("") }
             else -> when (mode) { "ctl" -> ctl(q); "seek" -> seekKey(q); "side" -> sideKey(q); "style" -> styleKey(q); "info" -> infoKey(q); "card" -> cardKey(q); else -> filmKey(q) }
         }
@@ -494,7 +557,7 @@ class PlayerActivity : Activity() {
         ui.icons.removeAllViews(); icons.clear()
         icons += ui.roundButton(Icons.back, film.tr("Назад", "Back")) { details() }
         icons += ui.roundButton(Icons.again, film.tr("Сначала", "Start again")) { restart() }
-        if (film.next) icons += ui.roundButton(Icons.next, film.tr("След. серия", "Next episode")) { leave("next") }
+        if (film.next) icons += ui.roundButton(Icons.next, film.tr("След. серия", "Next episode")) { next() }
     }
     private fun restart() { jump(0); p?.play(); nextShown = false; skipDone.clear(); set("") }
 
@@ -575,7 +638,7 @@ class PlayerActivity : Activity() {
         val t = tracks(C.TRACK_TYPE_AUDIO)
         return if (t.size < 2) emptyList() else t.map { (g, i, n) -> Choice(n, g.isTrackSelected(i)) { use(g, i, C.TRACK_TYPE_AUDIO); keep(":a", n) } }
     }
-    private fun voices() = if (film.voices.size < 2) emptyList() else film.voices.map { v -> Choice(v, v == film.voice) { if (v != film.voice) leave("voice", extra = v) } }
+    private fun voices() = if (film.voices.size < 2) emptyList() else film.voices.map { v -> Choice(v, v == film.voice) { if (v != film.voice) dub(v) } }
 
     private fun subs(): List<Choice> {
         val t = tracks(C.TRACK_TYPE_TEXT)
@@ -605,7 +668,7 @@ class PlayerActivity : Activity() {
     }
 
     private fun quality(): List<Choice> {
-        if (film.qualities.size > 1) return film.qualities.map { q -> Choice(q.name, q.url == url) { if (q.url != url) { val at = position(); url = q.url; usedReserve = true; jumped = SystemClock.elapsedRealtime(); p?.source(url, at, true) } } }
+        if (film.qualities.size > 1) return film.qualities.map { q -> Choice(q.name, q.url == url) { if (q.url != url) { val at = position(); url = q.url; picked = q.name; usedReserve = true; jumped = SystemClock.elapsedRealtime(); p?.source(url, at, true) } } }
         val g = p?.currentTracks?.groups?.firstOrNull { it.type == C.TRACK_TYPE_VIDEO } ?: return emptyList()
         val now = p?.videoFormat
         return (0 until g.length).filter { g.isTrackSupported(it, true) }.map { it to g.getTrackFormat(it) }.sortedByDescending { it.second.bitrate }.distinctBy { lines(it.second) }.takeIf { it.size > 1 }
@@ -617,9 +680,9 @@ class PlayerActivity : Activity() {
         if (!shown) return
         ui.chips.removeAllViews(); chips.clear()
         fun add(text: String?, icon: Icon?, go: () -> Unit) { val c = ui.chip(text, icon, go = go); ui.chips.addView(c.view); chips += c }
-        val tr = audio(); val vo = voices(); val a = tr.ifEmpty { vo }; val s = subs(); val sub = s.firstOrNull { it.on && it !== s[0] }
+        val tr = audio(); val vo = voices(); val a = if (tr.isEmpty()) vo else tr + vo.filter { !it.on }; val s = subs(); val sub = s.firstOrNull { it.on && it !== s[0] }
         val base = a.firstOrNull { it.on }?.name ?: film.voice.ifEmpty { film.tr("Основной звук", "Main audio") }; val w = film.tr(" с субтитрами", " with subtitles")
-        fun again(c: Choice) = { c.go(); if (!closed) { makeChips(); paint(); arm() } }
+        fun again(c: Choice) = { c.go(); if (!closed && shown) { makeChips(); paint(); arm() } }
         add(base + if (sub != null) w else "", Icons.check) { toggle() }
         if (s.isNotEmpty()) add(base + if (sub != null) "" else w, null) { again(if (sub != null) s[0] else bestSub(s))() }
         a.filter { !it.on }.take(3 - chips.size).forEach { c -> add(c.name, null, again(c)) }
@@ -645,7 +708,7 @@ class PlayerActivity : Activity() {
         }
         part(film.tr("Субтитры", "Subtitles"), subs())
         part(film.tr("Аудио", "Audio"), audio())
-        part(film.tr("Озвучка", "Versions"), voices())
+        part(film.tr("Озвучка", "Dubs"), voices())
         part(film.tr("Качество", "Quality"), quality())
         if (lines.isEmpty()) ui.list.addView(k.text(22, 800, s = film.tr("У этого видео одна дорожка", "This video has one track")), k.lin(Kit.W, Kit.W, l = 18))
         li = maxOf(0, on); set("side"); ui.list.post { sidePaint() }
@@ -750,13 +813,13 @@ class PlayerActivity : Activity() {
             h.postDelayed(this, 1000)
             if (skipNow != null) { if (--secs <= 0) set(""); return }
             if (p?.isPlaying != true || li != 1) return
-            if (--secs <= 0) leave("next") else cards[1].label?.text = film.tr("Следующая серия · ", "Next episode · ") + secs
+            if (--secs <= 0) next() else cards[1].label?.text = film.tr("Следующая серия · ", "Next episode · ") + secs
         }
     }
     private fun openCards(vararg c: Item) { ui.card.removeAllViews(); cards.clear(); c.forEach { ui.card.addView(it.view); cards += it }; li = c.size - 1; cards.forEachIndexed { i, x -> x.focus(i == li) }; set("card"); h.postDelayed(count, 1000) }
     private fun nextCard() {
         nextShown = true; secs = 10
-        openCards(ui.chip(film.tr("Смотреть титры", "Watch credits"), null, true) { set("") }, ui.chip(film.tr("Следующая серия", "Next episode"), Icons.play, true) { leave("next") })
+        openCards(ui.chip(film.tr("Смотреть титры", "Watch credits"), null, true) { set("") }, ui.chip(film.tr("Следующая серия", "Next episode"), Icons.play, true) { next() })
     }
     private fun skipCard(s: Film.Segment) {
         secs = 10
