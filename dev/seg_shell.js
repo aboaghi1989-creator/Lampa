@@ -350,6 +350,11 @@
                         var cp = cont.querySelector('.modss-continue__play');
                         if (cp) imp(cp, { display: 'inline-flex', 'align-items': 'center', position: 'static', margin: '0 1vw 0 0' });
                     }
+                    // MODS's thin progress line would run across the button: "Left 46 m." says the same
+                    if (cont) $(th).find('div,span').each(function () {
+                        if (tmt.contains(this) || this.contains(cont) || (this.textContent || '').trim() || this.querySelector('svg,img')) return;
+                        if (this.offsetWidth > 60 && this.offsetHeight > 0 && this.offsetHeight < 12) imp(this, { display: 'none' });
+                    });
                 }
                 return;
             }

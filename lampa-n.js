@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.48
+ * Lampa N v2.49
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.48';
+    var VERSION = '2.49';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -5465,6 +5465,11 @@
                         var cp = cont.querySelector('.modss-continue__play');
                         if (cp) imp(cp, { display: 'inline-flex', 'align-items': 'center', position: 'static', margin: '0 1vw 0 0' });
                     }
+                    // MODS's thin progress line would run across the button: "Left 46 m." says the same
+                    if (cont) $(th).find('div,span').each(function () {
+                        if (tmt.contains(this) || this.contains(cont) || (this.textContent || '').trim() || this.querySelector('svg,img')) return;
+                        if (this.offsetWidth > 60 && this.offsetHeight > 0 && this.offsetHeight < 12) imp(this, { display: 'none' });
+                    });
                 }
                 return;
             }
