@@ -157,11 +157,19 @@ class PlayerActivity : Activity() {
         closed = true
         report("end", end, why, extra)
         Log.i(TAG, "end: $end $why at ${position() / 1000} s, $dropped pictures lost")
-        // the sound stops now, the last picture stays until the page is there
-        p?.pause()
-        finish()
-        @Suppress("DEPRECATION") overridePendingTransition(0, 0)
+        // sound, decoder and buffer go now; the last picture stays until the page behind has drawn itself again
+        h.removeCallbacksAndMessages(null)
+        lastPos = position(); scout?.release(); scout = null
+        p?.pause(); p?.stop()
+        val wait = shown && !behind
+        page(true)
+        if (wait) h.postDelayed(::out, 500) else out()
     }
+    private fun out() { finish(); @Suppress("DEPRECATION") overridePendingTransition(0, 0) }
+
+    /** The page behind: asleep while the film plays, drawing again (under the black) when the user may go back to it. */
+    private var behind = true
+    private fun page(on: Boolean) { if (Build.VERSION.SDK_INT >= 30 && behind != on) { behind = on; runCatching { setTranslucent(on) } } }
 
     private val late = Runnable { if (!shown) leave("fail", "slow") }
 
@@ -284,7 +292,7 @@ class PlayerActivity : Activity() {
         h.removeCallbacks(late)
         readyMs = SystemClock.elapsedRealtime() - opened
         window.decorView.setBackgroundColor(Color.BLACK)
-        if (Build.VERSION.SDK_INT >= 30) runCatching { setTranslucent(false) }
+        page(false)
         ui.visibility = View.VISIBLE
         makeIcons(); makeChips()
         p?.videoFormat?.let { Log.i(TAG, "first picture after $readyMs ms: ${it.width}x${it.height} ${it.sampleMimeType} ${if (hdr(it)) "HDR" else "SDR"} ${it.frameRate} fps") }
@@ -395,6 +403,7 @@ class PlayerActivity : Activity() {
         if (was == "seek" && m != "seek") { h.removeCallbacks(look); h.postDelayed(rest, 15_000) }
         if (m != "card") { skipNow = null; h.removeCallbacks(count) }
         ui.screen(m)
+        if (shown && !closed) page(m == "info")
         h.removeCallbacks(hide); h.removeCallbacks(longPause)
         captions.animate().translationY(if (m == "ctl") -k.d(140).toFloat() else 0f).setDuration(250).start()
         captions.visibility = if (m == "side" || m == "info" || m == "style" || m == "seek") View.INVISIBLE else View.VISIBLE
