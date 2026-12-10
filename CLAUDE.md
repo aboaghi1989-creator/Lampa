@@ -44,7 +44,9 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v2.79 + the native player, 10 Dec 2026) — read this first
+## State (v2.82 + the native player 1.5, 10 Dec 2026) — read this first
+
+**2.80–2.82: the player installs itself from GitHub.** `player/VERSION` (versionCode, name 1.N) goes one up whenever the player changes; `rel.sh` then publishes it as GitHub release `player-N` with the asset `lampan-player.apk` (repo is public). Settings → Watching → "Lampa N player" opens `UpdateActivity` (intent with a unique `S.t`, the same link twice isn't opened again): it reads releases/latest, downloads, opens Android's "install unknown apps" list once (the owner turns on Lampa N Player; never me), then the install screen. Not installed: a notice; the description carries the Downloader link https://github.com/aboaghi1989-creator/Lampa/releases/latest/download/lampan-player.apk for the first install on a new TV (Tony's Google TV Chromecast). Pressing it also clears `ln_nv_no`. The player reports `v`, the row shows "1.N · Update" after a film. Seen on the TCL up to the allow list.
 
 **2.75–2.78 (10 Dec, late): Settings → Watching has five new rows.** Tests: `dev/test/r6.py`, PlayerTest `smallerVersion`, `hdrNote`.
 - First source `ln_first`: MODS's (default) or Fast start (MODS's goes last, `o.last` in `SRC.read`).
