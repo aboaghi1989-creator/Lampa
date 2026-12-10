@@ -32,11 +32,12 @@
             this.wait(45000, 'slow');
         },
         // the episodes' names and texts, for the player
-        names: function () {
-            var me = this, d = this.d, s = this.ctx && this.ctx.season, e;
-            if (!s || !d.id) return;
+        names: function (season, cb) {
+            var d = this.d, s = season || (this.ctx && this.ctx.season), e;
+            if (!s || !d || !d.id) { if (cb) cb(); return; }
             e = this.eps && this.eps.id === d.id ? this.eps : (this.eps = { id: d.id });
-            if (!e[s]) tmdb('tv/' + d.id + '/season/' + s, function (j) { var m = {}; ((j && j.episodes) || []).forEach(function (q) { m[q.episode_number] = q; }); e[s] = m; });
+            if (e[s]) { if (cb) cb(); return; }
+            tmdb('tv/' + d.id + '/season/' + s, function (j) { var m = {}; ((j && j.episodes) || []).forEach(function (q) { m[q.episode_number] = q; }); e[s] = m; if (cb) cb(); });
         },
         // nothing happened for this long: the next source, or the choice
         wait: function (ms, why) {

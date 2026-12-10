@@ -53,5 +53,10 @@ async def main():
         need(ok and L[0]['tag']!=L[1]['tag'] and L[0]['next'],'the next episode follows'); need(await wait(home),'back in Lampa N'); await pg.wait_for_timeout(1500)
         if OUT: await pg.screenshot(path=OUT+'/r4_eps.png')
         need(await J("!!document.querySelector('.n-eps.on')"),'the episode list is open'); errs=[e for e in pg.errs if 'video id' not in e]; need(not errs,'no errors %s'%errs); await b.close()
+        # Play on the banner of the Series tab: the episode's name and its list are there too
+        b,pg=await setup(p); J=pg.evaluate; await J(NVJ); await J("PLAN.push({end:'episodes',pos:300})")
+        await k('ure'); await pg.wait_for_timeout(3500); await k('d',700); await k('e'); ok=await wait("LAUNCH.length==1",40); L=await J('LAUNCH'); print('     ',[(x['line'],x['episodes'],x['moreLike'],x['next']) for x in L])
+        need(ok and '“' in L[0]['line'] and L[0]['episodes'] and L[0]['moreLike'],'from the banner: the episode by its name'); need(await wait("!!document.querySelector('.n-eps.on')"),'its episode list opens')
+        errs=[e for e in pg.errs if 'video id' not in e]; need(not errs,'no errors %s'%errs); await b.close()
         print('PASS' if not bad else 'FAILED: %s'%bad)
 asyncio.run(main())

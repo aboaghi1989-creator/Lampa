@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.64
+ * Lampa N v2.65
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.64';
+    var VERSION = '2.65';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -5380,18 +5380,22 @@
             return !!window.AndroidJS && Date.now() - (parseInt(Lampa.Storage.get('ln_nv_no', '0'), 10) || 0) > 864e5;
         },
         play: function (data) {
-            var me = this, go = function () { if (!sent) { sent = true; me.send(data, logo); } }, sent = false, logo = '';
+            var me = this, sent = false, logo = '', left = 2;
+            function go() { if (!sent) { sent = true; me.send(data, logo); } }
+            function part() { if (!--left) go(); }
             clearTimeout(GO.limit); clearTimeout(this.pollT);
             if (GO.on) GO.mark('link');
             NP.who(data, false);
             this.data = data; this.on = true; this.n = 0; this.t = '';
             GO.cover(true);
-            try { logoFor(NP.d, function (u) { logo = u; go(); }); } catch (e) {}
-            setTimeout(go, 250);
+            // the title's logo and the episode's name are nearly always here already
+            try { logoFor(NP.d, function (u) { logo = u; part(); }); } catch (e) {}
+            if (NP.ep && GO.direct) GO.names(NP.ep.s, part); else part();
+            setTimeout(go, NP.ep ? 700 : 250);
         },
         film: function (data, logo) {
             var d = NP.d || {}, ep = NP.ep, full = GO.full && GO.full.id === d.id ? GO.full : null, tv = !!ep, q = data.quality, list = [], url = data.url, best = 0, cap = parseInt(Lampa.Storage.field('video_quality_default'), 10) || 2160;
-            var pg = GO.direct && overOn() && NAPP.over.querySelector('.n-dp'), info = ep && GO.eps && GO.eps.id === d.id && GO.eps[ep.s] ? GO.eps[ep.s][ep.e] : null, age = full ? ageOf(full, tv) : '';
+            var mine = !!(GO.direct && d.id), info = ep && GO.eps && GO.eps.id === d.id && GO.eps[ep.s] ? GO.eps[ep.s][ep.e] : null, age = full ? ageOf(full, tv) : '';
             if (info) { ep.name = info.name || ep.name; ep.text = info.overview || ''; }
             if (q && typeof q === 'object') Object.keys(q).forEach(function (n) {
                 var u = typeof q[n] === 'object' && q[n] ? q[n].url : q[n], h = parseInt(n, 10) || 0;
@@ -5411,7 +5415,7 @@
                 pos: GO.at != null && GO.direct ? GO.at : NP.resume || 0, segments: data.segments && typeof data.segments === 'object' ? data.segments : {},
                 voices: GO.direct && !GO.ctx ? GO.voices : [], voice: GO.direct ? GO.voice || '' : data.voice_name || '',
                 lang: /\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original|\beng\b/i.test(GO.direct && GO.voice || data.voice_name || '') ? ['en', 'ru'] : ['ru', 'en'],
-                next: GO.direct ? !!NP.after() : !!this.following(), episodes: !!(ep && pg && pg.n_full), moreLike: !!(pg && pg.n_data),
+                next: GO.direct ? !!NP.after() : !!this.following(), episodes: !!(ep && mine), moreLike: mine,
                 more: !!(GO.direct && SRC.more()), min: GO.direct ? SRC.floor() : 0, short: !!(full && full.runtime && full.runtime < 5), ru: L('ru', 'en') === 'ru'
             };
             if (d.id) o.inList = inList(d);
@@ -5484,10 +5488,17 @@
             if (r.end === 'voice' && r.extra) { GO.at = r.pos; return GO.switchVoice(r.extra); }
             if (r.end === 'next') { var a = NP.after(); if (a) return GO.goTo(a); }
             GO.home(function () {
-                if (!overOn()) return;
-                var pg = NAPP.over.querySelector('.n-dp');
-                if (r.end === 'episodes' && pg && pg.n_full && ep && !NAPP.eps.classList.contains('on')) openEps(pg.n_full, { s: ep.s, e: ep.e });
-                if (r.end === 'more' && pg && pg.n_data) openMore(pg, pg.n_data);
+                if (r.end !== 'episodes' && r.end !== 'more') return;
+                // started from a banner: the title's own page first
+                var n = 0, page = function () { var p = overOn() && NAPP.over.querySelector('.n-dp'); return p && p.n_data && p.n_data.id === d.id ? p : null; };
+                if (!page()) openDetails(d);
+                (function wait() {
+                    var pg = page();
+                    if (NAPP.eps.classList.contains('on')) return;
+                    if (pg && r.end === 'more') return openMore(pg, pg.n_data);
+                    if (pg && pg.n_full) return openEps(pg.n_full, ep ? { s: ep.s, e: ep.e } : null);
+                    if (++n < 50) setTimeout(wait, 100);
+                })();
             });
         }
     };
@@ -5526,11 +5537,12 @@
             this.wait(45000, 'slow');
         },
         // the episodes' names and texts, for the player
-        names: function () {
-            var me = this, d = this.d, s = this.ctx && this.ctx.season, e;
-            if (!s || !d.id) return;
+        names: function (season, cb) {
+            var d = this.d, s = season || (this.ctx && this.ctx.season), e;
+            if (!s || !d || !d.id) { if (cb) cb(); return; }
             e = this.eps && this.eps.id === d.id ? this.eps : (this.eps = { id: d.id });
-            if (!e[s]) tmdb('tv/' + d.id + '/season/' + s, function (j) { var m = {}; ((j && j.episodes) || []).forEach(function (q) { m[q.episode_number] = q; }); e[s] = m; });
+            if (e[s]) { if (cb) cb(); return; }
+            tmdb('tv/' + d.id + '/season/' + s, function (j) { var m = {}; ((j && j.episodes) || []).forEach(function (q) { m[q.episode_number] = q; }); e[s] = m; if (cb) cb(); });
         },
         // nothing happened for this long: the next source, or the choice
         wait: function (ms, why) {
