@@ -217,8 +217,14 @@
             if (e && e.type === 'start' && e.object && e.object.ln_auto && e.object.ln_done) {
                 var bc = document.body.classList;
                 bc.add('ln-bounce');
+                // Lampa N's page (details) is drawn now, over Lampa, instead of black until Lampa has stepped back
+                if (NAPP.el && NAPP.screen) { bc.add('n-app-on'); NAPP.el.classList.add('on'); }
                 clearTimeout(NAPP.bounceT);
-                NAPP.bounceT = setTimeout(function () { bc.remove('ln-bounce'); }, 2500);
+                NAPP.bounceT = setTimeout(function () {
+                    bc.remove('ln-bounce');
+                    var now = Lampa.Activity.active && Lampa.Activity.active();
+                    if (now && now.component !== 'lampa_n_app' && !NAPP.visible) hideApp();
+                }, 2500);
                 setTimeout(function () { try { if (Lampa.Activity.active() === e.object) Lampa.Activity.backward(); } catch (x) {} }, 0);
             }
             else if (e && e.type === 'start' && document.body.classList.contains('ln-bounce')) {
@@ -330,6 +336,17 @@
                     if (!tmt) { tmt = document.createElement('div'); tmt.className = 'ln-mt'; th.insertBefore(tmt, th.firstChild); }
                     var thtml = '<div class="ln-mt__k">' + "MODS's" + (tsrc ? ' · ' + esc(tsrc) : '') + '</div><div class="ln-mt__t">' + esc(titleOf(d) || '') + '</div><div class="ln-mt__m">' + this.meta(d) + '</div>';
                     if (tmt.n_html !== thtml) { tmt.innerHTML = thtml; tmt.n_html = thtml; }
+                    // MODS's "Watch · S2 E3" in the page's flow under the title (its own place is outside the screen here)
+                    var cont = th.querySelector('.modss-continue');
+                    if (cont && !cont.n_flow) {
+                        cont.n_flow = true;
+                        imp(th, { height: 'auto', 'min-height': '0', 'max-height': 'none', 'aspect-ratio': 'auto' });
+                        imp(cont, { position: 'static', display: 'block', width: 'auto', height: 'auto', 'min-height': '0', margin: '1.25vw 0 0', padding: '0', transform: 'none', background: 'none', opacity: '1' });
+                        var cr = cont.querySelector('.modss-continue__row');
+                        if (cr) imp(cr, { position: 'static', display: 'flex', 'align-items': 'center', height: 'auto', margin: '0', padding: '0' });
+                        var cp = cont.querySelector('.modss-continue__play');
+                        if (cp) imp(cp, { display: 'inline-flex', 'align-items': 'center', position: 'static', margin: '0 1vw 0 0' });
+                    }
                 }
                 return;
             }

@@ -147,7 +147,7 @@
     }
     OwnPlayer.prototype.url = function () {
         var base = Lampa.Storage.get('ln_yt_page', '') || 'https://aboaghi1989-creator.github.io/Lampa/ln-yt.html';
-        return base + '?v=11&id=' + encodeURIComponent(this.id) + (this.ytDelay ? '&yd=' + this.ytDelay : '');
+        return base + '?v=12&id=' + encodeURIComponent(this.id) + (this.ytDelay ? '&yd=' + this.ytDelay : '');
     };
     OwnPlayer.prototype.mount = function (holder) {
         var f = document.createElement('iframe');
@@ -240,6 +240,7 @@
         if (m.type === 'fail') { if (!this.dready) this.ok = false; return; }
         if (m.type === 'q') { (LNT.tr || []).forEach(function (x) { if (x.key === d.key) x.q = d.q; }); return; }
         if (!this.key || (d.key && d.key !== this.key)) return;
+        if (m.type === 'alive') { clearTimeout(this.wait); return; } // it plays; only the first bright frame is awaited
         if (m.type === 'state') {
             if (d.state === 1 && this.opt && this.opt.prepare) {
                 // ready in the background: hold it at the first frame until it is wanted

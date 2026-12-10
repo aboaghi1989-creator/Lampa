@@ -515,3 +515,9 @@ body.ln-bounce .wrap,body.ln-bounce .head{visibility:hidden!important}
 .n-back-in .n-row.is-act .n-row__clip,.n-back-in .n-row.is-act .n-row__info{animation:nBackIn .6s ease-out}
 .n-back-in .n-nav{transition:opacity .25s ease .4s}
 @keyframes nBackIn{from{opacity:.45}to{opacity:1}}
+/* hero: the title waits a moment for its logo instead of changing in front of the viewer */
+.n-hero__title{transition:opacity .25s ease}
+.n-hero__title.is-wait{opacity:0}
+/* MODS's series page: episodes start under the title, the search pill stays inside the row */
+body.ln-mods .ln-mods-tiles .torrent-list>.online_modss:first-child{margin-left:46px!important}
+body.ln-mods .ln-mods-tiles .torrent-filter .filter--search>div{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

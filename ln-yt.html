@@ -33,12 +33,33 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
     }
     // "playing" comes before the TV has drawn a frame (on the TCL up to ~1.5 s): Lampa N only swaps the tile's
     // picture for the video once frames are really on screen, so the tile never goes black in between
-    var playTok = 0;
+    var playTok = 0, noLum = false, lumMiss = 0, lum = null;
+    function dark() {
+        try {
+            if (!lum) { lum = document.createElement('canvas'); lum.width = 16; lum.height = 9; }
+            var g = lum.getContext('2d');
+            g.drawImage(v, 0, 0, 16, 9);
+            var p = g.getImageData(0, 0, 16, 9).data, s = 0;
+            for (var i = 0; i < p.length; i += 4) s += p[i] + p[i + 1] + p[i + 2];
+            return s / (p.length / 4 * 3) < 9;
+        } catch (e) { noLum = true; return false; }
+    }
     v.addEventListener('playing', function () {
         if (!direct) return;
         var gen = G, key = cur, t0 = v.currentTime, n = 0, done = false, tok = ++playTok;
+        function stale() { return done || gen !== G || tok !== playTok || !direct || cur !== key; }
         function go() {
-            if (done || gen !== G || tok !== playTok || !direct || cur !== key) return;
+            if (stale() || go.on) return;
+            go.on = true;
+            send('alive', { key: key });
+            bright(0);
+        }
+        // trailers open from black: wait (up to 2.5 s) for the first frame that is not black
+        function bright(k) {
+            if (stale()) return;
+            if (k < 20 && !noLum && dark()) { setTimeout(function () { bright(k + 1); }, 120); return; }
+            if (k >= 20 && ++lumMiss >= 3) noLum = true; // this TV does not let us see the frames: stop asking
+            else if (k < 20) lumMiss = 0;
             done = true;
             send('state', { state: 1, key: key });
             send('q', { key: key, q: (v.videoHeight || '') + 'p' });

@@ -3326,7 +3326,7 @@
         param('ln_expand', 'trigger', true, 'ln_expand', 'ln_expand_d', null, function () { TX.close(true); });
         param('ln_expand_trailer', 'trigger', true, 'ln_expand_trailer', 'ln_expand_trailer_d');
         // a second paused video keeps a second hardware decoder open: the TCL (2 GB, Realtek) crashed with it, so only stronger boxes start with it on
-        param('ln_tr_next', 'trigger', (navigator.deviceMemory || 2) > 2, 'ln_tr_next', 'ln_tr_next_d', null, function () { if (!bool(field('ln_tr_next'))) PV.dropNext(); });
+        if (bigTv()) param('ln_tr_next', 'trigger', true, 'ln_tr_next', 'ln_tr_next_d', null, function () { if (!bool(field('ln_tr_next'))) PV.dropNext(); });
         param('ln_dd', 'trigger', true, 'ln_dd', 'ln_dd_d');
         param('ln_tr_sound', 'select', '60', 'ln_tr_sound', 'ln_tr_sound_d', { '0': t('ln_off'), '30': t('ln_vol_low'), '60': t('ln_vol_mid'), '100': t('ln_vol_full') });
         param('ln_wide', 'trigger', true, 'ln_wide', 'ln_wide_d');

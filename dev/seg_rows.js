@@ -48,9 +48,15 @@
         }, 350);
     }
 
+    // A second video needs a second hardware decoder. The TCL has one to give: its firmware then ends the whole app
+    // ("Decoder is absent, kill current process") or Lampa freezes, ~40 s after a tile was left alone. So this is
+    // only for TVs with more than 2 GB, even if the setting was once switched on.
+    function bigTv() { return (navigator.deviceMemory || 2) > 2; }
+    function nextOk() { return bigTv() && bool(field('ln_tr_next')); }
+
     // the tile on the right: its trailer waits, loaded and paused, in the second player
     function prepareNext(el) {
-        if (!bool(field('ln_tr_next'))) return;
+        if (!nextOk()) return;
         var nx = el.nextElementSibling;
         while (nx && !nx.n_data) nx = nx.nextElementSibling;
         if (!nx) return;
@@ -460,13 +466,22 @@
 
     function fillHero(hero, d) {
         hero.n_data = d;
-        setBg(hero.querySelector('.n-hero__bg'), backdrop(d, 'w1280'));
         heroTint(d);
-        artFor(d, function (logo, clean, big) { if ((big || clean) && hero.n_data === d) setBg(hero.querySelector('.n-hero__bg'), big || clean); });
-        var title = hero.querySelector('.n-hero__title');
+        var bgBox = hero.querySelector('.n-hero__bg'), title = hero.querySelector('.n-hero__title');
+        // the final (text-free) picture and the logo are usually known within a moment: wait for them, so the
+        // picture and the title do not change in front of the viewer; after 1.2 s show what there is
+        var plain = setTimeout(function () { if (hero.n_data === d) setBg(bgBox, backdrop(d, 'w1280')); }, 1200);
+        artFor(d, function (logo, clean, big) {
+            if (hero.n_data !== d) return;
+            clearTimeout(plain);
+            setBg(bgBox, big || clean || backdrop(d, 'w1280'));
+            if (!logo) title.classList.remove('is-wait');
+        });
         title.textContent = titleOf(d);
         title.classList.remove('has-logo');
-        putLogo(title, d, function () { return hero.n_data === d; });
+        title.classList.add('is-wait');
+        setTimeout(function () { if (hero.n_data === d) title.classList.remove('is-wait'); }, 1500);
+        putLogo(title, d, function () { if (hero.n_data !== d) return false; title.classList.remove('is-wait'); return true; });
         hero.querySelector('.n-hero__meta').innerHTML = metaHtml(d);
         hero.querySelector('.n-hero__text').textContent = d.overview || '';
         hero.querySelector('.n-hero__bdgs').innerHTML = badgesHtml(d, 2);

@@ -45,12 +45,14 @@
 
     // seasons or running time and the age box, from a full TMDB answer (as Netflix's line under a title)
     function ageOf(full, tv) {
-        var age = '';
+        // one country's marks everywhere: Russian (18+) with a Russian interface, else American (R, TV-14); the other only if it is missing
+        var by = {};
         try {
-            if (tv) ((full.content_ratings && full.content_ratings.results) || []).forEach(function (r) { if (!age && (r.iso_3166_1 === 'RU' || r.iso_3166_1 === 'US') && r.rating) age = r.rating; });
-            else ((full.release_dates && full.release_dates.results) || []).forEach(function (r) { if (!age && (r.iso_3166_1 === 'RU' || r.iso_3166_1 === 'US')) (r.release_dates || []).forEach(function (x) { if (!age && x.certification) age = x.certification; }); });
+            if (tv) ((full.content_ratings && full.content_ratings.results) || []).forEach(function (r) { if (r.rating && !by[r.iso_3166_1]) by[r.iso_3166_1] = r.rating; });
+            else ((full.release_dates && full.release_dates.results) || []).forEach(function (r) { (r.release_dates || []).forEach(function (x) { if (x.certification && !by[r.iso_3166_1]) by[r.iso_3166_1] = x.certification; }); });
         } catch (e) {}
-        return age;
+        var first = L('RU', 'US');
+        return by[first] || by[first === 'RU' ? 'US' : 'RU'] || '';
     }
     function lengthBits(full, tv) {
         var out = [], age = ageOf(full, tv);

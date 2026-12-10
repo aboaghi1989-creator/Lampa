@@ -437,6 +437,11 @@
         NAPP.el.classList.remove('n-over-open');
         var back = NAPP.over.n_back;
         setTimeout(function () { if (!overOn()) { NAPP.over.innerHTML = ''; NAPP.eps = null; } }, 600);
-        if (!silent && back && NAPP.el.contains(back)) setFocus(back);
+        if (!silent && back && NAPP.el.contains(back)) {
+            // the tile is wide already when home comes back (Netflix): no growing again
+            var brow = back.closest && back.closest('.n-row');
+            if (brow) { brow.classList.add('n-snap'); setTimeout(function () { brow.classList.remove('n-snap'); }, 80); }
+            setFocus(back);
+        }
     }
 
