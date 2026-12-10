@@ -26,9 +26,10 @@ async def main():
         print('menu', await pg.evaluate("[...document.querySelectorAll('.n-mi')].map(x=>x.textContent)"))
         # Episodes & more is third
         await k('down',2); print(await pg.evaluate("document.querySelector('.is-f').textContent")); await k('enter'); await pg.wait_for_timeout(900)
-        await k('down'); await k('down'); print('ep', await pg.evaluate("document.querySelector('.is-f').textContent.slice(0,30)")); await k('enter'); await pg.wait_for_timeout(1500)
+        await k('down',2); await pg.wait_for_timeout(900); await k('right'); await k('down'); print('ep', await pg.evaluate("document.querySelector('.is-f').textContent.slice(0,30)")); await k('enter'); await pg.wait_for_timeout(1500)
         print('query', await pg.evaluate("window.q"), await pg.evaluate("[...document.querySelectorAll('.n-tr b')].map(x=>x.textContent)"), await pg.evaluate("[...document.querySelectorAll('.n-eps .n-chip')].map(x=>x.textContent)"))
         await pg.screenshot(path='/tmp/w5.png')
-        await k('down'); await k('enter'); print('started', await pg.evaluate("window.st"), errs)
+        await k('down'); await k('enter'); st=await pg.evaluate("window.st")
+        await k('back'); await pg.wait_for_timeout(700); print('back on:', await pg.evaluate("(document.querySelector('.n-over .is-f')||{}).textContent")); print('started', st, errs)
         await b.close()
 asyncio.run(main())

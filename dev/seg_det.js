@@ -206,7 +206,9 @@
     function openEps(show) {
         var seasons = (show.seasons || []).filter(function (s) { return s.season_number > 0 && s.episode_count > 0; });
         if (!seasons.length) { Lampa.Noty.show(L('Нет данных о сериях', 'No episode details yet')); return; }
-        var box = openPanel('n-es'), age = ageOf(show, true), total = 0;
+        var box = openPanel('n-es');
+        box.n_show = show;
+        var age = ageOf(show, true), total = 0;
         seasons.forEach(function (s) { total += s.episode_count; });
         function count(n, one, few, many, en) { var m = n % 10, h = n % 100; return n + ' ' + L(m === 1 && h !== 11 ? one : m > 1 && m < 5 && (h < 12 || h > 14) ? few : many, n === 1 ? en : en + 's'); }
         var meta = [yearOf(show), count(total, 'серия', 'серии', 'серий', 'episode')].filter(Boolean).map(function (x) { return '<span>' + esc(String(x)) + '</span>'; }).join('') + (age ? '<span class="n-age">' + esc(/^\d+$/.test(age) ? age + '+' : age) + '</span>' : '');
@@ -420,6 +422,7 @@
         box.innerHTML = '<div class="n-eps__head"><div class="n-eps__title">' + esc(L('Торренты', 'Torrents')) + ' <span class="n-tor__for">' + esc(movie.title) + (re ? ' · ' + esc(L('Сезон ', 'Season ') + ctx.season + L(' · Серия ', ' · Episode ') + ctx.episode) : '') + '</span></div></div>' +
             '<div class="n-rows n-eps__rows"><div class="n-scroll"><section class="n-sec n-eps__seasons"><div class="n-chips"></div></section><div class="n-tor__list"><div class="n-tor__wait"><div class="n-splash__spin"></div>' + esc(L('Ищу раздачи…', 'Searching…')) + '</div></div></div></div>';
         if (PV.owner && PV.owner.classList.contains('n-dp')) PV.stop();
+        box.n_ret = box.classList.contains('n-es') ? box.n_show : null; // opened from an episode: Back returns to the episodes
         box.className = 'n-eps on n-tor';
         box.n_back = NAPP.focusEl;
         var page = NAPP.over.querySelector('.n-dp');
@@ -493,6 +496,7 @@
     function closeEps() {
         var box = NAPP.eps;
         if (!box) return;
+        if (box.classList.contains('n-tor') && box.n_ret) { var show = box.n_ret; box.n_ret = null; openEps(show); return; }
         box.classList.remove('on');
         var page = NAPP.over.querySelector('.n-dp');
         if (page) page.classList.remove('is-eps');

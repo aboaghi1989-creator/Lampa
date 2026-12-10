@@ -4617,7 +4617,9 @@
     function openEps(show) {
         var seasons = (show.seasons || []).filter(function (s) { return s.season_number > 0 && s.episode_count > 0; });
         if (!seasons.length) { Lampa.Noty.show(L('\u041d\u0435\u0442 \u0434\u0430\u043d\u043d\u044b\u0445 \u043e \u0441\u0435\u0440\u0438\u044f\u0445', 'No episode details yet')); return; }
-        var box = openPanel('n-es'), age = ageOf(show, true), total = 0;
+        var box = openPanel('n-es');
+        box.n_show = show;
+        var age = ageOf(show, true), total = 0;
         seasons.forEach(function (s) { total += s.episode_count; });
         function count(n, one, few, many, en) { var m = n % 10, h = n % 100; return n + ' ' + L(m === 1 && h !== 11 ? one : m > 1 && m < 5 && (h < 12 || h > 14) ? few : many, n === 1 ? en : en + 's'); }
         var meta = [yearOf(show), count(total, '\u0441\u0435\u0440\u0438\u044f', '\u0441\u0435\u0440\u0438\u0438', '\u0441\u0435\u0440\u0438\u0439', 'episode')].filter(Boolean).map(function (x) { return '<span>' + esc(String(x)) + '</span>'; }).join('') + (age ? '<span class="n-age">' + esc(/^\d+$/.test(age) ? age + '+' : age) + '</span>' : '');
@@ -4831,6 +4833,7 @@
         box.innerHTML = '<div class="n-eps__head"><div class="n-eps__title">' + esc(L('\u0422\u043e\u0440\u0440\u0435\u043d\u0442\u044b', 'Torrents')) + ' <span class="n-tor__for">' + esc(movie.title) + (re ? ' \u00b7 ' + esc(L('\u0421\u0435\u0437\u043e\u043d ', 'Season ') + ctx.season + L(' \u00b7 \u0421\u0435\u0440\u0438\u044f ', ' \u00b7 Episode ') + ctx.episode) : '') + '</span></div></div>' +
             '<div class="n-rows n-eps__rows"><div class="n-scroll"><section class="n-sec n-eps__seasons"><div class="n-chips"></div></section><div class="n-tor__list"><div class="n-tor__wait"><div class="n-splash__spin"></div>' + esc(L('\u0418\u0449\u0443 \u0440\u0430\u0437\u0434\u0430\u0447\u0438\u2026', 'Searching\u2026')) + '</div></div></div></div>';
         if (PV.owner && PV.owner.classList.contains('n-dp')) PV.stop();
+        box.n_ret = box.classList.contains('n-es') ? box.n_show : null; // opened from an episode: Back returns to the episodes
         box.className = 'n-eps on n-tor';
         box.n_back = NAPP.focusEl;
         var page = NAPP.over.querySelector('.n-dp');
@@ -4904,6 +4907,7 @@
     function closeEps() {
         var box = NAPP.eps;
         if (!box) return;
+        if (box.classList.contains('n-tor') && box.n_ret) { var show = box.n_ret; box.n_ret = null; openEps(show); return; }
         box.classList.remove('on');
         var page = NAPP.over.querySelector('.n-dp');
         if (page) page.classList.remove('is-eps');
