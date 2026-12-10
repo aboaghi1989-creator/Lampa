@@ -54,6 +54,7 @@
                 if (a !== obj) return;
                 // the source asks something itself: show it
                 if (document.body.classList.contains('selectbox--open')) { LNT.play.how = 'source asked'; me.done(); return; }
+                /*DIAG*/ if (n === 20) try { LNT.dp = Array.prototype.slice.call(root().querySelectorAll('.selector')).slice(-3).map(function (x) { return x.className + '{' + (x.textContent || '').replace(/\s+/g, ' ').slice(0, 60) + '}'; }).join(' ; '); } catch (e) {} /*DIAG*/
                 var R = root(), all = Array.prototype.slice.call(R.querySelectorAll(SRC_TILE));
                 var files = all.filter(function (t) { return !/--folder/.test(t.className); }), dirs = all.filter(function (t) { return /--folder/.test(t.className); });
                 var pick = null;
@@ -214,6 +215,7 @@
             var orig = P.play;
             P.play = function (data) {
                 me.armed = false;
+                /*DIAG*/ try { LNT.dg = [data.launch_player, typeof data.url, String(data.url).split('?')[0].replace(/^(\w+:\/\/[^\/]{0,24}).*?([^\/]{0,28})$/, '$1..$2'), Object.keys(data).map(function (k) { var v = data[k]; return k + (typeof v === 'boolean' || typeof v === 'number' ? '=' + v : ''); }).join(','), typeof data.quality === 'object' ? Object.keys(data.quality || {}).join('/') : ''].join(' | '); } catch (e) {} /*DIAG*/
                 if (me.toApp) { me.toApp = false; data.launch_player = 'android'; }
                 else if (me.want(data)) { data.launch_player = 'inner'; me.armed = true; }
                 return orig.apply(this, arguments);

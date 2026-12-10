@@ -291,6 +291,7 @@
     tmdbGuard();
     setInterval(tmdbGuard, 3000);
     function imp(el, props) { for (var k in props) { try { el.style.setProperty(k, props[k], 'important'); } catch (x) {} } }
+    /*DIAG*/ setInterval(function () { try { var l = document.querySelectorAll('.selectbox-item'); if (l.length > 8 && document.body.classList.contains('selectbox--open') && !LNT.ds) LNT.ds = l[2].outerHTML.replace(/\s+/g, ' ').replace(/ d="[^"]*"/g, '').slice(0, 900); } catch (e) {} }, 700); /*DIAG*/
     var MODS = {
         obj: null, timer: null,
         on: function (obj) {

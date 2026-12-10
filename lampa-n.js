@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.58
+ * Lampa N v2.59
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.58';
+    var VERSION = '2.59';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -4241,6 +4241,9 @@
                     (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('\u0422\u0440\u0435\u0439\u043b\u0435\u0440\u044b (\u043f\u043e\u0438\u0441\u043a / \u0432\u0438\u0434\u0435\u043e / \u043f\u043e\u043a\u0430\u0437)', 'Trailers (found / video / shown)')) + ': ' + LNT.tr.map(function (x) {
                         return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s' + (x.q ? ' ' + esc(String(x.q).replace('hd', '').replace('large', '480').replace('medium', '360')) : '');
                     }).join(' \u00b7 ') + '</p>' : '') +
+                    /*DIAG*/ '<p class="n-set__tm">' + esc((function () { var v = document.createElement('video'), M = window.MediaSource, o = [];
+                        [['hevc8', 'video/mp4; codecs="hvc1.1.6.L150.B0"'], ['hevc10', 'video/mp4; codecs="hvc1.2.4.L153.B0"'], ['avc4k', 'video/mp4; codecs="avc1.640033"'], ['av1', 'video/mp4; codecs="av01.0.12M.10"'], ['vp9', 'video/webm; codecs="vp9"'], ['aac', 'audio/mp4; codecs="mp4a.40.2"'], ['ac3', 'audio/mp4; codecs="ac-3"'], ['eac3', 'audio/mp4; codecs="ec-3"'], ['hls', 'application/vnd.apple.mpegurl'], ['mkv', 'video/x-matroska']].forEach(function (x) { o.push(x[0] + ':' + (v.canPlayType(x[1]) || '-') + '/' + (M && M.isTypeSupported(x[1]) ? 'mse' : '-')); });
+                        return o.join(' ') + ' hlsm=' + Lampa.Storage.field('player_hls_method') + ' q=' + Lampa.Storage.field('video_quality_default'); })()) + '</p><p class="n-set__tm">' + esc((LNT.dg || '') + ' ## ' + (LNT.dp || '') + ' ## ' + (LNT.ds || '')) + '</p>' + /*DIAG*/
                     (LNT.play ? '<p class="n-set__tm">' + esc(L('\u041f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439 \u0444\u0438\u043b\u044c\u043c', 'Last film')) + ': ' + esc([LNT.play.src, LNT.play.how, LNT.play.fmt, LNT.play.ms ? (LNT.play.ms / 1000).toFixed(1) + ' s' : '', (LNT.play.t || []).join(' / '), LNT.play.err].filter(Boolean).join(' \u00b7 ')) + '</p>' : '') +
                     '<p class="n-set__tm">' + esc(L('\u041a\u0430\u0440\u0442\u0438\u043d\u043a\u0438 \u043d\u0430 \u0422\u0412', 'Pictures kept on the TV')) + ': ' + esc(PIC.info()) + '</p>';
                 var all = $('<div class="n-btn n-f">' + esc(L('\u0412\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 Lampa', 'All Lampa settings')) + '</div>');
@@ -5240,6 +5243,7 @@
                 if (a !== obj) return;
                 // the source asks something itself: show it
                 if (document.body.classList.contains('selectbox--open')) { LNT.play.how = 'source asked'; me.done(); return; }
+                /*DIAG*/ if (n === 20) try { LNT.dp = Array.prototype.slice.call(root().querySelectorAll('.selector')).slice(-3).map(function (x) { return x.className + '{' + (x.textContent || '').replace(/\s+/g, ' ').slice(0, 60) + '}'; }).join(' ; '); } catch (e) {} /*DIAG*/
                 var R = root(), all = Array.prototype.slice.call(R.querySelectorAll(SRC_TILE));
                 var files = all.filter(function (t) { return !/--folder/.test(t.className); }), dirs = all.filter(function (t) { return /--folder/.test(t.className); });
                 var pick = null;
@@ -5400,6 +5404,7 @@
             var orig = P.play;
             P.play = function (data) {
                 me.armed = false;
+                /*DIAG*/ try { LNT.dg = [data.launch_player, typeof data.url, String(data.url).split('?')[0].replace(/^(\w+:\/\/[^\/]{0,24}).*?([^\/]{0,28})$/, '$1..$2'), Object.keys(data).map(function (k) { var v = data[k]; return k + (typeof v === 'boolean' || typeof v === 'number' ? '=' + v : ''); }).join(','), typeof data.quality === 'object' ? Object.keys(data.quality || {}).join('/') : ''].join(' | '); } catch (e) {} /*DIAG*/
                 if (me.toApp) { me.toApp = false; data.launch_player = 'android'; }
                 else if (me.want(data)) { data.launch_player = 'inner'; me.armed = true; }
                 return orig.apply(this, arguments);
@@ -6261,6 +6266,7 @@
     tmdbGuard();
     setInterval(tmdbGuard, 3000);
     function imp(el, props) { for (var k in props) { try { el.style.setProperty(k, props[k], 'important'); } catch (x) {} } }
+    /*DIAG*/ setInterval(function () { try { var l = document.querySelectorAll('.selectbox-item'); if (l.length > 8 && document.body.classList.contains('selectbox--open') && !LNT.ds) LNT.ds = l[2].outerHTML.replace(/\s+/g, ' ').replace(/ d="[^"]*"/g, '').slice(0, 900); } catch (e) {} }, 700); /*DIAG*/
     var MODS = {
         obj: null, timer: null,
         on: function (obj) {
