@@ -207,7 +207,7 @@
             if (!V || !V.listener) return;
             V.listener.follow('tracks', function (e) { if (me.on) { me.tracks = e.tracks || []; me.recall('a'); me.chips(); } });
             V.listener.follow('subs', function (e) { if (me.on) { me.subs = (e.subs || []).filter(function (s) { return s.index !== -1; }); me.recall('s'); me.chips(); } });
-            V.listener.follow('levels', function (e) { if (me.on && e.levels) { me.levels = e.levels; me.level = e.current; me.chips(); } });
+            V.listener.follow('levels', function (e) { if (me.on && e.levels) { me.levels = e.levels; me.bestLevel(); me.chips(); } });
             V.listener.follow('error', function (e) { if (me.on && e && e.fatal) me.trouble(e.error); });
             V.listener.follow('ended', function () { if (me.on) setTimeout(function () { if (me.on && me.mode !== 'load' && !me.leaving) me.leave(); }, 900); });
             try { Lampa.Controller.listener.follow('toggle', function (e) { if (me.on && e && e.name === 'player') setTimeout(function () { if (me.on) me.keys(); }, 0); }); } catch (e) {}
@@ -240,7 +240,7 @@
             if (!this.el) this.build();
             var again = this.on, me = this;
             clearTimeout(this.goneT);
-            this.on = true; this.leaving = false; this.data = data; this.tracks = data.voiceovers || []; this.subs = []; this.levels = null; this.pics = {}; this.played = false; this.credits = false; this.tries = 0;
+            this.on = true; this.leaving = false; this.data = data; this.tracks = data.voiceovers || []; this.subs = []; this.levels = null; this.pics = {}; this.played = false; this.credits = false; this.stalls = []; if (!again) this.ownLevel = false;
             this.t0 = Date.now();
             var d = data.card || (GO.direct && GO.d) || data.movie || {};
             if (GO.direct && GO.d && (!d.id || d.id === GO.d.id)) d = GO.d;
@@ -248,7 +248,8 @@
             // which episode: what the source says, else the one picked, else one further after "next"
             var s = data.season, x = data.episode;
             if (x == null && GO.ctx && GO.direct) { if (again && this.ep) { s = this.ep.s; x = this.ep.e + 1; } else { s = GO.ctx.season; x = GO.ctx.episode; } }
-            this.ep = x != null ? { s: +s || 1, e: +x, name: GO.ctx && +GO.ctx.episode === +x && GO.ctx.name || '', text: '' } : null;
+            // MODS's sends episode 0 for films
+            this.ep = +x > 0 && (!d.id || isTv(d) || GO.ctx) ? { s: +s || 1, e: +x, name: GO.ctx && +GO.ctx.episode === +x && GO.ctx.name || '', text: '' } : null;
             // "ask where to start" would put Lampa's window over the film: Lampa N always resumes (and offers the beginning)
             var tl = data.timeline;
             this.resume = tl && tl.time > 10 && tl.percent < 90 ? tl.time : 0;
@@ -275,11 +276,11 @@
             if (!v || !v.addEventListener) return;
             var f = this.f = {
                 playing: function () { clearTimeout(me.ringT); me.ring(false); if (!me.played) me.first(); },
-                waiting: function () { clearTimeout(me.ringT); me.ringT = setTimeout(function () { me.ring(true); }, 450); },
+                waiting: function () { clearTimeout(me.ringT); me.ringT = setTimeout(function () { me.ring(true); if (me.played && !v.seeking && !v.paused && Date.now() - (me.jumpT || 0) > 8000) me.stall(); }, 450); },
                 timeupdate: function () { me.tick(); },
                 loadedmetadata: function () { if (me.seekTo) { try { v.currentTime = me.seekTo; } catch (e) {} me.seekTo = 0; } var t = me.data.timeline; if (t && t.stop_recording) setTimeout(function () { t.stop_recording = false; }, 1500); }
             };
-            f.seeking = f.waiting;
+            f.seeking = function () { me.jumpT = Date.now(); f.waiting(); };
             f.seeked = function () { if (!v.paused && v.readyState > 2) f.playing(); else if (v.paused) { clearTimeout(me.ringT); me.ring(false); } };
             this.vid = v;
             for (var k in f) v.addEventListener(k, f[k]);
@@ -318,6 +319,7 @@
         trouble: function (msg) {
             var me = this;
             clearTimeout(this.errT);
+            LNT.play = LNT.play || {}; LNT.play.err = String(msg || '').slice(0, 50);
             // the engine tries the source's spare address first
             this.played = false;
             this.ring(true);
@@ -578,9 +580,28 @@
                 out.push({ name: n, on: u === me.data.url, go: function () { if (u === me.data.url) return; me.resume = 0; me.wait(); Lampa.PlayerPanel.listener.send('quality', { name: n, url: u }); setTimeout(function () { if (me.on) me.ready(); }, 50); } });
             });
             else if (this.levels && this.levels.length > 1) Array.prototype.forEach.call(this.levels, function (l) {
-                out.push({ name: String(l.title || l.quality || '').replace(/<[^>]+>/g, ' '), on: !!l.selected, go: function () { Array.prototype.forEach.call(me.levels, function (x) { x.selected = false; }); l.enabled = true; l.selected = true; if (l.change_quality) { me.wait(); Lampa.PlayerPanel.listener.send('quality', { name: l.quality, url: l.url }); setTimeout(function () { if (me.on) me.ready(); }, 50); } else if (l.instance && l.instance.trigger) l.instance.trigger(); } });
+                out.push({ name: String(l.title || l.quality || '').replace(/<[^>]+>/g, ' '), on: !!l.selected, go: function () { Array.prototype.forEach.call(me.levels, function (x) { x.selected = false; }); l.enabled = true; l.selected = true; if (l.change_quality) { me.wait(); Lampa.PlayerPanel.listener.send('quality', { name: l.quality, url: l.url }); setTimeout(function () { if (me.on) me.ready(); }, 50); } else { me.ownLevel = true; me.jumpT = Date.now(); if (l.instance && l.instance.trigger) l.instance.trigger(); } } });
             });
             return out;
+        },
+        // the engine starts low when the TV's usual quality isn't offered: take the best up to 1080p.
+        // Three stops for loading within two minutes: one step down
+        bestLevel: function (down) {
+            var l = this.levels, best = -1, i, me = this;
+            if (!l || l.length < 2 || l[0].change_quality || (this.ownLevel && !down)) return;
+            function h(x) { return Math.max(x.height || 0, Math.round((x.width || 0) / 1.778)) || parseInt(x.title, 10) || 0; }
+            for (i = 0; i < l.length; i++) if (h(l[i]) <= (down ? me.levelH - 50 : 1130) && (best < 0 || h(l[i]) > h(l[best]))) best = i;
+            if (best < 0) return;
+            this.levelH = h(l[best]);
+            if (l[best].selected) return;
+            for (i = 0; i < l.length; i++) l[i].selected = false;
+            l[best].enabled = true; l[best].selected = true;
+        },
+        stall: function () {
+            var now = Date.now();
+            this.stalls = (this.stalls || []).filter(function (t) { return now - t < 120000; });
+            this.stalls.push(now);
+            if (this.stalls.length >= 3) { this.stalls = []; this.bestLevel(true); this.chips(); }
         },
         wait: function () { this.played = false; this.ring(true); },
         chips: function () {

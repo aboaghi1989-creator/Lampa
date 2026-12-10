@@ -255,7 +255,8 @@ body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}
 .n-dp__n b{color:#e50914;font-size:20px;letter-spacing:0}
 .n-dp__title{margin-top:8px;font-size:var(--detailsTitleFontSize);line-height:.95;font-weight:800;letter-spacing:-1.5px;text-transform:uppercase}
 .n-dp__title.has-logo img{max-width:380px;max-height:var(--detailsLogoHeight)}
-.n-dp__meta{margin-top:14px}
+.n-dp__meta{margin-top:14px;margin-right:var(--detailsMetaRight)}
+.n-dp__cast div{white-space:var(--detailsCastWrap);overflow:hidden;text-overflow:ellipsis}
 .n-dp__bdgs{display:flex;gap:8px;margin-top:10px}
 .n-dp__bdgs:empty{display:none}
 .n-dp__text{margin:12px 0 0;font-size:var(--detailsFontSize);line-height:var(--detailsLineHeight);color:#f4f4f5;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}

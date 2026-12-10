@@ -134,5 +134,7 @@
  "moreLeft": "400px",
  "moreRight": "40px",
  "navigationFocusedScale": "none",
- "seasonAlign": "normal"
+ "seasonAlign": "normal",
+ "detailsMetaRight": "0px",
+ "detailsCastWrap": "normal"
 }

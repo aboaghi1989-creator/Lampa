@@ -134,5 +134,7 @@
  "moreLeft": "356px",
  "moreRight": "34px",
  "navigationFocusedScale": "scale(1.18)",
- "seasonAlign": "center"
+ "seasonAlign": "center",
+ "detailsMetaRight": "-240px",
+ "detailsCastWrap": "nowrap"
 }
