@@ -76,7 +76,7 @@ class UpdateActivity : Activity() {
         if (!packageManager.canRequestPackageInstalls()) {
             if (asked) { show(L("Установка не разрешена", "Installing isn't allowed"), L("Разрешите установку для Lampa N Player и нажмите кнопку ещё раз.", "Allow installing for Lampa N Player, then press the button again.")); return }
             asked = true
-            show(L("Разрешите установку", "Allow installing"), L("Включите «Разрешить из этого источника», затем нажмите Назад.", "Turn on “Allow from this source”, then press Back."))
+            show(L("Разрешите установку", "Allow installing"), L("Один раз: включите Lampa N Player в списке (или «Разрешить из этого источника»), затем нажмите Назад.", "Once only: turn on Lampa N Player in the list (or “Allow from this source”), then press Back."))
             try { startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) } catch (e: Exception) {
                 show(L("Разрешите установку", "Allow installing"), L("Настройки → Приложения → Безопасность → Неизвестные источники → Lampa N Player.", "Settings → Apps → Security → Unknown sources → Lampa N Player.")) }
             return
