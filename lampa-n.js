@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.66
+ * Lampa N v2.67
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.66';
+    var VERSION = '2.67';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -5452,7 +5452,7 @@
                 voices: GO.direct && !GO.ctx ? GO.voices : [], voice: GO.direct ? GO.voice || '' : data.voice_name || '',
                 lang: /\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original|\beng\b/i.test(GO.direct && GO.voice || data.voice_name || '') ? ['en', 'ru'] : ['ru', 'en'],
                 next: GO.direct ? !!NP.after() : !!this.following(), episodes: !!(ep && mine), moreLike: mine,
-                more: !!(GO.direct && SRC.more()), min: GO.direct ? SRC.floor() : 0, short: !GO.direct || !!(ep ? info && info.runtime && info.runtime < 5 : full && full.runtime && full.runtime < 5), ru: L('ru', 'en') === 'ru'
+                more: !!(GO.direct && SRC.more()), wait: GO.direct && SRC.E && SRC.E.cur && SRC.E.cur.ord === 0 ? 45 : 0, min: GO.direct ? SRC.floor() : 0, short: !GO.direct || !!(ep ? info && info.runtime && info.runtime < 5 : full && full.runtime && full.runtime < 5), ru: L('ru', 'en') === 'ru'
             };
             if (d.id) o.inList = inList(d);
             if (DEV.on()) o.dev = this.dev(data, o);
@@ -5462,6 +5462,8 @@
             var E = SRC.E, c = GO.direct && E && E.cur, v = data.voiceovers, pl = data.playlist || this.list, n = pl && pl.length;
             DEV.add('Link: ' + (o.q.length ? o.q.map(function (x) { return x.n; }).join(', ') : 'one quality') + ' \u00b7 ' + (v && v.length ? v.length + ' dubs: ' + v.slice(0, 12).map(function (x) { return [x.language, x.name, x.label, x.title].filter(Boolean).join(' '); }).join(', ') : 'no list of dubs') + ' \u00b7 ' + o.subs.length + ' subtitles' + (n ? ' \u00b7 list of ' + n + ' (' + typeof pl[Math.min(1, n - 1)].url + ')' : ''));
             DEV.add('Fields: ' + Object.keys(data).join(', '));
+            DEV.add('Named: ' + [data.title, data.voice_name, 's' + data.season + 'e' + data.episode, data.balanser, data.source].join(' ; ') + ' \u00b7 tracks: ' + JSON.stringify(data.translate || '').slice(0, 260));
+            if (n) DEV.add('List: ' + pl.slice(0, 5).map(function (x) { return [x.title, x.voice_name, 's' + x.season + 'e' + x.episode, typeof x.url, x.quality && typeof x.quality === 'object' ? Object.keys(x.quality).join('/') : ''].join(';'); }).join(' | '));
             return [(GO.direct && E ? E.prov + ' \u2192 ' : '') + (c ? c.name : o.title), c ? (c.said ? 'Promised ' + c.said + 'p' : 'No quality promised') + (c.ord === 0 ? ', first in your order' : '') : 'Not chosen by the engine', 'Dub: ' + (o.voice || 'not named by the source')].concat(DEV.log.slice(-30));
         },
         send: function (data, logo) {
@@ -5761,6 +5763,7 @@
             DEV.add('Buttons: ' + b.slice(0, 14).join(' | '));
             DEV.add(l.length + ' lines: ' + l.slice(0, 10).map(function (x) { return words(x).slice(0, 60); }).join(' | '));
             DEV.add('Pressed line ' + (i + 1) + ': ' + words(t).slice(0, 80));
+            DEV.add('Its parts: ' + Array.prototype.filter.call(t.querySelectorAll('*'), function (x) { return Array.prototype.some.call(x.childNodes, function (c) { return c.nodeType === 3 && c.nodeValue.trim(); }); }).slice(0, 16).map(function (x) { return String(x.getAttribute('class') || x.tagName) + '=' + x.textContent.trim().slice(0, 30); }).join(' ; '));
         },
         press: function (t, R) {
             LNT.play.how = 'pressed'; this.mark('line'); this.trace(t, R); this.voice = this.ctx ? '' : this.label(t);

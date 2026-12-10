@@ -38,6 +38,8 @@ class Film(json: String) {
     val inList: Boolean = o.optBoolean("inList")
     /** Other sources are left: give up on this one sooner. */
     val more: Boolean = o.optBoolean("more")
+    /** Seconds this source gets for its first picture. */
+    val patience: Int = o.optInt("wait")
     /** Fewer lines than this and the page has a better source: it is told before anything shows. */
     val min: Int = o.optInt("min")
     val short: Boolean = o.optBoolean("short")      // really a short film: a small length is not a "not available" clip

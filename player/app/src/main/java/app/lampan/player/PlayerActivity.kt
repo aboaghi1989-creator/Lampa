@@ -133,7 +133,8 @@ class PlayerActivity : Activity() {
         h.postDelayed(late, wait())
         report("play", "")
     }
-    private fun wait() = if (film.more) 16_000L else 40_000L
+    // sources that read the film from far away (MODS's own) need half a minute for the first picture
+    private fun wait() = if (film.patience > 0) film.patience * 1000L else if (film.more) 16_000L else 45_000L
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); closed = true; release(); finish(); startActivity(i) }
     override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putLong("pos", position()); b.putLong("dur", duration()) }

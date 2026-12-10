@@ -184,6 +184,7 @@
             DEV.add('Buttons: ' + b.slice(0, 14).join(' | '));
             DEV.add(l.length + ' lines: ' + l.slice(0, 10).map(function (x) { return words(x).slice(0, 60); }).join(' | '));
             DEV.add('Pressed line ' + (i + 1) + ': ' + words(t).slice(0, 80));
+            DEV.add('Its parts: ' + Array.prototype.filter.call(t.querySelectorAll('*'), function (x) { return Array.prototype.some.call(x.childNodes, function (c) { return c.nodeType === 3 && c.nodeValue.trim(); }); }).slice(0, 16).map(function (x) { return String(x.getAttribute('class') || x.tagName) + '=' + x.textContent.trim().slice(0, 30); }).join(' ; '));
         },
         press: function (t, R) {
             LNT.play.how = 'pressed'; this.mark('line'); this.trace(t, R); this.voice = this.ctx ? '' : this.label(t);
