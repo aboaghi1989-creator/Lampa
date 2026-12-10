@@ -57,3 +57,4 @@ The checker bot verifies this file against the code and the TV at the end of the
 | 50 | HDR from FXpro/ManGo too dark | done 2.76 | TV: FXpro Spider-Man, decoder now reports 1000 nits (was 0); brightness itself judged by Tony |
 | 51 | FXpro and ManGo never weighed against each other: Settings order only | done 2.79 | r3, r6; TV: Spider-Man, MODS's failed → FXpro 4K HDR |
 | 52 | Player installs/updates itself from GitHub (Settings button) | done 2.82 | TCL: checked, downloaded 1.4, opened the allow list; full install on the Chromecast by Tony |
+| 53 | First install without typing: the button opens Downloader with the link | done 2.83 | TCL, player removed: Downloader downloaded it and opened the installer |
