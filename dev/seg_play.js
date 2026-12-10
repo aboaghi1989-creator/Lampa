@@ -251,6 +251,27 @@
             if (field('ln_player') === 'app' || !Lampa.PlayerVideo || !Lampa.PlayerPanel) return false;
             return !/youtube\.com|youtu\.be/.test(d.url);
         },
+        // The web view paints every picture itself, on a 1080p page on most TVs: 4K is decoded, copied and made smaller
+        // again, which the TV can't do 24 times a second (pictures get lost) and nobody sees. Not more than the page has.
+        cap: function () {
+            var page = Math.round(Math.min(window.screen.width, window.screen.height) * (window.devicePixelRatio || 1)), set = parseInt(Lampa.Storage.field('video_quality_default'), 10) || 2160;
+            return Math.min(set, window.AndroidJS || window.LN_CAP ? Math.max(page, 1080) : 2160);
+        },
+        fit: function (d) {
+            var q = d.quality, cap = this.cap() + 50, best = 0, out = {}, cut = false, me = this;
+            if (!q || typeof q !== 'object' || d.n_full) return;
+            function u(k) { return typeof q[k] === 'object' && q[k] ? q[k].url : q[k]; }
+            Object.keys(q).forEach(function (k) { var h = parseInt(k, 10) || 0; if (h > cap) { cut = true; return; } out[k] = q[k]; if (h > best && typeof u(k) === 'string' && u(k)) { best = h; me.fitK = k; } });
+            if (!cut || best < 700) return;
+            d.n_full = { url: d.url, quality: q };
+            d.url = u(this.fitK); d.quality = out;
+        },
+        // a source's "video not available" clip instead of the film
+        stub: function (v) {
+            if (!GO.direct || !v || !isFinite(v.duration) || !(v.duration > 0) || v.duration > 150) return false;
+            var f = GO.full, run = f && !this.ep ? f.runtime || 0 : 0;
+            return !run || run > 8;
+        },
         init: function () {
             var P = Lampa.Player, me = this;
             if (!P || !P.play || P.play.n_wrap) return;
@@ -272,6 +293,7 @@
             };
             P.play.n_wrap = true;
             var l = P.listener, V = Lampa.PlayerVideo;
+            l.follow('create', function (e) { if (me.armed && e && e.data) me.fit(e.data); });
             l.follow('start', function (d) { if (me.armed) me.open(d); });
             l.follow('ready', function () { if (me.on) me.ready(); });
             l.follow('external', function () { GO.ext = GO.on || GO.direct ? Date.now() : 0; LNT.play = LNT.play || {}; LNT.play.how = (LNT.play.how ? LNT.play.how + ', ' : '') + 'player app'; clearTimeout(GO.limit); });
@@ -353,7 +375,7 @@
                 playing: function () { clearTimeout(me.ringT); me.ring(false); if (!me.played) me.first(); },
                 waiting: function () { clearTimeout(me.ringT); me.ringT = setTimeout(function () { me.ring(true); if (me.played && !v.seeking && !v.paused && Date.now() - (me.jumpT || 0) > 8000) me.stall(); }, 450); },
                 timeupdate: function () { me.tick(); },
-                loadedmetadata: function () { if (me.seekTo) { try { v.currentTime = me.seekTo; } catch (e) {} me.seekTo = 0; } var t = me.data.timeline; if (t && t.stop_recording) setTimeout(function () { t.stop_recording = false; }, 1500); }
+                loadedmetadata: function () { if (me.stub(v)) { me.data.timeline && (me.data.timeline.stop_recording = true); v.muted = true; GO.cover(true); setTimeout(function () { if (me.on && me.vid === v) { v.muted = false; me.noFilm(); } }, 0); return; } if (me.seekTo) { try { v.currentTime = me.seekTo; } catch (e) {} me.seekTo = 0; } var t = me.data.timeline; if (t && t.stop_recording) setTimeout(function () { t.stop_recording = false; }, 1500); }
             };
             f.seeking = function () { me.jumpT = Date.now(); f.waiting(); };
             f.seeked = function () { if (!v.paused && v.readyState > 2) f.playing(); else if (v.paused) { clearTimeout(me.ringT); me.ring(false); } };
@@ -406,6 +428,7 @@
         // the lines of a picture, counted by its width too (3840x1600 is 4K)
         height: function (v) {
             var h = Math.max(v.videoHeight || 0, Math.round((v.videoWidth || 0) / 1.778));
+            if (this.data.n_full) Object.keys(this.data.n_full.quality).forEach(function (k) { h = Math.max(h, Math.min(parseInt(k, 10) || 0, 2160)); });
             this.qual().forEach(function (o) { h = Math.max(h, Math.min(parseInt(o.name, 10) || 0, 2160)); });
             return h;
         },
@@ -414,6 +437,11 @@
             GO.on = true; GO.t0 = Date.now(); if (why !== 'lower') GO.tf = GO.t0;
             GO.cover(true);
             this.quit(function () { var my = GO.t0; setTimeout(function () { if (GO.on && GO.t0 === my) SRC.next(why); }, 350); });
+        },
+        noFilm: function () {
+            if (SRC.more()) return this.swap('no film');
+            var t = this.data.timeline; GO.on = true;
+            this.quit(function () { if (t) t.stop_recording = false; SRC.over('play'); });
         },
         toPlayerApp: function (why) {
             if (GO.direct && SRC.more()) { if (!SRC.E.app && !/^slow/.test(why)) SRC.E.app = this.data; return this.swap(why.slice(0, 24)); }
@@ -429,6 +457,7 @@
                 return;
             }
             GO.cover(true);
+            if (data.n_full) { data.url = data.n_full.url; data.quality = data.n_full.quality; delete data.n_full; }
             function go() { me.toApp = true; setTimeout(function () { Lampa.Player.play(data); }, 300); }
             if (this.on) this.quit(go); else go();
         },
@@ -559,7 +588,7 @@
         // a small picture every 10 s of what was watched, for the skipping strip (the sources have none of their own)
         snap: function (c) {
             var i = Math.round(c / 10), v = this.vid;
-            if (this.pics[i] || this.noPics || v.paused || v.seeking || Math.abs(c - i * 10) > 1 || !v.videoWidth) return;
+            if (this.pics[i] || this.noPics || this.lossy || v.paused || v.seeking || Math.abs(c - i * 10) > 1 || !v.videoWidth) return;
             this.shoot(i);
         },
         shoot: function (i) {
@@ -702,7 +731,7 @@
         },
         // the engine starts low when the TV's usual quality isn't offered: take the best the TV is set to
         bestLevel: function () {
-            var l = this.qual(), cap = (parseInt(Lampa.Storage.field('video_quality_default'), 10) || 2160) + 50, best = null, me = this;
+            var l = this.qual(), cap = this.cap() + 50, best = null, me = this;
             if (this.ownLevel || !this.levels || l.length < 2 || (this.data.quality && typeof this.data.quality === 'object')) return;
             l.forEach(function (o) { var h = parseInt(o.name, 10) || 0; if (h && h <= cap && (!best || h > best.h)) best = { h: h, o: o }; });
             if (best && !best.o.on) { this.ownLevel = true; setTimeout(function () { if (me.on) best.o.go(); }, 0); }
@@ -723,13 +752,15 @@
             this.stalls.push(now);
             if (this.stalls.length >= 3) { this.stalls = []; this.down('stops'); }
         },
-        // the TV can't keep up: more than a quarter of the pictures left out, twice in a row
+        // the TV can't keep up: more than one picture in ten lost, twice in a row
         frames: function () {
             var v = this.vid, q = v && v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : null, f = this.df, now = Date.now();
             if (!q || v.paused || v.seeking) { this.df = null; return; }
             if (!f) { this.df = { t: now, a: q.totalVideoFrames, d: q.droppedVideoFrames, n: 0 }; return; }
-            if (now - f.t < 8000) return;
-            var all = q.totalVideoFrames - f.a, lost = q.droppedVideoFrames - f.d, n = all > 100 && lost / all > .25 ? f.n + 1 : 0;
+            if (now - f.t < 5000) return;
+            var all = q.totalVideoFrames - f.a, lost = q.droppedVideoFrames - f.d, n = all > 60 && lost / all > .1 ? f.n + 1 : 0;
+            this.lossy = all > 60 && lost / all > .03;
+            if (LNT.play) { LNT.play.fa = (LNT.play.fa || 0) + all; LNT.play.fd = (LNT.play.fd || 0) + lost; }
             this.df = { t: now, a: q.totalVideoFrames, d: q.droppedVideoFrames, n: n };
             if (n >= 2) { this.df = null; this.down('jerky'); }
         },
