@@ -48,7 +48,7 @@ The checker bot verifies this file against the code and the TV at the end of the
 | 41 | Automatic source: best quality first, next one quietly | done 2.60–2.65 | r3, r4; TV: a slow source was left unseen |
 | 42 | Glitching picture; native resolution, never downscaled | done 2.64 (native player) | TV: 3840x1920 HDR, 0 pictures lost; the web view lost half |
 | 43 | Every sound and video codec | done 2.64 | TV: DTS, TrueHD, E-AC3, Dolby Vision, AV1, HEVC, H.264; not .m2ts |
-| 44 | Next episode starts in a few seconds | built 2.68 | r5; TV check open (was ~20 s) |
+| 44 | Next episode starts in a few seconds | done 2.74 | TV: 2.5 s from MODS's, 0.8–1.3 s from ManGo (was ~20 s) |
 | 45 | Dev mode: which source and why | done 2.66 | TV: The Man with the Bag, Stranger Things, The Odyssey |
-| 46 | MODS's own source first | built 2.68 | r3, r5; TV check open |
-| 47 | Dubs of films and series in the player | built 2.68 | r5; TV check open |
+| 46 | MODS's own source first | done 2.74 | TV: The Odyssey 6 of 6 starts, 4K Dolby Vision; its server is sometimes silent or too slow, then ManGo |
+| 47 | Dubs of films and series in the player | done 2.74 | TV: 12 dubs of a film, 8 of a series, changed from the same second |

@@ -44,15 +44,18 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v2.68 + the native player, 10 Dec 2026) — read this first
+## State (v2.74 + the native player, 10 Dec 2026) — read this first
 
-**2.66–2.68 (evening of 10 Dec).** Tested with r1–r5; parts marked (TV?) were not yet seen working on the TV.
-- Dev mode: Settings → Watching → Dev mode (`ln_dev`). `DEV` in `dev/seg_src.js` keeps the engine's steps (names, never links); they show over the starting picture, go to the player as `dev`, and to logcat as `LampaNPlayer: dev …`. Use it first when a source question comes up.
-- What it showed: MODS's own source was tried and left as "slow" after 16 s, because its first picture takes longer (Dolby Vision file, one link, several sound tracks inside). It now gets 45 s (`wait`), goes first whenever nobody promises more (`top` in `SRC.read`), and is skipped for 12 hours only for a title it failed on (`ln_src_no`). (TV?)
-- Dubs. A film's dubs are the source's own list (`Lampa.Player.playlist`), each with links: they go along as `dubs` and the player changes by itself, back to the old one if the new one fails. A series' dubs are the `.modss-chip` buttons on MODS's page (`GO.readDubs`, `bestDub`): a change goes through the page. (TV?)
-- Next episode: the list holds the season with ready links; up to 12 go along as `queue` and the player goes on without leaving. It reports `moved`, `s`, `e`, `done[]`; `NV.end` saves each episode. An old link: the page asks for a fresh one (`GO.goTo`). (TV?)
-- `dev/test/r5.py`: what the independent check found, dubs and the queue.
-
+**2.66–2.74 (evening of 10 Dec), all seen on the TV unless it says otherwise.**
+- Dev mode: Settings → Watching → Dev mode (`ln_dev`, ON on the TCL). `DEV` in `dev/seg_src.js` keeps the engine's steps (names, never links); they show over the starting picture, top right in the player, and in logcat as `LampaNPlayer: dev …`, with `net` (each request's time) and `ahead`. Read this first when a source question comes up.
+- MODS's own source goes first whenever nobody promises more (`top` in `SRC.read`). Its files are 15–40 GB, 4K, often Dolby Vision, many sound tracks inside. It gets 45 s, 22 s if it never answers; after a failure that title skips it for 2 hours (`ln_src_no`). `srcFresh` + a new `ln_src_v` clears all marks.
+- MODS's server is moody: it answers after 1–17 s, sometimes never, and can run dry on a 45 Mbit/s episode (then ManGo goes on from the same second). `Again.kt` asks a hanging request again after 7 s; `Ahead.kt` fetches the beginning and the index together, and 100 MB of the next episode while this one plays. The Odyssey: 42 → 13–20 s cold, 3–8 s warm.
+- Once or twice in about 20 starts MODS's ended with `parsing_container_unsupported`; cause unproven (probably junk from the server). The error line now prints the file's first bytes.
+- Dubs. A film's dubs are the source's own list (`Lampa.Player.playlist`), each with links: `dubs`, changed inside the player, back to the old one if the new one fails. A series' dubs are the `.modss-chip` buttons on MODS's page (`GO.readDubs`, `bestDub`): a change goes through the page, ~5 s. The player's list used to be cut off at the screen's edge, so audio was never drawn.
+- Next episode: up to 12 go along as `queue` and the player goes on by itself: 1–2.5 s. It reports `moved`, `s`, `e`, `done[]`; `NV.end` saves each episode. An old link: the page asks for a fresh one (`GO.goTo`, tested only in r5).
+- "Stream 1 / Stream 2?" from a source is answered by itself (`GO.answer`, tested only in r5).
+- Idea not built: the sources send `thumbnails_vtt` (small pictures for the skipping strip); MODS's big files show none now, because a second player would starve the film. MODS's page also has "Change server [RU/NL]".
+- `dev/test/r5.py`: what the independent check found, dubs, the queue, questions.
 
 **Play = the film starts.** No source page is ever shown.
 - `dev/seg_src.js` (`SRC`): the source engine. Default provider first, best quality first (4K → 1080 → 720), MODS's order MODS's → ManGo → FXpro → rest, then the other providers. A source that is missing, refuses, doesn't start, stops or is jerky is left quietly; the next goes on from the same second. A message only when nothing works.
@@ -72,7 +75,7 @@ Interface proportions (2.51): "LampaN Original" must stay exactly as it is (`dev
 
 Tests for all this: `dev/test/r1.py` film, `r2.py` series, `r3.py` source engine, `r4.py` hand-over to the native player; `cd player && ./gradlew :app:testDebugUnitTest`.
 
-Open: next episode takes ~20 s (the source's page searches again); torrents page in both proportions; MODS's series voice-over choice; Filmix refuses videos on this TV (HTTP 429, its side); BWA not verified (subscription may have ended).
+Open: torrents page in both proportions; Filmix refuses videos on this TV (HTTP 429, its side); BWA not verified (subscription may have ended).
 
 ## Earlier state (v2.50, 10 Dec 2026)
 
