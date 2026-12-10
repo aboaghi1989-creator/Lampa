@@ -8,7 +8,7 @@
         update: function () {
             var t0 = Date.now();
             Lampa.Storage.set('ln_nv_no', '0');
-            try { window.location.href = 'intent://update#Intent;component=app.lampan.player/.UpdateActivity;S.lang=' + L('ru', 'en') + ';end'; } catch (e) {}
+            try { window.location.href = 'intent://update#Intent;component=app.lampan.player/.UpdateActivity;S.lang=' + L('ru', 'en') + ';S.t=' + t0 + ';end'; /* the same link twice is not opened again */ } catch (e) {}
             // the page's timers stand still while the player's screen is up
             setTimeout(function () {
                 if (Date.now() - t0 < 3500 && !document.hidden) try { Lampa.Noty.show(L('Плеера нет на этом ТВ: установите его один раз через приложение Downloader, ссылка в описании', 'The player isn’t on this TV yet: install it once with the Downloader app, the link is in the description')); } catch (e) {}

@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.80
+ * Lampa N v2.81
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.80';
+    var VERSION = '2.81';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -5459,7 +5459,7 @@
         update: function () {
             var t0 = Date.now();
             Lampa.Storage.set('ln_nv_no', '0');
-            try { window.location.href = 'intent://update#Intent;component=app.lampan.player/.UpdateActivity;S.lang=' + L('ru', 'en') + ';end'; } catch (e) {}
+            try { window.location.href = 'intent://update#Intent;component=app.lampan.player/.UpdateActivity;S.lang=' + L('ru', 'en') + ';S.t=' + t0 + ';end'; /* the same link twice is not opened again */ } catch (e) {}
             // the page's timers stand still while the player's screen is up
             setTimeout(function () {
                 if (Date.now() - t0 < 3500 && !document.hidden) try { Lampa.Noty.show(L('\u041f\u043b\u0435\u0435\u0440\u0430 \u043d\u0435\u0442 \u043d\u0430 \u044d\u0442\u043e\u043c \u0422\u0412: \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u0435 \u0435\u0433\u043e \u043e\u0434\u0438\u043d \u0440\u0430\u0437 \u0447\u0435\u0440\u0435\u0437 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 Downloader, \u0441\u0441\u044b\u043b\u043a\u0430 \u0432 \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u0438', 'The player isn\u2019t on this TV yet: install it once with the Downloader app, the link is in the description')); } catch (e) {}
