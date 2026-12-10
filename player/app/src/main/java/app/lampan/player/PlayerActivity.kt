@@ -15,7 +15,6 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
-import android.view.PixelCopy
 import android.view.SurfaceView
 import android.view.View
 import android.view.WindowManager
@@ -140,7 +139,7 @@ class PlayerActivity : Activity() {
 
     override fun onDestroy() { release(); super.onDestroy() }
 
-    private fun release() { h.removeCallbacksAndMessages(null); p?.let { lastPos = it.currentPosition; it.release() }; p = null }
+    private fun release() { h.removeCallbacksAndMessages(null); scout?.release(); scout = null; p?.let { lastPos = it.currentPosition; it.release() }; p = null }
     private fun position() = p?.let { if (shown) it.currentPosition else startAt } ?: lastPos
     private fun duration() = p?.duration?.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
 
@@ -190,8 +189,9 @@ class PlayerActivity : Activity() {
 
     private fun open() {
         val ua = film.headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
-        val net = OkHttpDataSource.Factory(http).setUserAgent(ua ?: "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36")
+        val web = OkHttpDataSource.Factory(http).setUserAgent(ua ?: "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36")
             .setDefaultRequestProperties(film.headers.filterKeys { !it.equals("User-Agent", true) && !it.equals("Range", true) && !it.equals("Host", true) })
+        val files = DefaultDataSource.Factory(this, web); net = files
         val load = DefaultLoadControl.Builder().setBufferDurationsMs(40_000, 120_000, 1_500, 4_000).setTargetBufferBytes(BUFFER).setPrioritizeTimeOverSizeThresholds(false).build()
         // the TV's own decoders first (they draw on the panel); ours for sound the TV doesn't know
         val renderers = NextRenderersFactory(this).setEnableDecoderFallback(true).setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
@@ -203,7 +203,7 @@ class PlayerActivity : Activity() {
                 .setPreferredAudioLanguages(*film.languages.toTypedArray())
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true))
         }
-        p = ExoPlayer.Builder(this, renderers).setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, net)))
+        p = ExoPlayer.Builder(this, renderers).setMediaSourceFactory(DefaultMediaSourceFactory(files))
             .setLoadControl(load).setTrackSelector(select).setWakeMode(C.WAKE_MODE_NETWORK)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
             .build().apply {
@@ -213,10 +213,13 @@ class PlayerActivity : Activity() {
             }
     }
 
-    private fun ExoPlayer.source(u: String, at: Long, play: Boolean) {
+    private fun item(u: String): MediaItem {
         val low = u.lowercase()
-        val mime = when { ".m3u8" in low -> MimeTypes.APPLICATION_M3U8; ".mpd" in low -> MimeTypes.APPLICATION_MPD; else -> null }
-        setMediaItem(MediaItem.Builder().setUri(u).setMimeType(mime).build(), at)
+        return MediaItem.Builder().setUri(u).setMimeType(when { ".m3u8" in low -> MimeTypes.APPLICATION_M3U8; ".mpd" in low -> MimeTypes.APPLICATION_MPD; else -> null }).build()
+    }
+
+    private fun ExoPlayer.source(u: String, at: Long, play: Boolean) {
+        setMediaItem(item(u), at)
         playWhenReady = play
         prepare()
     }
@@ -258,6 +261,7 @@ class PlayerActivity : Activity() {
 
         override fun onPlayerError(e: PlaybackException) {
             val pl = p ?: return
+            if (closed) return
             Log.w(TAG, "error ${e.errorCodeName} (${e.cause?.javaClass?.simpleName})")
             val at = position()
             if (!usedReserve && film.reserve.startsWith("http") && film.reserve != url) { usedReserve = true; url = film.reserve; pl.source(url, at, true); return }
@@ -311,10 +315,9 @@ class PlayerActivity : Activity() {
             val at = pl.currentPosition; val d = duration()
             if (mode == "ctl") times(at, d)
             if (subFile >= 0) { val t = Subtitles.at(subLines, at); if (t != cueText) { cueText = t; captions.setCues(if (t.isEmpty()) emptyList() else listOf(Cue.Builder().setText(t).build())) } }
-            if (++n % 25 == 0) report("play", "")
+            if (++n % 25 == 0) { report("play", ""); if (jerky()) { leave("fail", "jerky"); return } }
             if (!pl.isPlaying) return
             film.ads.firstOrNull { at >= it.start && at < it.end - 700 && skipDone.add(it.start) }?.let { jump(it.end); return }
-            snap(at)
             if (d <= 0) return
             // the closing titles, where the source says they begin, else the last seconds
             val end = film.skips.firstOrNull { it.start > d * .8 }?.start ?: (d - 25_000)
@@ -325,21 +328,31 @@ class PlayerActivity : Activity() {
         }
     }
 
+    // this TV can't keep up with the file (a fifth of the pictures lost for fifteen seconds): the next source
+    private var seen = 0; private var gone = 0; private var rough = 0
+    private fun jerky(): Boolean {
+        val f = p?.videoDecoderCounters?.renderedOutputBufferCount ?: return false
+        val a = f - seen; val b = dropped - gone
+        seen = f; gone = dropped
+        rough = if (p?.isPlaying == true && SystemClock.elapsedRealtime() - jumped > 8000 && a >= 0 && b > 10 && b * 4 > a) rough + 1 else 0
+        return film.more && rough >= 3
+    }
+
     private fun jump(to: Long) { jumped = SystemClock.elapsedRealtime(); p?.seekTo(to.coerceAtLeast(0)) }
 
-    /* ── pictures for the skipping strip: the film itself, every ten seconds and where the user rests ── */
+    /* ── pictures for the skipping strip (Scout) ── */
 
     private val pics = object : LinkedHashMap<Int, Bitmap>(64, .75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<Int, Bitmap>?) = size > 160 }
-    private val asked = HashSet<Int>()
-    private var picFails = 0
-
-    private fun snap(at: Long) { val i = (at / 10_000.0).roundToInt(); if (abs(at - i * 10_000L) < 1200 && asked.add(i)) shoot(i) }
-    private fun shoot(i: Int, done: (() -> Unit)? = null) {
-        if (picFails > 3 || !surface.holder.surface.isValid) return
-        val r = frame.width.toFloat() / maxOf(1, frame.height)
-        val b = Bitmap.createBitmap(310, (310 / r.coerceIn(1f, 3f)).roundToInt(), Bitmap.Config.ARGB_8888)
-        runCatching { PixelCopy.request(surface, b, { res -> if (res == PixelCopy.SUCCESS) { pics[i] = b; done?.invoke() } else { picFails++; Log.i(TAG, "no small picture: $res") } }, h) }.onFailure { picFails = 9 }
+    private var scout: Scout? = null
+    private var net: DefaultDataSource.Factory? = null
+    private val look = Runnable {
+        val f = net
+        if (mode != "seek" || f == null) return@Runnable
+        val s = scout ?: Scout(this, f, item(film.qualities.lastOrNull()?.url ?: url)) { i, b -> pics[i] = b; (boxes[i]?.findViewWithTag<View>("img") as? ImageView)?.setImageBitmap(b) }.also { scout = it }
+        val last = ((duration() - 3000) / 10_000).toInt(); val d = if (sk >= sk0) 1 else -1
+        s.want(listOf(sk, sk + d, sk - d, sk + 2 * d, sk - 2 * d, sk + 3 * d).filter { it in 0..last && pics[it] == null })
     }
+    private val rest = Runnable { scout?.release(); scout = null }
 
     /* ── the remote ── */
 
@@ -379,6 +392,7 @@ class PlayerActivity : Activity() {
     private fun set(m: String) {
         val was = mode
         mode = m
+        if (was == "seek" && m != "seek") { h.removeCallbacks(look); h.postDelayed(rest, 15_000) }
         if (m != "card") { skipNow = null; h.removeCallbacks(count) }
         ui.screen(m)
         h.removeCallbacks(hide); h.removeCallbacks(longPause)
@@ -443,7 +457,8 @@ class PlayerActivity : Activity() {
         val by = if (rep > 30) 6 else if (rep > 12) 3 else 1
         sk = (sk + if (q == "right") by else -by).coerceIn(0, ((d - 3000) / 10_000).toInt())
         strip(d)
-        h.removeCallbacks(peek); h.postDelayed(peek, 450)
+        h.removeCallbacks(peek); h.postDelayed(peek, 1500)
+        h.removeCallbacks(look); h.postDelayed(look, 150); h.removeCallbacks(rest)
     }
 
     private fun strip(d: Long) {
@@ -462,17 +477,10 @@ class PlayerActivity : Activity() {
         ui.sbar.set(sk * 10_000f / d, (p?.bufferedPosition ?: 0).toFloat() / d)
     }
 
-    // the stopped film itself goes to the place the user rests on
+    // no small pictures from this source: the stopped film itself goes to the place the user rests on
     private val peek = Runnable {
-        val i = sk; val pl = p
-        if (mode != "seek" || pl == null || i == sk0 || pics[i] != null) return@Runnable
-        peeked = true; jump(i * 10_000L)
-        fun look(n: Int) {
-            if (mode != "seek" || sk != i || closed) return
-            if (pl.playbackState != Player.STATE_READY) { if (n < 60) h.postDelayed({ look(n + 1) }, 100); return }
-            h.postDelayed({ if (mode == "seek") shoot(i) { (boxes[i]?.findViewWithTag<View>("img") as? ImageView)?.setImageBitmap(pics[i]) } }, 150)
-        }
-        h.postDelayed({ look(0) }, 100)
+        if (mode != "seek" || sk == sk0 || pics[sk] != null || scout?.dead != true) return@Runnable
+        peeked = true; jump(sk * 10_000L)
     }
 
     private fun seekKey(q: String) {
