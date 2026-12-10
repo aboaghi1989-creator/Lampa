@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.68
+ * Lampa N v2.69
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.68';
+    var VERSION = '2.69';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -5484,7 +5484,7 @@
             }, this.part(data), ep ? this.epInfo(ep) : {});
             // is there anything after the source's list: the next season
             if (ep && GO.direct) { n = NP.ep; NP.ep = { s: ep.s, e: ep.e + queue.length }; o.tail = !!NP.after(); NP.ep = n; }
-            else o.tail = !queue.length && !!this.following();
+            else o.tail = !queue.length && !GO.direct && !!this.following();
             o.next = queue.length > 0 || o.tail;
             if (d.id) o.inList = inList(d);
             if (DEV.on()) o.dev = this.dev(data, o);
@@ -5568,7 +5568,8 @@
         // the next one of the source's own list (a film opened on the source's page, not by Lampa N)
         following: function () {
             var l = this.list, u = this.data && this.data.url, i;
-            if (!l || !l.length) return null;
+            // the same film in other dubs is no next one
+            if (!l || !l.length || l.some(function (x) { return x.voice_name; }) && !l.some(function (x) { return +x.episode > 0; })) return null;
             for (i = 0; i < l.length - 1; i++) if (l[i].url === u || (l[i].title && l[i].title === this.data.title)) return typeof l[i + 1].url === 'string' ? l[i + 1] : null;
             return null;
         },
@@ -5827,6 +5828,7 @@
                 if (n && n === saved.last) s += 300;
                 if (/(^|[^a-z])(ts|cam|camrip|telesync)([^a-z]|$)/i.test(w)) s -= 600;
                 if (/\u0434\u0443\u0431\u043b|dub/.test(l)) s += 40;
+                if (/\u0434\u0443\u0431\u043b|dub/.test(n)) s += 20;
                 if (/\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original/.test(n)) s -= 80;
                 if (/\u0443\u043a\u0440\u0430|ukr/.test(n)) s -= 150;
                 // sound the web view can't decode by itself; at equal quality the AAC one is safer
@@ -5852,7 +5854,6 @@
             DEV.add('Buttons: ' + b.slice(0, 14).join(' | '));
             DEV.add(l.length + ' lines: ' + l.slice(0, 10).map(function (x) { return words(x).slice(0, 60); }).join(' | '));
             DEV.add('Pressed line ' + (i + 1) + ': ' + words(t).slice(0, 80));
-            DEV.add('Its parts: ' + Array.prototype.filter.call(t.querySelectorAll('*'), function (x) { return Array.prototype.some.call(x.childNodes, function (c) { return c.nodeType === 3 && c.nodeValue.trim(); }); }).slice(0, 16).map(function (x) { return String(x.getAttribute('class') || x.tagName) + '=' + x.textContent.trim().slice(0, 30); }).join(' ; '));
         },
         press: function (t, R) {
             LNT.play.how = 'pressed'; this.mark('line'); this.trace(t, R); this.voice = this.ctx ? '' : this.label(t);

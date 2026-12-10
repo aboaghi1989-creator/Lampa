@@ -70,7 +70,7 @@
             }, this.part(data), ep ? this.epInfo(ep) : {});
             // is there anything after the source's list: the next season
             if (ep && GO.direct) { n = NP.ep; NP.ep = { s: ep.s, e: ep.e + queue.length }; o.tail = !!NP.after(); NP.ep = n; }
-            else o.tail = !queue.length && !!this.following();
+            else o.tail = !queue.length && !GO.direct && !!this.following();
             o.next = queue.length > 0 || o.tail;
             if (d.id) o.inList = inList(d);
             if (DEV.on()) o.dev = this.dev(data, o);
@@ -154,7 +154,8 @@
         // the next one of the source's own list (a film opened on the source's page, not by Lampa N)
         following: function () {
             var l = this.list, u = this.data && this.data.url, i;
-            if (!l || !l.length) return null;
+            // the same film in other dubs is no next one
+            if (!l || !l.length || l.some(function (x) { return x.voice_name; }) && !l.some(function (x) { return +x.episode > 0; })) return null;
             for (i = 0; i < l.length - 1; i++) if (l[i].url === u || (l[i].title && l[i].title === this.data.title)) return typeof l[i + 1].url === 'string' ? l[i + 1] : null;
             return null;
         },

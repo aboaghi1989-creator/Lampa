@@ -156,7 +156,11 @@ class Ui(c: Context, val k: Kit, val film: Film) : FrameLayout(c) {
     val bottom = FrameLayout(c); val bar = Bar(c); val now = k.text(17, 600); val left = k.text(17, 600); val chips = k.row(10)
     lateinit var pp: Item; val ppIcon = IconView(c)
     val strip = FrameLayout(c); val pics = FrameLayout(c); val sbar = Bar(c); val snow = k.text(17, 600); val sleft = k.text(17, 600)
-    val side = FrameLayout(c); val list = k.column()
+    // the list may be longer than the screen: it is laid out in full and moves under the focus
+    val side = object : FrameLayout(c) {
+        override fun measureChildWithMargins(v: View, w: Int, wu: Int, h: Int, hu: Int) = super.measureChildWithMargins(v, w, wu, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), 0)
+    }
+    val list = k.column()
     val info = k.column(); val menu = k.column()
     val style = k.column(); val sample = k.text(30, 600); val styleRow = k.row(44)
     val card = k.row(12)

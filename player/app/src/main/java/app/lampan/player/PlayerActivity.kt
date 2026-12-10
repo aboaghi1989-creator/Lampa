@@ -696,7 +696,7 @@ class PlayerActivity : Activity() {
         return full.firstOrNull { re.containsMatchIn(it.name) } ?: full.first()
     }
 
-    private fun side(from: String) {
+    private fun side(from: String, all: Boolean = false) {
         sideFrom = from
         p?.pause()
         ui.list.removeAllViews(); ui.list.translationY = 0f; lines.clear()
@@ -706,7 +706,10 @@ class PlayerActivity : Activity() {
             ui.list.addView(k.text(22, 800, s = title), k.lin(Kit.W, Kit.W, l = 18, t = if (lines.isEmpty()) 0 else 30).apply { bottomMargin = k.d(12) })
             l.forEach { c -> lines += ui.listLine(c.name, c.on, false) { c.go(); if (!closed) sideEnd() }; if (c.on && on < 0) on = lines.size - 1 }
         }
-        part(film.tr("Субтитры", "Subtitles"), subs())
+        // a few subtitles, the rest under "Show more", so that the languages are in sight
+        val s = subs(); val few = if (all || s.size < 6) s else { val best = bestSub(s); s.filter { it.on || it === s[0] || it === best }.let { f -> f + s.filter { it !in f }.take(4 - f.size) }.sortedBy { s.indexOf(it) } }
+        part(film.tr("Субтитры", "Subtitles"), few)
+        if (few.size < s.size) lines += ui.listLine(film.tr("Показать все", "Show more"), false, false) { side(from, true); li = few.size; ui.list.post { sidePaint() } }
         part(film.tr("Аудио", "Audio"), audio())
         part(film.tr("Озвучка", "Dubs"), voices())
         part(film.tr("Качество", "Quality"), quality())

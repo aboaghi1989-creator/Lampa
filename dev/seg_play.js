@@ -196,6 +196,7 @@
                 if (n && n === saved.last) s += 300;
                 if (/(^|[^a-z])(ts|cam|camrip|telesync)([^a-z]|$)/i.test(w)) s -= 600;
                 if (/дубл|dub/.test(l)) s += 40;
+                if (/дубл|dub/.test(n)) s += 20;
                 if (/оригинал|original/.test(n)) s -= 80;
                 if (/укра|ukr/.test(n)) s -= 150;
                 // sound the web view can't decode by itself; at equal quality the AAC one is safer
@@ -221,7 +222,6 @@
             DEV.add('Buttons: ' + b.slice(0, 14).join(' | '));
             DEV.add(l.length + ' lines: ' + l.slice(0, 10).map(function (x) { return words(x).slice(0, 60); }).join(' | '));
             DEV.add('Pressed line ' + (i + 1) + ': ' + words(t).slice(0, 80));
-            DEV.add('Its parts: ' + Array.prototype.filter.call(t.querySelectorAll('*'), function (x) { return Array.prototype.some.call(x.childNodes, function (c) { return c.nodeType === 3 && c.nodeValue.trim(); }); }).slice(0, 16).map(function (x) { return String(x.getAttribute('class') || x.tagName) + '=' + x.textContent.trim().slice(0, 30); }).join(' ; '));
         },
         press: function (t, R) {
             LNT.play.how = 'pressed'; this.mark('line'); this.trace(t, R); this.voice = this.ctx ? '' : this.label(t);
