@@ -112,7 +112,21 @@
     function trVolume() { var v = parseInt(field('ln_tr_sound'), 10); return isNaN(v) ? 60 : v; }
 
     // Clean picture (no text) and logo for a title, from TMDB images
+    // remembered between starts for the home hero's titles, so its final picture and logo are known at once
+    var ARTC = null;
+    function artKey(d) { return (isTv(d) ? 't' : 'm') + d.id + wantedLang(); }
+    function artMem() { if (!ARTC) { try { ARTC = JSON.parse(localStorage.getItem('ln_art') || '{}') || {}; } catch (e) { ARTC = {}; } } return ARTC; }
+    function artKeep(d, l, c, b) {
+        var m = artMem(), k = artKey(d), ks;
+        if (m[k] && m[k].b === b && m[k].l === l && Date.now() - m[k].t < 2 * 86400000) return;
+        m[k] = { t: Date.now(), l: l, c: c, b: b };
+        ks = Object.keys(m);
+        if (ks.length > 40) { ks.sort(function (x, y) { return m[x].t - m[y].t; }); ks.slice(0, ks.length - 40).forEach(function (x) { delete m[x]; }); }
+        try { localStorage.setItem('ln_art', JSON.stringify(m)); } catch (e) {}
+    }
     function artFor(d, cb) {
+        var have = artMem()[artKey(d)];
+        if (have && Date.now() - have.t < 7 * 86400000) return cb(have.l, have.c, have.b);
         tmdb((isTv(d) ? 'tv/' : 'movie/') + d.id + '/images?include_image_language=' + wantedLang() + ',en,null&language=', function (j) {
             if (!j) return;
             var lang = wantedLang(), logo = null, score = -1;
@@ -377,6 +391,39 @@
             var tx = (r.width - vw) / 2, ty = (r.height - vh) / 2 + vh * 0.006;
             this.p.frame.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + k.toFixed(4) + ')';
         },
+        cbFor: function (owner, onShown) {
+            var me = this;
+            return function (on) {
+                if (me.owner !== owner) return;
+                owner.classList.toggle('is-play', on);
+                me.el.classList.toggle('on', on);
+                // a details page shows the player through itself: home behind it steps aside
+                NAPP.el.classList.toggle('n-over-play', on && owner.classList.contains('n-dp'));
+                if (!on) me.owner = null;
+                if (on && onShown) { var f = onShown; onShown = null; setTimeout(f, 1500); }
+            };
+        },
+        // the trailer of this title is in the player already (playing or loading)
+        has: function (d) {
+            var o = this.owner, x = o && o.n_data;
+            return !!(x && d && this.p && this.p.key && x.id === d.id && isTv(x) === isTv(d));
+        },
+        // move the trailer to a new place without stopping it (tile or hero → details page): cut to black, then
+        // the same video, still running, fades in there (Netflix)
+        take: function (target, owner, onShown) {
+            var me = this, was = this.owner, on = this.p.playing && this.el.classList.contains('on');
+            clearInterval(this.fol);
+            if (was) was.classList.remove('is-play');
+            this.owner = owner;
+            this.p.cb = this.cbFor(owner, onShown);
+            if (this.p.opt) this.p.opt.what = 'details';
+            this.el.style.transition = 'none';
+            this.el.classList.remove('on');
+            void this.el.offsetWidth;
+            this.place(target);
+            this.el.style.transition = '';
+            if (on) setTimeout(function () { if (me.owner === owner && me.p.cb && me.p.playing) me.p.cb(true); }, 60);
+        },
         play: function (target, owner, video, opt, onShown) {
             var me = this;
             NAPP.busyUntil = Date.now() + 4000;
@@ -384,13 +431,7 @@
             if (!this.el) this.init();
             this.stop();
             this.owner = owner;
-            function cb(on) {
-                if (me.owner !== owner) return;
-                owner.classList.toggle('is-play', on);
-                me.el.classList.toggle('on', on);
-                if (!on) me.owner = null;
-                if (on && onShown) { var f = onShown; onShown = null; setTimeout(f, 1500); }
-            }
+            var cb = this.cbFor(owner, onShown);
             var q = this.q;
             if (q && q.prepared && q.key === video.key) {
                 // the next trailer is already loaded: swap the two players and just press play
@@ -421,6 +462,7 @@
         stop: function () {
             clearInterval(this.fol);
             if (this.owner) this.owner.classList.remove('is-play');
+            if (NAPP.el) NAPP.el.classList.remove('n-over-play');
             this.owner = null;
             if (this.el) this.el.classList.remove('on');
             if (this.p) this.p.stop(true);

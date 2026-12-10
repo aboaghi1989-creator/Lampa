@@ -10,7 +10,7 @@
         NAPP.nav = buildNav();
         el.insertBefore(NAPP.nav, el.firstChild);
         NAPP.splash = el.querySelector('.n-splash');
-        setTimeout(hideSplash, 4000);
+        setTimeout(hideSplash, 6000);
         NAPP.el = el;
         NAPP.view = el.querySelector('.n-view');
         NAPP.over = el.querySelector('.n-over');
@@ -63,7 +63,7 @@
                 NAPP.heroPick = s0;
                 new Image().src = backdrop(s0, 'w1280');
                 artFor(s0, function (logo, clean, big) { PIC.open(function () { PIC.keep(logo); PIC.keep(big); }); });
-                saved.slice(0, 6).forEach(function (h) { artFor(h, function (l, c, b) { PIC.open(function () { PIC.keep(b); }); }); });
+                saved.slice(0, 6).forEach(function (h) { artFor(h, function (l, c, b) { artKeep(h, l, c, b); PIC.open(function () { PIC.keep(l); PIC.keep(b); }); }); });
                 mark('prefetch');
                 return;
             }

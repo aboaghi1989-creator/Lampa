@@ -42,12 +42,12 @@ async def main():
         idx = next((i for i,t in enumerate(menu) if 'Эпизод' in t or 'Episode' in t), None)
         print('details menu:', menu)
         await k('down', idx); await k('enter'); await pg.wait_for_timeout(1500)
-        chips = await pg.evaluate("[...document.querySelectorAll('.n-eps .n-chip')].map(e=>e.textContent+(e.classList.contains('is-on')?'*':''))")
+        chips = await pg.evaluate("[...document.querySelectorAll('.n-eps .n-es__s')].map(e=>e.textContent+(e.classList.contains('is-on')?'*':''))")
         print('season chips:', chips)
-        # choose the 2nd season chip if there is one, then the 3rd episode
-        await k('right'); await k('enter',1,60); await pg.wait_for_timeout(1200)
-        await k('down',3)
-        ep = await pg.evaluate(foc); on = await pg.evaluate("(document.querySelector('.n-eps .n-chip.is-on')||{}).textContent")
+        # the 2nd season in the column, then the 3rd episode
+        await k('up',5); await k('down'); await pg.wait_for_timeout(1200)
+        await k('right'); await k('down',2)
+        ep = await pg.evaluate(foc); on = await pg.evaluate("(document.querySelector('.n-eps .n-es__s.is-on b')||{}).textContent")
         print('picked:', on, '/', ep[:40])
         await k('enter'); await pg.wait_for_timeout(5500)
         print('stack:', await pg.evaluate("stack.map(s=>s.component)"), 'played:', await pg.evaluate("played"), 'chip presses:', await pg.evaluate("chipPress"), 'cover:', await pg.evaluate("(document.querySelector('.n-load')||{}).className"))

@@ -105,8 +105,23 @@
         try { return new Date(t).toLocaleDateString(L('ru-RU', 'en-GB'), { day: 'numeric', month: 'long' }); } catch (e) { return ''; }
     }
 
+    // a series with a new season or episode in the last 14 days (known once its details were fetched)
+    function airBadge(full) {
+        try {
+            var l = full.last_episode_to_air, day = 86400000;
+            if (!l || !l.air_date || !(l.season_number > 0)) return null;
+            var ago = Date.now() - Date.parse(l.air_date);
+            if (!(ago >= -day) || ago > 14 * day) return null;
+            var sea = (full.seasons || []).filter(function (s) { return s.season_number === l.season_number; })[0];
+            var sAgo = sea && sea.air_date ? Date.now() - Date.parse(sea.air_date) : Infinity;
+            if (l.season_number > 1 && sAgo <= 14 * day) return ['new', L('Новый сезон', 'New season')];
+            return ['new', L('Новая серия', 'New episode')];
+        } catch (e) { return null; }
+    }
+
     function badges(d) {
         var out = [];
+        if (d.n_air) out.push(d.n_air);
         var rel = cardRelease(d);
         if (rel && rel > Date.now()) out.push(['soon', L('Выходит ', 'Coming ') + shortDate(rel)]);
         else if (rel && Date.now() - rel < 14 * 86400000) out.push(['new', L('Недавно добавлено', 'Recently added')]);
@@ -288,6 +303,19 @@
         return el;
     }
 
+    // a tall poster (search, More like this): Top 10 corner, red label, tick when it is in My list
+    function makePoster(d) {
+        var el = document.createElement('div'), top = TOP.info(d), lab = '';
+        el.className = 'n-pt n-f';
+        badges(d).forEach(function (b) { if (!lab && (b[0] === 'new' || b[0] === 'soon')) lab = '<div class="n-pt__lab n-pt__lab--' + b[0] + '">' + esc(b[1]) + '</div>'; });
+        var src = poster(d);
+        el.innerHTML = '<div class="n-pt__in">' + (src ? '<img src="' + esc(PIC.src(src)) + '" alt="">' : '<img src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt=""><span class="n-pt__name">' + esc(titleOf(d)) + '</span>') +
+            (top ? '<div class="n-t10"><span>TOP</span><b>10</b></div>' : '') + (inList(d) ? '<div class="n-tick">' + ICONS.check + '</div>' : '') + lab + '</div>';
+        el.n_data = d;
+        $(el).on('n:enter', function () { openDetails(d); });
+        return el;
+    }
+
     function makeRank(d, rank) {
         var el = document.createElement('div');
         el.className = 'n-rank n-f';
@@ -323,6 +351,7 @@
                         if (j.overview && !d.overview) d.overview = j.overview;
                         if (!d.genre_ids && j.genres) d.genre_ids = j.genres.map(function (g) { return g.id; });
                         d.n_len = lengthBits(j, isTv(d));
+                        if (isTv(d) && (d.n_air = airBadge(j))) { var bb = el.querySelector('.n-tile__bdgs'); if (bb) bb.innerHTML = badgesHtml(d, 2); }
                         if (info.n_data === d) draw();
                     });
                 }, d.overview ? 600 : 50);
@@ -413,7 +442,7 @@
 
     function buildHero() {
         var t = document.createElement('section');
-        t.className = 'n-sec n-hero';
+        t.className = 'n-sec n-hero is-skel';
         t.innerHTML = '<div class="n-hero__bg"><img class="a" alt=""><img class="b" alt=""></div><div class="n-hero__vid"></div><div class="n-hero__shade"></div>' +
             '<div class="n-hero__n">N</div>' +
             '<div class="n-hero__info"><div class="n-hero__title"></div><div class="n-meta n-hero__meta"></div>' +
@@ -422,15 +451,15 @@
         return t;
     }
 
-    function setBg(box, url) {
-        if (!url) return;
+    function setBg(box, url, done) {
+        if (!url) return done && done();
         var a = box.querySelector('img.a'), b = box.querySelector('img.b');
         var show = box.classList.contains('to-b') ? a : b;
-        if (show.getAttribute('src') === url || box.n_url === url) return;
+        if (show.getAttribute('src') === url || box.n_url === url) return done && done();
         box.n_url = url;
         PIC.get(url, function (u) {
             if (box.n_url !== url) return;
-            show.onload = function () { box.classList.toggle('to-b'); };
+            show.onload = function () { box.classList.toggle('to-b'); if (done) done(); };
             show.src = u;
         });
     }
@@ -464,22 +493,26 @@
         });
     }
 
-    function fillHero(hero, d) {
+    function fillHero(hero, d, ready) {
         hero.n_data = d;
+        var shown = false;
+        function show() { if (shown) return; shown = true; hero.classList.remove('is-skel'); if (ready) ready(); }
+        setTimeout(show, 2600); // a slow network: do not wait for the picture longer than this
         heroTint(d);
         var bgBox = hero.querySelector('.n-hero__bg'), title = hero.querySelector('.n-hero__title');
         // the final (text-free) picture and the logo are usually known within a moment: wait for them, so the
         // picture and the title do not change in front of the viewer; after 1.2 s show what there is
-        var plain = setTimeout(function () { if (hero.n_data === d) setBg(bgBox, backdrop(d, 'w1280')); }, 1200);
-        artFor(d, function (logo, clean, big) {
-            if (hero.n_data !== d) return;
-            clearTimeout(plain);
-            setBg(bgBox, big || clean || backdrop(d, 'w1280'));
-            if (!logo) title.classList.remove('is-wait');
-        });
+        var plain = setTimeout(function () { if (hero.n_data === d) setBg(bgBox, backdrop(d, 'w1280'), show); }, 1200);
         title.textContent = titleOf(d);
         title.classList.remove('has-logo');
         title.classList.add('is-wait');
+        artFor(d, function (logo, clean, big) {
+            if (hero.n_data !== d) return;
+            clearTimeout(plain);
+            artKeep(d, logo, clean, big);
+            setBg(bgBox, big || clean || backdrop(d, 'w1280'), show);
+            if (!logo) title.classList.remove('is-wait');
+        });
         setTimeout(function () { if (hero.n_data === d) title.classList.remove('is-wait'); }, 1500);
         putLogo(title, d, function () { if (hero.n_data !== d) return false; title.classList.remove('is-wait'); return true; });
         hero.querySelector('.n-hero__meta').innerHTML = metaHtml(d);
@@ -584,8 +617,7 @@
         if (home && NAPP.heroPick && !NAPP.heroUsed) {
             var d0 = NAPP.heroPick;
             NAPP.heroUsed = true;
-            fillHero(hero, d0);
-            hideSplash();
+            fillHero(hero, d0, hideSplash);
             if (NAPP.wantFocus && !overOn()) { NAPP.wantFocus = false; setFocus(hero.querySelector('.n-btn')); }
             tmdb(path, function (j) { heroCacheSet(heroList(j)); });
             return hero;
@@ -598,8 +630,7 @@
             if (path === 'trending/all/day' && NAPP.heroPick && !NAPP.heroUsed) d = NAPP.heroPick;
             NAPP.heroUsed = true;
             if (!d) { hero.parentNode && hero.parentNode.removeChild(hero); return; }
-            fillHero(hero, d);
-            hideSplash();
+            fillHero(hero, d, hideSplash);
             var b = hero.querySelector('.n-btn');
             if (NAPP.wantFocus && !overOn()) { NAPP.wantFocus = false; setFocus(b); }
         });

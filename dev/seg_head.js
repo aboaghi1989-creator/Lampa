@@ -54,6 +54,16 @@
         var first = L('RU', 'US');
         return by[first] || by[first === 'RU' ? 'US' : 'RU'] || '';
     }
+    // why that age ("Violence, Language"): TMDB has it in English for some titles
+    function ageWhy(full, tv) {
+        var out = '';
+        try {
+            if (L('ru', 'en') !== 'en') return '';
+            if (tv) full.content_ratings.results.forEach(function (r) { if (!out && r.iso_3166_1 === 'US' && r.descriptors) out = r.descriptors.slice(0, 2).join(', '); });
+            else full.release_dates.results.forEach(function (r) { if (r.iso_3166_1 === 'US') (r.release_dates || []).forEach(function (x) { if (!out && x.descriptors) out = x.descriptors.slice(0, 2).join(', '); }); });
+        } catch (e) {}
+        return out;
+    }
     function lengthBits(full, tv) {
         var out = [], age = ageOf(full, tv);
         var mins = full.runtime || (full.episode_run_time && full.episode_run_time[0]) || 0;

@@ -249,6 +249,7 @@
             }
             return true;
         }
+        if (epsMove(cur, dir)) return true;
         // top menu
         if (inNav(cur)) {
             if (dir === 'left' || dir === 'right') { var n = nearest(focusables(NAPP.nav), cur, dir); if (n) setFocus(n); return true; }
@@ -283,6 +284,8 @@
             if (g && !inNav(g)) { setFocus(g); return true; }
         } else {
             var to = secs[at + (dir === 'down' ? 1 : -1)];
+            // search: the keyboard and the results are side by side, not one under the other
+            if (to && cur.closest('.n-sw') && !!cur.closest('.n-sres') !== !!to.closest('.n-sres')) { if (dir === 'up') focusNav(); return true; }
             if (to) { enterSection(to, cur); return true; }
         }
         if (dir === 'up' && root === NAPP.el) { focusNav(); return true; }
@@ -329,6 +332,7 @@
     ];
 
     var ICONS = {
+        like: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="4" width="7.5" height="10" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="10" rx="1.5"/><path d="M4 18.5h16" stroke-linecap="round"/></svg>',
         cinema: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.2 8.6L19.6 4.2a1.3 1.3 0 0 1 1.6.9l.5 1.8L4.3 11.6l-.5-1.8a1.3 1.3 0 0 1 .9-1.6zM6.4 7.7l3 2.3 2.6-.7-3-2.3zm5.3-1.4l3 2.3 2.6-.7-3-2.3z"/><path d="M3.5 12.6h17.3v6.6a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8z"/></svg>',
         search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
         play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
@@ -347,7 +351,7 @@
     function buildNav() {
         var n = document.createElement('nav');
         n.className = 'n-nav';
-        var html = '<div class="n-nav__left"><div class="n-nav__ava n-f" data-go="profile"><span>N</span></div></div><div class="n-nav__mid"><i class="n-nav__pill"></i>' +
+        var html = '<div class="n-nav__left"><div class="n-nav__ava n-f" data-go="profile"><span>N</span></div><i class="n-nav__car"></i></div><div class="n-nav__mid"><i class="n-nav__pill"></i>' +
             '<div class="n-nav__tab n-nav__tab--ico n-f" data-go="search">' + ICONS.search + '</div>';
         NAV.forEach(function (x) { html += '<div class="n-nav__tab n-f" data-go="' + x[0] + '">' + esc(L(x[1], x[2])) + '</div>'; });
         html += '</div><div class="n-nav__logo">N</div>';
