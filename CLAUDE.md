@@ -44,7 +44,7 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v2.41, 9 Dec 2026 evening) — read this first
+## State (v2.50, 10 Dec 2026) — read this first
 
 Released 2.24–2.41 this session (all pushed to main). Checked on the TV unless marked.
 - Sharper pictures, 4K screensaver, picture store on the TV (IndexedDB `ln_pics`, 300 MB cap, ~75 MB / 964 pictures on 9 Dec), Digital Digest trailers first with YouTube as fallback.
@@ -58,7 +58,7 @@ Released 2.24–2.41 this session (all pushed to main). Checked on the TV unless
   - turns the buttons into one pill row (inline `!important` styles, because MODS's own rules beat any stylesheet);
   - gives result rows a quality badge;
   - shows voice-over pills.
-  - On the TV: the voice page is checked; the "where to watch" list and the series page (title block instead of MODS's poster, 2.41) are only checked in the Playwright replica (scratchpad `modsrep.py`).
+  - On the TV: the voice page is checked; the "where to watch" list and the series page too (10 Dec).
 - **Card pages spinning for ever (found 9 Dec)**: the third-party extension `http://lampa.run/tmdbproxy.js`, installed on the TV, rewrites Lampa's TMDB requests to `<page host>/__showy/tmdb/...`.
   - That path exists only on lampa.run, so on lampa.mx every request fails with 404.
   - Lampa's card loader then never finishes: on that error it counts one part short (Status need/work).
@@ -72,42 +72,17 @@ Later on 9 Dec:
 - 2.43: the MODS's heading no longer repeats "MODS's · MODS's".
 - adb lost the TV once ("No route to host"); `adb kill-server`, then connect, fixed it.
 
-**Night of 9 Dec: work waiting on branch `next` (pushed, NOT on main, so not on the TV yet).** Tony approved tomorrow's list and asked for background work. On `next`:
-- tile keeps its picture until the trailer's frames are on screen (ln-yt.html v=11);
-- YouTube on the hero/details keeps the picture ~2.8 s while YouTube's pause mark shows; sound starts with the picture;
-- line under the big tile adds seasons/running time + age box (t52);
-- Play on a series says "Resume S2:E3" / "Play S1:E1", opens MODS's on that episode, and refreshes after watching (t53);
-- Back from details fades like Netflix;
-- the checker bot's 4 findings are fixed;
-- CHECKLIST.md is up to date.
+**10 Dec 2026: 2.44–2.50 on main (branch `next` is merged).** Tests t20–t56 run without new errors (t43 "Lampa is not defined" and t44 "stored False" are old quirks of those tests).
+- **Crash cause:** a second hardware video decoder makes the TCL close or freeze Lampa. "Get the next trailer ready" was On there; switched Off, and blocked on 2 GB TVs (`bigTv()`/`nextOk()`). `canPlay()` in seg_trail guards every late trailer answer; `PV` is the only player for hero, tile and details (`PV.take` moves a running trailer into details).
+- New pages: Episodes (`openEps`), More like this (`openMore`), search (6-column keyboard, genres, tall posters), `NAPP.detStack` for Back between titles.
+- Details: the menu fades away over the trailer; the first key only wakes it.
+- MODS's series page saves the position, but right after Back from the player its tile shows the previous time until the page is opened again (MODS's own drawing).
+- Checked on the TV: see "TV" in dev/NETFLIX_TV.md. Not checked on the TV: torrents from an episode and Back, typing a search, the screensaver stopping a details trailer, skeleton on a tab change (harness only).
 
-The tests pass. **Tomorrow, first:**
-1. `git merge next` into main.
-2. Bump VERSION to 2.44, build, push.
-3. Wait ~60 s; ln-yt.html changes also need GitHub Pages: check with `curl …/ln-yt.html | grep playTok`.
-4. Restart the TV 2–3 times.
-5. Check each item above on the TV.
-
-Then:
-- **Not yet fixed from the checker's report:** label refresh is only on showApp; ageOf takes RU or US, whichever comes first; a 400 ms bounce timer race (cosmetic).
-- **Checker's leftovers to add to the lists:** start-up busy ~3.5 s; Filmix/BWA episode deep link; season-pack torrent file pick; player "Next episode" card; GitHub Pages loader URL; avatar ▾ caret (NETFLIX 2.1 marked done but missing).
-
-Next session, in this order (Tony approved this list on 9 Dec):
-1. Restart the TV on 2.41. Check the MODS's series page (The Simpsons / Stranger Things) and the "where to watch" list (Avengers: Doomsday) on screen, one key at a time.
-2. Fix the focused tile going black ~1.5 s before its trailer (preload the sharp w780 picture before swapping).
-3. Remaining `dev/NETFLIX_TV.md` items:
-   - details opening sequence and fade on Back;
-   - tab skeleton;
-   - badges and the meta line;
-   - Play naming the episode;
-   - More Like This;
-   - Episodes layout;
-   - compact search keyboard with a 4×2 grid;
-   - start-up crossfade.
-4. Update `dev/CHECKLIST.md`, then run a checker subagent over CHECKLIST.md and NETFLIX_TV.md (Tony asked for this "bot").
-5. Ask Tony:
-   - Should trailers be Russian or English? The TV is on English from testing.
-   - Russian trailers from VK need his VK login.
+Still open:
+1. Ask Tony: Russian or English trailers (the TV is on Russian = mostly YouTube; English = cleaner Digital Digest)? VK login for Russian ones? Switch off the lampa.run tmdbproxy.js extension?
+2. NETFLIX_TV.md 2.5 row icons, 2.7 service icon on posters, 3.2 rating icons, 6.1 profile screen (optional).
+3. Start-up busy ~3.5 s; Filmix/BWA episode deep link; season-pack torrent file pick; player "Next episode" card; GitHub Pages loader URL.
 
 ## Earlier state (v2.23, 9 Dec 2026)
 

@@ -20,23 +20,26 @@ The checker bot verifies this file against the code and the TV at the end of the
 | 13 | Coming soon: cinema icon or streaming service logo | done 2.17–2.19 | tiles, hero, New & popular, details (TV) |
 | 14 | Re-check every message, do everything 100% | this file | |
 | 15 | Screensaver transition smooth, modern motion | done 2.18 | crossfade + drift + logo (TV) |
-| 16 | "Add option 2" (preload next trailer) | done, off on TCL | crashed the 2 GB TCL; setting in Trailers |
+| 16 | "Add option 2" (preload next trailer) | done, never on 2 GB TVs | two video decoders close or freeze the TCL; it was On there, switched Off 10 Dec, and since 2.45 it is blocked and hidden on 2 GB TVs (needs deviceMemory > 2, which http pages may not report: then hidden everywhere) |
 | 17 | Option 3 (home box) + booklet for other TVs | open | no Raspberry Pi for now; booklet when Tony asks |
-| 18 | MODS's still shows its own look → the preview's MODS / MODSVoice design | done 2.35–2.43 / check | voice page checked on TV; "where to watch" list and series page checked in the replica only — check on TV |
+| 18 | MODS's still shows its own look → the preview's MODS / MODSVoice design | done 2.35–2.49 | voice page, "where to watch" list (Avengers: Doomsday) and series page (Stranger Things) all checked on the TV |
 | 19 | Big posters in 4K quality (hero, details) | done | TMDB original for hero/details |
 | 20 | Keep pictures stored so they don't load every time; preload | done | picture store ln_pics (300 MB cap; 964 pictures / 75 MB on 9 Dec) |
 | 21 | Torrents don't work (parser errors in photos) | done | auto-switch to jr.maxvol.pro when Lampa's parser fails (TV: results shown) |
 | 22 | Digital Digest trailers (English, clean, no YouTube) | done | Digital Digest first, YouTube fallback |
-| 23 | Screensaver pictures in 4K | done | widest original backdrop |
+| 23 | Screensaver pictures in 4K | done | prefers originals 1920–2560 wide (sharp on the 1920 page, lighter than 3840) |
 | 24 | Most Netflix-like trailers, less weight on the TV; my decision | decided | Digital Digest → YouTube fallback; VK on the TV itself if it works |
 | 25 | VK Russian trailers without a box | open | needs Tony's VK login |
-| 26 | Netflix video: every movement, logos, every detail | ongoing | tonight on branch `next`: 1.3, 1.10, 2.8, 3.3 — see NETFLIX_TV.md |
+| 26 | Netflix video: every movement, logos, every detail | done except 2.5, 2.7 icon, 3.2, 6.1 | see NETFLIX_TV.md |
 | 27 | "No network connection" notice over the avatar | done (check) | notice restyled as a bottom toast; check it on the TV when one appears |
 | 28 | Native-in-Lampa version? (opinion) | decided | keep the app; restyle Lampa's own screens in place |
 | 29 | Upload limit question | answered | app limit; AirDrop to the Mac works |
 | 30 | Stop Lampa building its hidden classic home while Lampa N is open | done 2.33 | start_deep_link |
 | 31 | Yellow frame on one Continue-watching poster | n/a | the frame is in the Cliff Booth poster artwork itself |
-| 32 | A checker bot reviews everything at the end | done 9 Dec night | checker bot reviewed branch `next`; its 4 findings fixed (t53) |
+| 32 | A checker bot reviews everything at the end | done 9 and 10 Dec | 10 Dec: 2.44–2.46 reviewed, 5 bugs and most risks fixed in 2.47 (t55); 2.47–2.50 not reviewed by a bot |
 | 33 | Back from MODS's showed Lampa's card page in between (photo) | done 2.42 | checked on the TV (Spider-Man) |
 | 34 | "MODS's · MODS's" heading | done 2.43 | |
 | 35 | Card pages spinning for ever | done 2.40 | lampa.run tmdbproxy.js extension broke Lampa's TMDB requests; Lampa N works around it; Tony may switch it off |
+| 36 | Lampa closes or freezes after a tile is left alone ~40 s (found 10 Dec) | done 2.45–2.47 | two videos at once; trailers cannot start behind a film or the screensaver (t55) |
+| 37 | Black screen for seconds after Back from MODS's (found 10 Dec) | done 2.45 | checked on the TV |
+| 38 | YouTube's pause mark on the details page (found 10 Dec) | done 2.48 | checked on the TV (t56) |

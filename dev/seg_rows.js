@@ -124,7 +124,7 @@
         if (d.n_air) out.push(d.n_air);
         var rel = cardRelease(d);
         if (rel && rel > Date.now()) out.push(['soon', L('Выходит ', 'Coming ') + shortDate(rel)]);
-        else if (rel && Date.now() - rel < 14 * 86400000) out.push(['new', L('Недавно добавлено', 'Recently added')]);
+        else if (!d.n_air && rel && Date.now() - rel < 14 * 86400000) out.push(['new', L('Недавно добавлено', 'Recently added')]);
         var r = TOP.info(d);
         if (r) out.push(['top', L('№', '#') + r.rank + ' ' + (isTv(d) ? L('в сериалах', 'in TV Shows') : L('в фильмах', 'in Movies'))]);
         var wk = TOP.weeks(d);
@@ -283,7 +283,7 @@
             (poster(d) ? '<img class="n-tile__po" data-src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '">' + esc(titleOf(d)) + '</div>' +
-            '<div class="n-tile__bdgs">' + badgesHtml(d, 2) + '</div>' +
+            '<div class="n-tile__bdgs">' + badgesHtml(d, 1) + '</div>' +
             (b ? '<div class="n-strip n-strip--' + b[0] + '">' + esc(b[0] === 'top' ? L('Топ-10', 'Top 10') : b[0] === 'wk' ? L('Топ-10', 'Top 10') : b[0] === 'soon' ? L('Скоро', 'Coming') : L('Новинка', 'New')) + '</div>' : '') +
             (top && (!b || b[0] !== 'top') ? '<div class="n-t10"><span>TOP</span><b>10</b></div>' : '') +
             (inList(d) ? '<div class="n-tick">' + ICONS.check + '</div>' : '') +
@@ -324,7 +324,7 @@
             '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
             (poster(d) ? '<img class="n-tile__po" src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
-            '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '">' + esc(titleOf(d)) + '</div><div class="n-tile__bdgs">' + badgesHtml(d, 2) + '</div>' +
+            '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '">' + esc(titleOf(d)) + '</div><div class="n-tile__bdgs">' + badgesHtml(d, 1) + '</div>' +
             badges(d).filter(function (b) { return b[0] === 'new' || b[0] === 'soon'; }).slice(0, 1).map(function (b) { return '<div class="n-strip n-strip--' + b[0] + '">' + esc(b[0] === 'soon' ? L('Скоро', 'Coming') : L('Новинка', 'New')) + '</div>'; }).join('') + '</div></div>';
         el.n_data = d;
         applyWhere(el, d);
@@ -352,7 +352,7 @@
                         if (j.overview && !d.overview) d.overview = j.overview;
                         if (!d.genre_ids && j.genres) d.genre_ids = j.genres.map(function (g) { return g.id; });
                         d.n_len = lengthBits(j, isTv(d));
-                        if (isTv(d) && (d.n_air = airBadge(j))) { var bb = el.querySelector('.n-tile__bdgs'); if (bb) bb.innerHTML = badgesHtml(d, 2); }
+                        if (isTv(d) && (d.n_air = airBadge(j))) { var bb = el.querySelector('.n-tile__bdgs'); if (bb) bb.innerHTML = badgesHtml(d, 1); }
                         if (info.n_data === d) draw();
                     });
                 }, d.overview ? 600 : 50);

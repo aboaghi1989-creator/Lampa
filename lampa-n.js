@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.49
+ * Lampa N v2.50
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.49';
+    var VERSION = '2.50';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -3548,7 +3548,7 @@
         if (d.n_air) out.push(d.n_air);
         var rel = cardRelease(d);
         if (rel && rel > Date.now()) out.push(['soon', L('\u0412\u044b\u0445\u043e\u0434\u0438\u0442 ', 'Coming ') + shortDate(rel)]);
-        else if (rel && Date.now() - rel < 14 * 86400000) out.push(['new', L('\u041d\u0435\u0434\u0430\u0432\u043d\u043e \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e', 'Recently added')]);
+        else if (!d.n_air && rel && Date.now() - rel < 14 * 86400000) out.push(['new', L('\u041d\u0435\u0434\u0430\u0432\u043d\u043e \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u043e', 'Recently added')]);
         var r = TOP.info(d);
         if (r) out.push(['top', L('\u2116', '#') + r.rank + ' ' + (isTv(d) ? L('\u0432 \u0441\u0435\u0440\u0438\u0430\u043b\u0430\u0445', 'in TV Shows') : L('\u0432 \u0444\u0438\u043b\u044c\u043c\u0430\u0445', 'in Movies'))]);
         var wk = TOP.weeks(d);
@@ -3707,7 +3707,7 @@
             (poster(d) ? '<img class="n-tile__po" data-src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('\u0421\u0415\u0420\u0418\u0410\u041b', 'SERIES') : L('\u0424\u0418\u041b\u042c\u041c', 'FILM')) + '">' + esc(titleOf(d)) + '</div>' +
-            '<div class="n-tile__bdgs">' + badgesHtml(d, 2) + '</div>' +
+            '<div class="n-tile__bdgs">' + badgesHtml(d, 1) + '</div>' +
             (b ? '<div class="n-strip n-strip--' + b[0] + '">' + esc(b[0] === 'top' ? L('\u0422\u043e\u043f-10', 'Top 10') : b[0] === 'wk' ? L('\u0422\u043e\u043f-10', 'Top 10') : b[0] === 'soon' ? L('\u0421\u043a\u043e\u0440\u043e', 'Coming') : L('\u041d\u043e\u0432\u0438\u043d\u043a\u0430', 'New')) + '</div>' : '') +
             (top && (!b || b[0] !== 'top') ? '<div class="n-t10"><span>TOP</span><b>10</b></div>' : '') +
             (inList(d) ? '<div class="n-tick">' + ICONS.check + '</div>' : '') +
@@ -3748,7 +3748,7 @@
             '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
             (poster(d) ? '<img class="n-tile__po" src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
-            '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('\u0421\u0415\u0420\u0418\u0410\u041b', 'SERIES') : L('\u0424\u0418\u041b\u042c\u041c', 'FILM')) + '">' + esc(titleOf(d)) + '</div><div class="n-tile__bdgs">' + badgesHtml(d, 2) + '</div>' +
+            '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('\u0421\u0415\u0420\u0418\u0410\u041b', 'SERIES') : L('\u0424\u0418\u041b\u042c\u041c', 'FILM')) + '">' + esc(titleOf(d)) + '</div><div class="n-tile__bdgs">' + badgesHtml(d, 1) + '</div>' +
             badges(d).filter(function (b) { return b[0] === 'new' || b[0] === 'soon'; }).slice(0, 1).map(function (b) { return '<div class="n-strip n-strip--' + b[0] + '">' + esc(b[0] === 'soon' ? L('\u0421\u043a\u043e\u0440\u043e', 'Coming') : L('\u041d\u043e\u0432\u0438\u043d\u043a\u0430', 'New')) + '</div>'; }).join('') + '</div></div>';
         el.n_data = d;
         applyWhere(el, d);
@@ -3776,7 +3776,7 @@
                         if (j.overview && !d.overview) d.overview = j.overview;
                         if (!d.genre_ids && j.genres) d.genre_ids = j.genres.map(function (g) { return g.id; });
                         d.n_len = lengthBits(j, isTv(d));
-                        if (isTv(d) && (d.n_air = airBadge(j))) { var bb = el.querySelector('.n-tile__bdgs'); if (bb) bb.innerHTML = badgesHtml(d, 2); }
+                        if (isTv(d) && (d.n_air = airBadge(j))) { var bb = el.querySelector('.n-tile__bdgs'); if (bb) bb.innerHTML = badgesHtml(d, 1); }
                         if (info.n_data === d) draw();
                     });
                 }, d.overview ? 600 : 50);
