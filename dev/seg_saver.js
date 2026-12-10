@@ -36,12 +36,14 @@
     }
 
     function showSaver() {
-        if (!NAPP.visible || TP.el) return;
+        if (!NAPP.visible || playerOn()) return;
         var pool = listCards('book').filter(function (d) { return d.backdrop_path; });
         function run(list) {
             if (!list.length) return;
             NAPP.saverOn = true;
-            stopTile(); stopHero();
+            stopTile(); stopHero(); PV.stop();
+            clearTimeout(NAPP.detTimer); clearTimeout(NAPP.detIdle);
+            if (NAPP.detPlayer) { stopPlayer(NAPP.detPlayer); NAPP.detPlayer = null; }
             var s = NAPP.saver;
             s.classList.add('on');
             var imgs = s.querySelectorAll('.n-saver__img'), info = s.querySelector('.n-saver__info');

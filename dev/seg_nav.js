@@ -293,6 +293,7 @@
     }
 
     function key(dir) {
+        NAPP.keyTok = (NAPP.keyTok || 0) + 1;
         var wasSaver = NAPP.saverOn;
         wakeSaver();
         if (wasSaver) return; // the first press only wakes the screen

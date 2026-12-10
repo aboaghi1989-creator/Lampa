@@ -37,7 +37,7 @@ body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}
 .n-tint{position:absolute;left:0;top:0;right:0;height:720px;opacity:0;transition:opacity .5s ease;pointer-events:none}
 .n-tint.on{opacity:1}
 .n-low .n-tint{opacity:0}
-.n-row.is-act .n-tile.is-f .n-tile__name::before{content:attr(data-kind);display:block;margin-bottom:5px;padding-left:11px;font-size:8px;font-weight:800;letter-spacing:3px;line-height:11px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16'%3E%3Cpath fill='%23e50914' d='M0 0h3.2l3.6 10.2V0H10v16H6.8L3.2 5.8V16H0z'/%3E%3C/svg%3E") no-repeat 0 50%/7px 11px}
+.n-row.is-act .n-tile.is-f .n-tile__name::before,.n-row.is-act .n-rank.is-f .n-tile__name::before{content:attr(data-kind);display:block;margin-bottom:5px;padding-left:11px;font-size:8px;font-weight:800;letter-spacing:3px;line-height:11px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16'%3E%3Cpath fill='%23e50914' d='M0 0h3.2l3.6 10.2V0H10v16H6.8L3.2 5.8V16H0z'/%3E%3C/svg%3E") no-repeat 0 50%/7px 11px}
 /* compact hero while the top bar has the focus (Netflix): description and buttons come in when you go down */
 .n-hero__text,.n-hero__btns{transition:opacity .25s,max-height .3s cubic-bezier(.2,.8,.2,1),margin .3s;max-height:90px}
 .n-in-nav .n-hero__text,.n-in-nav .n-hero__btns{opacity:0;max-height:0;margin-top:0;overflow:hidden}
@@ -535,15 +535,15 @@ body.ln-mods .ln-mods-tiles .torrent-filter .filter--search>div{max-width:96px;o
 .n-nav__car{width:0;height:0;margin-left:8px;border:4px solid transparent;border-top:5px solid #d4d4d8;border-bottom:0}
 /* a page that is still loading: grey boxes where the picture and the rows will be */
 .n-hero.is-skel{background:#151517}
-.n-hero.is-skel .n-hero__info,.n-hero.is-skel .n-hero__bdgs,.n-hero.is-skel .n-hero__n,.n-hero.is-skel .n-hero__shade{opacity:0}
+.n-hero.is-skel .n-hero__info,.n-hero.is-skel .n-hero__bdgs,.n-hero.is-skel .n-hero__shade{opacity:0}
 .n-hero__info,.n-hero__bdgs,.n-hero__shade{transition:opacity .25s ease}
 .n-hold{position:relative;height:113px;margin:0 0 16px 48px}
 .n-hold:before{content:'';position:absolute;left:0;top:4px;width:150px;height:13px;border-radius:4px;background:#151517}
 .n-hold:after{content:'';position:absolute;left:0;right:0;top:29px;height:84px;background:repeating-linear-gradient(90deg,#151517 0,#151517 150px,transparent 150px,transparent 158px)}
 /* details: cut to black, the picture or the running trailer fades in, then the text (Netflix) */
 .n-over.on{transition:none}
-.n-over.on .n-dp__media,.n-over.on .n-dp__shade{animation:nFade .5s ease-out backwards}
-.n-over.on .n-dp__top{animation:nFade .15s ease-out .45s backwards}
+.n-dp.is-in .n-dp__media,.n-dp.is-in .n-dp__shade{animation:nFade .5s ease-out backwards}
+.n-dp.is-in .n-dp__top{animation:nFade .15s ease-out .45s backwards}
 .n-over-play .n-over{background:transparent}
 .n-over-play .n-view,.n-over-play .n-tint{visibility:hidden}
 .n-dp__media img{transition:opacity .6s ease}
@@ -551,23 +551,29 @@ body.ln-mods .ln-mods-tiles .torrent-filter .filter--search>div{max-width:96px;o
 .n-why{color:#a1a1aa}
 /* episodes and more-like-this pages */
 .n-es,.n-ml{background:#000}
-.n-es__bg{position:absolute;right:0;top:0;width:62%;height:74%;animation:nFade .4s ease-out backwards}
+.n-es__bg{position:absolute;right:0;top:0;width:62%;height:74%}
+.is-in .n-es__bg{animation:nFade .4s ease-out backwards}
 .n-es__bg img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;opacity:.42;display:block}
 .n-es__bg:after{content:'';position:absolute;left:0;top:0;right:0;bottom:-1px;background:linear-gradient(90deg,#000 0%,rgba(0,0,0,0) 55%),linear-gradient(0deg,#000 0%,rgba(0,0,0,0) 60%)}
 .n-es__side{position:absolute;left:64px;top:0;bottom:0;width:330px}
-.n-es__title{position:absolute;left:0;bottom:calc(100% - 136px);max-height:92px;width:300px;font-size:30px;line-height:1.02;font-weight:800;letter-spacing:-.8px;text-transform:uppercase;overflow:hidden;animation:nFade .3s ease-out backwards}
+.n-es__title{position:absolute;left:0;bottom:calc(100% - 136px);max-height:92px;width:300px;font-size:30px;line-height:1.02;font-weight:800;letter-spacing:-.8px;text-transform:uppercase;overflow:hidden}
+.is-in .n-es__title{animation:nFade .3s ease-out backwards}
 .n-es__title.has-logo img{display:block;max-width:230px;max-height:90px;object-fit:contain;object-position:left bottom}
-.n-es__meta{position:absolute;left:0;top:150px;animation:nFade .3s ease-out backwards}
-.n-es__seasons{left:-16px;right:0;top:184px;bottom:0;animation:nFade .25s ease-out .25s backwards}
+.n-es__meta{position:absolute;left:0;top:150px}
+.is-in .n-es__meta{animation:nFade .3s ease-out backwards}
+.n-es__seasons{left:-16px;right:0;top:184px;bottom:0}
+.is-in .n-es__seasons{animation:nFade .25s ease-out .25s backwards}
 .n-es__seasons .n-scroll{padding:4px 0 80px}
 .n-es__s{height:52px;padding:0 18px;margin-bottom:4px;border-radius:8px;display:flex;flex-direction:column;justify-content:center;color:#a1a1aa}
 .n-es__s b{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .n-es__s span{font-size:12px;font-weight:600;opacity:.75;margin-top:1px}
 .n-es__s.is-on{color:#fff;background:rgba(255,255,255,.12)}
 .n-es__s.is-f{background:#fff;color:#000}
-.n-es__list{left:440px;right:64px;top:0;animation:nFade .3s ease-out .45s backwards}
+.n-es__list{left:440px;right:64px;top:0}
+.is-in .n-es__list{animation:nFade .3s ease-out .45s backwards}
 .n-es__list .n-scroll{padding:46px 8px 140px}
-.n-ml__list{left:400px;right:40px;top:0;animation:nFade .3s ease-out .3s backwards}
+.n-ml__list{left:400px;right:40px;top:0}
+.is-in .n-ml__list{animation:nFade .3s ease-out .3s backwards}
 .n-ml__list .n-scroll{padding:46px 8px 140px}
 /* tall posters */
 .n-pg{display:flex;flex-wrap:wrap;gap:14px}
@@ -581,3 +587,11 @@ body.ln-mods .ln-mods-tiles .torrent-filter .filter--search>div{max-width:96px;o
 .n-pt__lab--soon{background:rgba(0,0,0,.8)}
 .n-sres .n-pg{gap:14px 20px}
 .n-sres .n-pt{width:182px}
+/* hero: N SERIES above the title; it fades as the rows take over */
+.n-hero__k{margin-bottom:6px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.n-hero{transition:opacity .3s ease}
+.n-low .n-hero{opacity:0}
+/* small labels on the posters beside the big tile, and the Top 10 corner */
+.n-row.is-act .n-tile:not(.is-f) .n-strip,.n-row.is-act .n-rank:not(.is-f) .n-strip{opacity:1;left:50%;right:auto;transform:translateX(-50%);height:19px;line-height:19px;padding:0 9px;font-size:10px;letter-spacing:0;text-transform:none;border-radius:4px 4px 0 0;white-space:nowrap;z-index:1}
+.n-row.is-act .n-tile:not(.is-f) .n-t10{opacity:1}
+.n-rank .n-strip{opacity:0}

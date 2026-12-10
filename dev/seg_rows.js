@@ -324,7 +324,8 @@
             '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
             (poster(d) ? '<img class="n-tile__po" src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
-            '<div class="n-tile__name">' + esc(titleOf(d)) + '</div><div class="n-tile__bdgs">' + badgesHtml(d, 2) + '</div></div></div>';
+            '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '">' + esc(titleOf(d)) + '</div><div class="n-tile__bdgs">' + badgesHtml(d, 2) + '</div>' +
+            badges(d).filter(function (b) { return b[0] === 'new' || b[0] === 'soon'; }).slice(0, 1).map(function (b) { return '<div class="n-strip n-strip--' + b[0] + '">' + esc(b[0] === 'soon' ? L('Скоро', 'Coming') : L('Новинка', 'New')) + '</div>'; }).join('') + '</div></div>';
         el.n_data = d;
         applyWhere(el, d);
         $(el).on('n:focus', function () { onTileFocus(el, d); });
@@ -444,8 +445,7 @@
         var t = document.createElement('section');
         t.className = 'n-sec n-hero is-skel';
         t.innerHTML = '<div class="n-hero__bg"><img class="a" alt=""><img class="b" alt=""></div><div class="n-hero__vid"></div><div class="n-hero__shade"></div>' +
-            '<div class="n-hero__n">N</div>' +
-            '<div class="n-hero__info"><div class="n-hero__title"></div><div class="n-meta n-hero__meta"></div>' +
+            '<div class="n-hero__info"><div class="n-dp__n n-hero__k"></div><div class="n-hero__title"></div><div class="n-meta n-hero__meta"></div>' +
             '<div class="n-hero__text"></div><div class="n-hero__btns"></div></div>' +
             '<div class="n-hero__bdgs"></div>';
         return t;
@@ -503,6 +503,7 @@
         // the final (text-free) picture and the logo are usually known within a moment: wait for them, so the
         // picture and the title do not change in front of the viewer; after 1.2 s show what there is
         var plain = setTimeout(function () { if (hero.n_data === d) setBg(bgBox, backdrop(d, 'w1280'), show); }, 1200);
+        hero.querySelector('.n-hero__k').innerHTML = '<b>N</b>' + esc(isTv(d) ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM'));
         title.textContent = titleOf(d);
         title.classList.remove('has-logo');
         title.classList.add('is-wait');
@@ -510,10 +511,13 @@
             if (hero.n_data !== d) return;
             clearTimeout(plain);
             artKeep(d, logo, clean, big);
-            setBg(bgBox, big || clean || backdrop(d, 'w1280'), show);
+            var best = big || clean || backdrop(d, 'w1280'), small = best.replace('/original/', '/w1280/');
+            setBg(bgBox, best, show);
+            // the full-size picture is slow to come: the same picture smaller, then the sharp one
+            if (small !== best) setTimeout(function () { if (!shown && hero.n_data === d) setBg(bgBox, small, function () { show(); setBg(bgBox, best); }); }, 1500);
             if (!logo) title.classList.remove('is-wait');
         });
-        setTimeout(function () { if (hero.n_data === d) title.classList.remove('is-wait'); }, 1500);
+        setTimeout(function () { if (hero.n_data === d) title.classList.remove('is-wait'); }, 4000);
         putLogo(title, d, function () { if (hero.n_data !== d) return false; title.classList.remove('is-wait'); return true; });
         hero.querySelector('.n-hero__meta').innerHTML = metaHtml(d);
         hero.querySelector('.n-hero__text').textContent = d.overview || '';
@@ -577,6 +581,9 @@
         NAPP.screen = screen;
         markNav();
         clearView();
+        // pages fade in (Netflix: ~0.2 s)
+        NAPP.view.style.animation = 'none'; void NAPP.view.offsetWidth; NAPP.view.style.animation = 'nFade .2s ease-out';
+        setTimeout(function () { NAPP.view.style.animation = 'none'; }, 400);
         var f = SCREENS[screen] || SCREENS.home;
         safe('screen ' + screen, f)();
         // a tab picked in the top bar keeps the focus there (Netflix); pages without a tab (Settings) take it

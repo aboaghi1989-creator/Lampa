@@ -81,7 +81,13 @@
     function openFull(d, ctx) {
         if (!d) return;
         var srcPick = playSource();
-        if (srcPick === 'torrents') { openDetails(d, { torrents: true, ctx: ctx }); return; }
+        if (srcPick === 'torrents') {
+            // this title's page is open already: its torrents open over it, so Back goes one step
+            var pg = overOn() && NAPP.over.querySelector('.n-dp');
+            if (pg && pg.n_full && pg.n_data && pg.n_data.id === d.id && isTv(pg.n_data) === isTv(d)) openTorrents(pg.n_full, pg.n_data, ctx);
+            else openDetails(d, { torrents: true, ctx: ctx });
+            return;
+        }
         // the details page stays open underneath, so Back returns to it (and to the episode picked);
         // its trailer stops when the app hides
         // open it exactly the way Lampa's own rows do, with Lampa's own catalogue source

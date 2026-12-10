@@ -1143,7 +1143,7 @@
     function playTrailer(video) {
         var mode = field('ln_trailer_mode');
         // one video at a time: TVs like the TCL crash when two video decoders run together
-        try { if (typeof PV !== 'undefined' && PV) PV.stop(); if (typeof NAPP !== 'undefined' && NAPP.detOwn) NAPP.detOwn.stop(true); } catch (e) {}
+        try { if (typeof PV !== 'undefined' && PV) PV.stop(); if (typeof NAPP !== 'undefined' && NAPP.detPlayer) { stopPlayer(NAPP.detPlayer); NAPP.detPlayer = null; } } catch (e) {}
 
         // a plain video file (Digital Digest): Lampa's own player, full quality with sound
         if (video && video.url && /^dd:/.test(String(video.key))) {

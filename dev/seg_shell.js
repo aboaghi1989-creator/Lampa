@@ -91,7 +91,7 @@
         if (!NAPP.screen) go('home');
         else if (NAPP.focusEl) setFocus(NAPP.focusEl, true);
         // back from watching: the details page's Play now names the next episode
-        try { if (NAPP.over && NAPP.over.classList.contains('on')) playLabel(NAPP.over.querySelector('.n-dp')); } catch (e) {}
+        try { if (NAPP.over && NAPP.over.classList.contains('on')) { playLabel(NAPP.over.querySelector('.n-dp')); epsMarks(); } } catch (e) {}
         armSaver();
     }
 
@@ -99,6 +99,7 @@
         NAPP.visible = false;
         document.body.classList.remove('n-app-on');
         if (NAPP.el) NAPP.el.classList.remove('on');
+        clearTimeout(NAPP.detTimer); clearTimeout(NAPP.detIdle);
         stopTile(); stopHero(); PV.stop();
         if (NAPP.detOwn) NAPP.detOwn.stop(true);
         if (NAPP.detPlayer) { stopPlayer(NAPP.detPlayer); NAPP.detPlayer = null; }
@@ -208,6 +209,8 @@
 
     function initApp() {
         PIC.open();
+        // any film or trailer in Lampa's own player: Lampa N's trailer stops at once
+        try { Lampa.Player.listener.follow('start', function () { stopTile(); stopHero(); PV.stop(); clearTimeout(NAPP.detTimer); }); } catch (e) {}
         Lampa.Component.add('lampa_n_app', AppComponent);
         // Any other screen showing: keep the app hidden
         Lampa.Listener.follow('activity', function (e) {

@@ -19,11 +19,12 @@
         var o = NAPP.over, prevPage = overOn() && o.querySelector('.n-dp');
         // a title opened from another title's page (More like this): Back returns to that page
         if (!prevPage) { NAPP.detStack = []; o.n_back = NAPP.focusEl; }
-        else if (!opt.back && prevPage.n_data) (NAPP.detStack = NAPP.detStack || []).push(prevPage.n_data);
+        else if (!opt.back && prevPage.n_data && prevPage.n_data.id !== d.id) (NAPP.detStack = NAPP.detStack || []).push(prevPage.n_data);
         o.innerHTML = '';
         var tv = isTv(d);
         var page = document.createElement('div');
-        page.className = 'n-dp';
+        page.className = 'n-dp is-in'; // the opening fades run once, not again when Lampa N comes back from a film
+        setTimeout(function () { page.classList.remove('is-in'); }, 1000);
         page.innerHTML = '<div class="n-dp__media"><img src="' + esc(PIC.src(backdrop(d, 'w1280'))) + '" alt=""><div class="n-dp__vid"></div></div><div class="n-dp__shade"></div>' +
             '<div class="n-rows n-dp__rows"><div class="n-scroll">' +
             '<section class="n-sec n-dp__top"><div class="n-dp__info">' +
@@ -56,14 +57,14 @@
         if (Lampa.Parser && Lampa.Torrent) {
             menu.appendChild(menuItem(ICONS.magnet, L('Торренты', 'Torrents'), function () {
                 if (page.n_full) openTorrents(page.n_full, d, null);
-                else tmdb((tv ? 'tv/' : 'movie/') + d.id, function (j) { if (j) openTorrents(j, d); });
+                else tmdb((tv ? 'tv/' : 'movie/') + d.id, function (j) { if (j && overOn() && NAPP.over.contains(page) && !NAPP.eps.classList.contains('on')) openTorrents(j, d); });
             })[0]);
         }
         var epsItem = null;
         if (tv) { epsItem = menuItem(ICONS.eps, L('Эпизоды и другое', 'Episodes & more'), function () { if (page.n_full) openEps(page.n_full); }); menu.appendChild(epsItem[0]); }
         menu.appendChild(menuItem(ICONS.like, L('Похожее', 'More like this'), function () { openMore(page, d); })[0]);
         menu.appendChild(menuItem(ICONS.film, L('Трейлер', 'Trailer'), function () {
-            trailerFor(d, function (v) { if (v) playTrailer(v); else Lampa.Noty.show(L('Трейлер не найден', 'No trailer found')); });
+            askTrailer(d);
         })[0]);
         var list = menuItem(ICONS.plus, '', function () { toggleList(d); listLabel(); });
         function listLabel() {
@@ -95,7 +96,7 @@
             if (!overOn()) return;
             var t0 = Date.now();
             trailerFor(d, function (v) {
-                if (!v || !overOn() || !NAPP.over.contains(page) || (NAPP.eps && NAPP.eps.classList.contains('on'))) return;
+                if (!v || !canPlay() || !overOn() || !NAPP.over.contains(page) || (NAPP.eps && NAPP.eps.classList.contains('on'))) return;
                 // the same player as the tiles: it is loaded already, so the trailer starts sooner, and there is never a second video
                 if (PV.usable()) { PV.play(page, page, v, { muted: true, start: 3, volume: trVolume(), t0: t0, tl: Date.now() - t0, what: 'details' }, detArm); return; }
                 NAPP.detPlayer = playIn(page.querySelector('.n-dp__vid'), v, page, function (on) {
@@ -192,8 +193,11 @@
     function openPanel(cls) {
         var box = NAPP.eps, page = NAPP.over.querySelector('.n-dp');
         if (PV.owner === page) PV.stop();
+        if (NAPP.detPlayer) { stopPlayer(NAPP.detPlayer); NAPP.detPlayer = null; }
         clearTimeout(NAPP.detIdle);
-        box.className = 'n-eps on ' + cls;
+        box.className = 'n-eps on is-in ' + cls;
+        clearTimeout(box.n_inT);
+        box.n_inT = setTimeout(function () { box.classList.remove('is-in'); }, 1000);
         box.n_back = NAPP.focusEl;
         if (page) { page.classList.add('is-eps'); page.classList.remove('is-cinema'); }
         return box;
@@ -203,7 +207,7 @@
     }
 
     // Episodes & more, Netflix layout: seasons in a column on the left, episodes on the right
-    function openEps(show) {
+    function openEps(show, at) {
         var seasons = (show.seasons || []).filter(function (s) { return s.season_number > 0 && s.episode_count > 0; });
         if (!seasons.length) { Lampa.Noty.show(L('Нет данных о сериях', 'No episode details yet')); return; }
         var box = openPanel('n-es');
@@ -219,7 +223,7 @@
         putLogo(box.querySelector('.n-es__title'), show, function () { return box.classList.contains('n-es'); });
         var side = box.querySelector('.n-es__sl'), list = box.querySelector('.n-eps__list');
         // open on the season Play would start, with the next episode ready under "right"
-        var nx = nextEpisode(show), cur = seasons[seasons.length - 1].season_number;
+        var nx = at || nextEpisode(show), cur = seasons[seasons.length - 1].season_number;
         if (nx) cur = nx.s;
         else if (show.last_episode_to_air && show.last_episode_to_air.season_number > 0) cur = show.last_episode_to_air.season_number;
         if (!seasons.some(function (s) { return s.season_number === cur; })) cur = seasons[0].season_number;
@@ -280,16 +284,34 @@
                 eps.forEach(function (ep) {
                     var aired = ep.air_date && ep.air_date <= isoDay(0);
                     var seen = epWatched(show, n, ep.episode_number);
-                    var pct = Math.max(0, Math.min(100, parseFloat(seen.percent) || 0));
-                    var over = (pct >= 90 ? '<div class="n-tick">' + ICONS.check + '</div>' : '') + (pct > 0 ? '<div class="n-prog"><i style="width:' + pct + '%"></i></div>' : '');
+                    var over = epMark(seen.percent);
                     var sec = row(ep.still_path ? PIC.src(imgUrl('w300', ep.still_path)) : PIC.src(backdrop(show, 'w300')), L('Серия ', 'Episode ') + ep.episode_number, ep.name || '',
                         aired ? (ep.overview || '') : ep.air_date ? L('Выйдет ', 'Coming ') + shortDate(ep.air_date) : L('Скоро', 'Coming soon'), ep.runtime ? '(' + ep.runtime + L(' мин)', 'm)') : '', over,
                         function () { openFull(show, { season: n, episode: ep.episode_number, name: ep.name }); });
+                    sec.n_ep = { show: show, s: n, e: ep.episode_number };
                     if (nx && nx.s === n && nx.e === ep.episode_number) list.n_start = sec;
                 });
+                // back from this episode's torrents: stand on it again
+                if (at && list.n_start && NAPP.focusEl === first) setFocus(list.n_start);
+                at = null;
             });
         }
         load(cur);
+    }
+
+    // ticks and progress bars of the episodes on screen, drawn again after watching
+    function epMark(pct) {
+        pct = Math.max(0, Math.min(100, parseFloat(pct) || 0));
+        return (pct >= 90 ? '<div class="n-tick">' + ICONS.check + '</div>' : '') + (pct > 0 ? '<div class="n-prog"><i style="width:' + pct + '%"></i></div>' : '');
+    }
+    function epsMarks() {
+        if (!NAPP.eps || !NAPP.eps.classList.contains('n-es')) return;
+        $(NAPP.eps).find('.n-ep').each(function () {
+            var x = this.n_ep, img = this.querySelector('.n-ep__img');
+            if (!x || !img) return;
+            $(img).find('.n-tick,.n-prog').remove();
+            $(img).append(epMark(epWatched(x.show, x.s, x.e).percent));
+        });
     }
 
     // left/right/up/down on the episodes page; true = handled
@@ -422,7 +444,7 @@
         box.innerHTML = '<div class="n-eps__head"><div class="n-eps__title">' + esc(L('Торренты', 'Torrents')) + ' <span class="n-tor__for">' + esc(movie.title) + (re ? ' · ' + esc(L('Сезон ', 'Season ') + ctx.season + L(' · Серия ', ' · Episode ') + ctx.episode) : '') + '</span></div></div>' +
             '<div class="n-rows n-eps__rows"><div class="n-scroll"><section class="n-sec n-eps__seasons"><div class="n-chips"></div></section><div class="n-tor__list"><div class="n-tor__wait"><div class="n-splash__spin"></div>' + esc(L('Ищу раздачи…', 'Searching…')) + '</div></div></div></div>';
         if (PV.owner && PV.owner.classList.contains('n-dp')) PV.stop();
-        box.n_ret = box.classList.contains('n-es') ? box.n_show : null; // opened from an episode: Back returns to the episodes
+        box.n_ret = box.classList.contains('on') && box.classList.contains('n-es') ? { show: box.n_show, at: ctx && ctx.episode != null ? { s: ctx.season, e: ctx.episode } : null } : null; // opened from an episode: Back returns to the episodes
         box.className = 'n-eps on n-tor';
         box.n_back = NAPP.focusEl;
         var page = NAPP.over.querySelector('.n-dp');
@@ -496,8 +518,8 @@
     function closeEps() {
         var box = NAPP.eps;
         if (!box) return;
-        if (box.classList.contains('n-tor') && box.n_ret) { var show = box.n_ret; box.n_ret = null; openEps(show); return; }
-        box.classList.remove('on');
+        if (box.classList.contains('n-tor') && box.n_ret) { var ret = box.n_ret; box.n_ret = null; openEps(ret.show, ret.at); return; }
+        box.className = 'n-eps';
         var page = NAPP.over.querySelector('.n-dp');
         if (page) page.classList.remove('is-eps');
         if (box.n_back && NAPP.over.contains(box.n_back) && !box.contains(box.n_back)) setFocus(box.n_back);

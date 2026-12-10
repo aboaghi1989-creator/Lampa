@@ -71,7 +71,7 @@
             label();
         });
         var tr = $('<div class="n-btn n-btn--sm n-f">' + esc(L('Трейлер', 'Trailer')) + '</div>');
-        tr.on('n:enter', function () { trailerFor(d, function (v) { if (v) playTrailer(v); else Lampa.Noty.show(L('Трейлер не найден', 'No trailer found')); }); });
+        tr.on('n:enter', function () { askTrailer(d); });
         if (rel && rel > Date.now()) btns.appendChild(rem[0]);
         btns.appendChild(tr[0]);
         return sec;

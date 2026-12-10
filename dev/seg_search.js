@@ -67,6 +67,7 @@
         });
 
         function fill(title, res, max) {
+            var here = NAPP.focusEl && scroll.contains(NAPP.focusEl); // the remote is on an old poster: move it to the new ones
             scroll.innerHTML = '';
             scroll.style.transform = '';
             res = res.filter(function (r) { return r.media_type !== 'person' && (r.poster_path || r.backdrop_path); }).slice(0, max);
@@ -75,6 +76,7 @@
             grid.innerHTML = '<h2 class="n-row__title">' + esc(res.length ? title : L('Ничего не найдено', 'Nothing found')) + '</h2>';
             res.forEach(function (d) { grid.appendChild(makePoster(d)); });
             scroll.appendChild(grid);
+            if (here) setFocus(grid.querySelector('.n-f') || keys.firstChild);
         }
         function search() {
             clearTimeout(timer);

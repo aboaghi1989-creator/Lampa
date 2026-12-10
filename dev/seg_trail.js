@@ -109,6 +109,19 @@
         tmdb((tv ? 'tv/' : 'movie/') + d.id + '?language=en-US', function (j) { look(j && (j.title || j.name)); });
     }
 
+    // a trailer may start only while Lampa N is what the viewer looks at: two videos at once make the TCL close the app
+    function playerOn() { try { return !!(TP.el || (Lampa.Player && Lampa.Player.opened && Lampa.Player.opened())); } catch (e) { return !!TP.el; } }
+    function canPlay() { return NAPP.visible && !NAPP.saverOn && !playerOn(); }
+
+    // the Trailer button: the answer counts only if no other key was pressed meanwhile
+    function askTrailer(d) {
+        var tok = NAPP.keyTok;
+        trailerFor(d, function (v) {
+            if (tok !== NAPP.keyTok || !canPlay()) return;
+            if (v) playTrailer(v); else Lampa.Noty.show(L('Трейлер не найден', 'No trailer found'));
+        });
+    }
+
     function trVolume() { var v = parseInt(field('ln_tr_sound'), 10); return isNaN(v) ? 60 : v; }
 
     // Clean picture (no text) and logo for a title, from TMDB images
@@ -118,7 +131,7 @@
     function artMem() { if (!ARTC) { try { ARTC = JSON.parse(localStorage.getItem('ln_art') || '{}') || {}; } catch (e) { ARTC = {}; } } return ARTC; }
     function artKeep(d, l, c, b) {
         var m = artMem(), k = artKey(d), ks;
-        if (m[k] && m[k].b === b && m[k].l === l && Date.now() - m[k].t < 2 * 86400000) return;
+        if (m[k] && m[k].b === b && m[k].l === l && Date.now() - m[k].t < 7 * 86400000) return; // same age: asked again after 7 days
         m[k] = { t: Date.now(), l: l, c: c, b: b };
         ks = Object.keys(m);
         if (ks.length > 40) { ks.sort(function (x, y) { return m[x].t - m[y].t; }); ks.slice(0, ks.length - 40).forEach(function (x) { delete m[x]; }); }
@@ -425,6 +438,7 @@
             if (on) setTimeout(function () { if (me.owner === owner && me.p.cb && me.p.playing) me.p.cb(true); }, 60);
         },
         play: function (target, owner, video, opt, onShown) {
+            if (!canPlay()) return; // a late answer: Lampa N is hidden, or a film, a trailer or the screensaver is on
             var me = this;
             NAPP.busyUntil = Date.now() + 4000;
             this.direct = !!video.url;
