@@ -1,9 +1,9 @@
-# Netflix TV interface audit (10 Dec 2026) — part 1
+# Netflix TV interface audit (10 Dec 2026) 
 
 ## Access and limits
 - TV: TCL Smart TV Pro, Android 11, 1920x1080, reached by adb. Netflix `com.netflix.ninja` 13.2.4 opens.
 - **Live capture is blocked.** Both Netflix picture layers are marked secure: `screencap` returns an empty file at start, on the next open and inside the profile. The element tree is one opaque view. Not bypassed.
-- **Source of everything below:** the owner's recording of the Netflix TV interface, 9 Dec 2026, 118 s (France, English menus). It was not made on this TCL, and its app version is unknown. Check it against a phone video of the TCL.
+- **Source of everything below:** the owner's recording of the Netflix TV interface, 9 Dec 2026, 118 s (France, English menus). It was not made on this TCL, and its app version is unknown. Checked on 10 Dec against two phone videos of the TCL (part 2 below).
 - Pictures are in `netflix-reference/` on the Mac only (git-ignored: public repo).
 
 ## How to read the numbers
@@ -21,10 +21,13 @@ Units are LampaN's 1280x720 layout (x1.5 = pixels on a 1920 screen).
 | Series details | Series-Details/01-03 | inspected |
 | Episodes & More | Series-Details/04 | inspected |
 | Search before typing | Search/01 | inspected |
-| Movie details, More Like This | — | **missing: needs phone video** |
-| Search results, My Netflix / My List, Continue Watching, genres | — | **missing** |
-| Click to playing, player, pause, subtitles and audio, episode list in the player, next episode | — | **missing** |
-| Settings, loading and error states | — | **missing** |
+| Movie details | Movie-Details/01 | inspected (TCL video) |
+| More Like This | — | not seen |
+| Search results, My Netflix / My List | — | not seen |
+| Click to playing, controls, skipping, pause, subtitles, audio, subtitle style, loading ring | Playback/01-07 | inspected (TCL video) |
+| Options menu in the player, episode list in the player, next-episode card | — | not seen |
+| Page loading (black page, grey boxes) | video only | seen |
+| Settings, error states | — | not seen |
 
 ## Frame and menu
 | Item | Value | |
@@ -95,3 +98,40 @@ Why it works: row heights never change, so nothing jumps; density is low and tex
 
 ## Profiles
 Selected picture about 128 square with a white frame and a large name; the others about 84 square, step about 104 (M ±2). Featured title plays behind.
+
+# Part 2: the TCL itself (two phone videos by the owner, 10 Dec 2026)
+
+Phone video at 60 frames a second, straightened by the edges of the TV picture. Positions are **about ±8**, sizes **about ±4** (V). Times are ±0.05 s.
+
+**Check of part 1:** focused tile, posters, steps and text blocks on the TCL have the same sizes as in the recording. Differences on the TCL version:
+- detail buttons are **round pills** (about 387x44, step 47), not nearly square. Use the TCL version.
+- the meta line starts with Series / Film, then genre, year, length, age.
+- details open on black for about 0.75 s, then picture and text arrive together. The still picture fills the top right and fades to the left and at the bottom.
+
+## Details page, and why Play feels instant
+1. Details open with the still picture.
+2. After about 2.5-3.5 s the still goes and **the film itself starts behind the text** (not a trailer).
+3. Play only fades the text away (about 0.2 s). The video was already running, so there is no loading screen.
+- Menu: three lines visible, the fourth dim; the list scrolls and the rating icons scroll away. Order: Play, (Trailers) Episodes & more, More like this, Audio & subtitles, My List, Credits & more.
+
+## Player
+| Item | What it does | Value (V) |
+|---|---|---|
+| Age notice | top left about 1 s after the start: red line grows, then "AGE RATING PG" and reasons; stays several seconds, goes when controls come | x 64, y 80 |
+| Controls | slide in from the top and bottom edges | about 0.25-0.3 s |
+| Top left | Back, Options (round arrow, word under it), Next episode; thin outline icons | x 131, 204, 280 |
+| Top right | title (bold), below it "S1: E1 episode name", right aligned | right edge 1199 |
+| Play / pause | round, white when focused (dark icon); plain white icon when not | 64 across, centre x 141, y 597 |
+| Time | elapsed on the left, **remaining** on the right | x 240 and 1065 |
+| Progress line | thin, red for watched, grey-white for the rest | x 287-1020 |
+| Chips under it | one press changes language: "Russian", "English [original] with subtitles", "Russian with subtitles", "Other…", and a gear; current one ticked, focused one white | about 37 high |
+| Skipping | Left / Right: picture freezes and dims, a strip of pictures slides up (grey boxes first), one picture = 10 s, middle one framed; holding repeats | middle 309x174, step 316, y 353-527; slide about 0.3 s |
+| After OK | strip goes at once, thin red ring in the middle until the video runs | ring about 50, after about 0.45 s |
+| Other… | video freezes and stays on the left, a black panel covers the right; list arrives about 0.35 s later: Subtitles (Off, languages, "Show more"), then Audio; focused line is a white pill, tick = current | panel from x 717; text x 804; line step 42; pill 371x44 |
+| Gear | size (3) and style (4) chips with a sample subtitle above | chips at the bottom |
+| Leaving / long pause | picture dims from the left over about 0.8 s, then the details text fades in over the frozen frame: episode name and description, Resume, Watch from the start, Episodes & more… | text about 0.2 s |
+| Resume | text fades (about 0.15 s), the same frame runs on | |
+
+Not certain from the video: whether the details over the frozen frame came from Back or from waiting.
+
+Why it works: one video from details to the end, nothing ever reloads or cuts; every overlay sits on the same picture; one row of chips covers most language changes.
