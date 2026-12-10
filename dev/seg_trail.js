@@ -192,12 +192,20 @@
     };
     OwnPlayer.all = {};
     // a trailer frame must never keep the remote: on the TV the keys would then go into the frame
-    setInterval(function () {
+    function keepRemote() {
         try {
             var a = document.activeElement;
-            if (a && a.tagName === 'IFRAME' && /ln-yt|youtube/.test(a.src || '')) { a.blur(); window.focus(); document.body.focus && document.body.focus(); }
+            if (a && a.tagName === 'IFRAME' && /ln-yt|youtube/.test(a.src || '')) { klog('TAKE'); a.blur(); window.focus(); document.body.focus && document.body.focus(); }
         } catch (e) {}
-    }, 300);
+    }
+    setInterval(keepRemote, 300);
+    // the moment the focus leaves the app for a frame, not up to 0.3 s later
+    window.addEventListener('blur', function () { klog('blur'); keepRemote(); setTimeout(keepRemote, 0); setTimeout(keepRemote, 60); });
+    /*KLOG*/ var KL = [], KL0 = Date.now();
+    function klog(x) { KL.push(((Date.now() - KL0) / 1000).toFixed(1) + x); if (KL.length > 90) KL.shift(); }
+    window.addEventListener('focus', function () { klog('focus'); });
+    ['keydown', 'keyup'].forEach(function (t) { window.addEventListener(t, function (e) { klog((keySynth ? 'f' : 'd') + (t === 'keydown' ? '+' : '-') + e.keyCode); }, true); });
+    /*KLOG*/
     OwnPlayer.prototype.post = function (type, data) {
         try { this.frame.contentWindow.postMessage({ lnb: this.id, type: type, data: data || {} }, '*'); } catch (e) {}
     };
