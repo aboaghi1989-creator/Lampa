@@ -52,3 +52,6 @@ The checker bot verifies this file against the code and the TV at the end of the
 | 45 | Dev mode: which source and why | done 2.66 | TV: The Man with the Bag, Stranger Things, The Odyssey |
 | 46 | MODS's own source first | done 2.74 | TV: The Odyssey 6 of 6 starts, 4K Dolby Vision; its server is sometimes silent or too slow, then ManGo |
 | 47 | Dubs of films and series in the player | done 2.74 | TV: 12 dubs of a film, 8 of a series, changed from the same second |
+| 48 | Fast start without MODS's; second and third source in Settings, FXpro after MODS's | done 2.75 | r6, r3, r4 |
+| 49 | MODS's file size limit 30/50/80 GB | done 2.75 | r6, PlayerTest; TV not yet |
+| 50 | HDR from FXpro/ManGo too dark | done 2.75 | cause seen in logcat (no brightness data); fix not yet seen on the TV |
