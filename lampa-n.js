@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.77
+ * Lampa N v2.78
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.77';
+    var VERSION = '2.78';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -5863,7 +5863,7 @@
             var me = this, saved = store('ln_voice'), best = null, top = -1e9, size = srcSize(), fit = store('ln_fit')[me.d.id];
             // a version's name ("[+UKR, DV] \u0414\u0443\u0431\u043b\u044f\u0436") is on its line in pieces
             function is(t, name) { var w = ' ' + normName(words(t)) + ' '; return !!name && (normName(me.label(t)) === name || name.split(' ').every(function (x) { return w.indexOf(' ' + x + ' ') >= 0; })); }
-            this.voices = files.map(function (t) { return me.label(t); });
+            this.voices = files.map(function (t) { return me.label(t); }); var why = [];
             files.forEach(function (t, i) {
                 var n = normName(me.label(t)), w = words(t), l = w.toLowerCase(), s = -i + qOf(w) / 10;
                 if (is(t, saved['m' + me.d.id])) s += 1000;
@@ -5880,8 +5880,10 @@
                 if (/\u0443\u043a\u0440\u0430|ukr/.test(n) && !/\+\s*(ukr|\u0443\u043a\u0440)/i.test(me.label(t) + ' ' + w)) s -= 150;
                 // sound the web view can't decode by itself; at equal quality the AAC one is safer
                 if (!NV.can() && /ac3|ac-3|eac3|dts|truehd/.test(l) && !/aac/.test(l)) s -= 30;
+                why.push(me.label(t) + ' ' + Math.round(s));
                 if (s > top) { top = s; best = t; }
             });
+            DEV.add('Remembered dub: ' + (saved['m' + me.d.id] || '\u2013') + ', last one: ' + (saved.last || '\u2013') + ' \u00b7 scores: ' + why.join(', '));
             return best;
         },
         // a list of titles: only the same title from the same year is opened, never a similar one

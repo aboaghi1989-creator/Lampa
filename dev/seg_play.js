@@ -195,7 +195,7 @@
             var me = this, saved = store('ln_voice'), best = null, top = -1e9, size = srcSize(), fit = store('ln_fit')[me.d.id];
             // a version's name ("[+UKR, DV] Дубляж") is on its line in pieces
             function is(t, name) { var w = ' ' + normName(words(t)) + ' '; return !!name && (normName(me.label(t)) === name || name.split(' ').every(function (x) { return w.indexOf(' ' + x + ' ') >= 0; })); }
-            this.voices = files.map(function (t) { return me.label(t); });
+            this.voices = files.map(function (t) { return me.label(t); }); var why = [];
             files.forEach(function (t, i) {
                 var n = normName(me.label(t)), w = words(t), l = w.toLowerCase(), s = -i + qOf(w) / 10;
                 if (is(t, saved['m' + me.d.id])) s += 1000;
@@ -212,8 +212,10 @@
                 if (/укра|ukr/.test(n) && !/\+\s*(ukr|укр)/i.test(me.label(t) + ' ' + w)) s -= 150;
                 // sound the web view can't decode by itself; at equal quality the AAC one is safer
                 if (!NV.can() && /ac3|ac-3|eac3|dts|truehd/.test(l) && !/aac/.test(l)) s -= 30;
+                why.push(me.label(t) + ' ' + Math.round(s));
                 if (s > top) { top = s; best = t; }
             });
+            DEV.add('Remembered dub: ' + (saved['m' + me.d.id] || '–') + ', last one: ' + (saved.last || '–') + ' · scores: ' + why.join(', '));
             return best;
         },
         // a list of titles: only the same title from the same year is opened, never a similar one
