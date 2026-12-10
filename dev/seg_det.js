@@ -54,6 +54,7 @@
             else openFull(d);
         });
         menu.appendChild(play[0]);
+        if (!tv) { page.n_film = d; page.n_play = play; playLabel(page); }
         if (Lampa.Parser && Lampa.Torrent) {
             menu.appendChild(menuItem(ICONS.magnet, L('Торренты', 'Torrents'), function () {
                 if (page.n_full) openTorrents(page.n_full, d, null);
@@ -118,7 +119,8 @@
             }
             if (tv && full.next_episode_to_air && full.next_episode_to_air.air_date) extra.push('<span class="n-hot">' + esc(L('Новая серия ', 'New episode ')) + esc(shortDate(full.next_episode_to_air.air_date)) + '</span>');
             page.querySelector('.n-dp__meta').innerHTML = metaHtml(full) + extra.join('');
-            if (tv) { page.n_play = play; playLabel(page); }
+            if (tv) page.n_play = play;
+            playLabel(page);
 
             var cast = ((full.credits && full.credits.cast) || []).slice(0, 4).map(function (c) { return esc(c.name); }).join(', ');
             var crew = ((full.credits && full.credits.crew) || []).filter(function (c) { return c.job === 'Director' || c.job === 'Creator'; }).slice(0, 2).map(function (c) { return esc(c.name); }).join(', ');
@@ -160,6 +162,12 @@
 
     // Play's label on a series' details page; run again whenever Lampa N shows again (after watching)
     function playLabel(page) {
+        if (page && page.n_film && page.n_play) {
+            var f = page.n_full || page.n_film, pc = 0;
+            try { pc = parseFloat((Lampa.Timeline.view(Lampa.Utils.hash(f.original_title || page.n_film.original_title || '')) || {}).percent) || 0; } catch (e) {}
+            page.n_play.html(ICONS.play + '<span>' + esc(pc > 0 && pc < 92 ? L('Продолжить', 'Resume') : L('Смотреть', 'Play')) + '</span>');
+            return;
+        }
         if (!page || !page.n_play || !page.n_full) return;
         var nx = nextEpisode(page.n_full);
         page.n_next = nx;

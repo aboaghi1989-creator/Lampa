@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.56
+ * Lampa N v2.57
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.56';
+    var VERSION = '2.57';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2325,7 +2325,9 @@
                     var txt = (items[i].textContent || '').toLowerCase();
                     for (var k = 0; k < names.length; k++) if (txt.indexOf(names[k]) >= 0) { $(items[i]).trigger('hover:enter'); return; }
                 }
-                return; // the menu is up but the source isn't in it: leave the menu for the user
+                // the menu is up but the source isn't in it
+                if (GO.on) { try { (Lampa.Select.closeAll || Lampa.Select.hide)(); } catch (e) {} GO.fail('none'); }
+                return;
             }
             if (++n < 30) setTimeout(look, 120);
         })();
@@ -4244,7 +4246,7 @@
                     (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('\u0422\u0440\u0435\u0439\u043b\u0435\u0440\u044b (\u043f\u043e\u0438\u0441\u043a / \u0432\u0438\u0434\u0435\u043e / \u043f\u043e\u043a\u0430\u0437)', 'Trailers (found / video / shown)')) + ': ' + LNT.tr.map(function (x) {
                         return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s' + (x.q ? ' ' + esc(String(x.q).replace('hd', '').replace('large', '480').replace('medium', '360')) : '');
                     }).join(' \u00b7 ') + '</p>' : '') +
-                    (LNT.play ? '<p class="n-set__tm">' + esc(L('\u041f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439 \u0444\u0438\u043b\u044c\u043c', 'Last film')) + ': ' + esc([LNT.play.src, LNT.play.how, LNT.play.fmt, LNT.play.ms ? (LNT.play.ms / 1000).toFixed(1) + ' s' : '', LNT.play.err].filter(Boolean).join(' \u00b7 ')) + '</p>' : '') +
+                    (LNT.play ? '<p class="n-set__tm">' + esc(L('\u041f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439 \u0444\u0438\u043b\u044c\u043c', 'Last film')) + ': ' + esc([LNT.play.src, LNT.play.how, LNT.play.fmt, LNT.play.ms ? (LNT.play.ms / 1000).toFixed(1) + ' s' : '', (LNT.play.t || []).join(' / '), LNT.play.err].filter(Boolean).join(' \u00b7 ')) + '</p>' : '') +
                     '<p class="n-set__tm">' + esc(L('\u041a\u0430\u0440\u0442\u0438\u043d\u043a\u0438 \u043d\u0430 \u0422\u0412', 'Pictures kept on the TV')) + ': ' + esc(PIC.info()) + '</p>';
                 var all = $('<div class="n-btn n-f">' + esc(L('\u0412\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 Lampa', 'All Lampa settings')) + '</div>');
                 all.on('n:enter', function () { try { Lampa.Controller.toggle('settings'); } catch (e) {} });
@@ -4566,6 +4568,7 @@
             else openFull(d);
         });
         menu.appendChild(play[0]);
+        if (!tv) { page.n_film = d; page.n_play = play; playLabel(page); }
         if (Lampa.Parser && Lampa.Torrent) {
             menu.appendChild(menuItem(ICONS.magnet, L('\u0422\u043e\u0440\u0440\u0435\u043d\u0442\u044b', 'Torrents'), function () {
                 if (page.n_full) openTorrents(page.n_full, d, null);
@@ -4630,7 +4633,8 @@
             }
             if (tv && full.next_episode_to_air && full.next_episode_to_air.air_date) extra.push('<span class="n-hot">' + esc(L('\u041d\u043e\u0432\u0430\u044f \u0441\u0435\u0440\u0438\u044f ', 'New episode ')) + esc(shortDate(full.next_episode_to_air.air_date)) + '</span>');
             page.querySelector('.n-dp__meta').innerHTML = metaHtml(full) + extra.join('');
-            if (tv) { page.n_play = play; playLabel(page); }
+            if (tv) page.n_play = play;
+            playLabel(page);
 
             var cast = ((full.credits && full.credits.cast) || []).slice(0, 4).map(function (c) { return esc(c.name); }).join(', ');
             var crew = ((full.credits && full.credits.crew) || []).filter(function (c) { return c.job === 'Director' || c.job === 'Creator'; }).slice(0, 2).map(function (c) { return esc(c.name); }).join(', ');
@@ -4672,6 +4676,12 @@
 
     // Play's label on a series' details page; run again whenever Lampa N shows again (after watching)
     function playLabel(page) {
+        if (page && page.n_film && page.n_play) {
+            var f = page.n_full || page.n_film, pc = 0;
+            try { pc = parseFloat((Lampa.Timeline.view(Lampa.Utils.hash(f.original_title || page.n_film.original_title || '')) || {}).percent) || 0; } catch (e) {}
+            page.n_play.html(ICONS.play + '<span>' + esc(pc > 0 && pc < 92 ? L('\u041f\u0440\u043e\u0434\u043e\u043b\u0436\u0438\u0442\u044c', 'Resume') : L('\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c', 'Play')) + '</span>');
+            return;
+        }
         if (!page || !page.n_play || !page.n_full) return;
         var nx = nextEpisode(page.n_full);
         page.n_next = nx;
@@ -5203,7 +5213,7 @@
         start: function (d, ctx) {
             this.on = true; this.d = d; this.ctx = ctx && ctx.episode != null ? ctx : null; this.obj = null; this.voices = []; this.ext = 0;
             this.t0 = Date.now(); this.full = null; this.direct = true;
-            LNT.play = { src: playSource(), how: 'looking' };
+            LNT.play = { src: playSource(), how: 'looking', t: [] };
             var me = this, my = this.t0;
             tmdb(fullUrl(d), function (f) { if (me.t0 === my) me.full = f; });
             this.cover(true);
@@ -5220,11 +5230,13 @@
             var src = this.d ? PIC.src(backdrop(this.d, 'w1280')) : '';
             c.querySelector('.n-load__bg').style.backgroundImage = src ? 'url("' + src + '")' : '';
         },
+        // how long each step took (shown in About)
+        mark: function (w) { if (LNT.play && LNT.play.t) LNT.play.t.push(w + ' ' + ((Date.now() - this.t0) / 1000).toFixed(1)); },
         done: function () { this.on = false; clearTimeout(this.limit); this.cover(false); },
         // a page of the source opened
         page: function (obj) {
             if (!this.on || NP.on) return;
-            this.obj = obj;
+            this.obj = obj; this.mark('page');
             var me = this, my = this.t0, n = 0, seen = 0, seasonTry = 0, lastTry = 0, ctx = this.ctx;
             function root() { var r = obj.activity && obj.activity.render ? obj.activity.render() : null; r = r && r.jquery ? r[0] : r; return r || document; }
             (function look() {
@@ -5302,7 +5314,7 @@
             return null;
         },
         press: function (t, R) {
-            LNT.play.how = 'pressed'; this.voice = this.ctx ? '' : this.label(t);
+            LNT.play.how = 'pressed'; this.mark('line'); this.voice = this.ctx ? '' : this.label(t);
             try { Lampa.Controller.collectionFocus(t, $(R)); } catch (e) {}
             try { $(t).trigger('hover:focus'); } catch (e) {}
             setTimeout(function () { try { $(t).trigger('hover:enter'); } catch (e) {} }, 150);
@@ -5435,7 +5447,7 @@
             var again = this.on, me = this;
             clearTimeout(this.goneT);
             this.on = true; this.leaving = false; this.data = data; this.tracks = data.voiceovers || []; this.subs = []; this.levels = null; this.pics = {}; this.played = false; this.credits = false; this.stalls = []; if (!again) this.ownLevel = false;
-            this.t0 = Date.now();
+            this.t0 = Date.now(); if (GO.on) GO.mark('link');
             var d = data.card || (GO.direct && GO.d) || data.movie || {};
             if (GO.direct && GO.d && (!d.id || d.id === GO.d.id)) d = GO.d;
             this.d = d;

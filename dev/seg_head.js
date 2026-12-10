@@ -205,7 +205,9 @@
                     var txt = (items[i].textContent || '').toLowerCase();
                     for (var k = 0; k < names.length; k++) if (txt.indexOf(names[k]) >= 0) { $(items[i]).trigger('hover:enter'); return; }
                 }
-                return; // the menu is up but the source isn't in it: leave the menu for the user
+                // the menu is up but the source isn't in it
+                if (GO.on) { try { (Lampa.Select.closeAll || Lampa.Select.hide)(); } catch (e) {} GO.fail('none'); }
+                return;
             }
             if (++n < 30) setTimeout(look, 120);
         })();

@@ -22,7 +22,7 @@
         start: function (d, ctx) {
             this.on = true; this.d = d; this.ctx = ctx && ctx.episode != null ? ctx : null; this.obj = null; this.voices = []; this.ext = 0;
             this.t0 = Date.now(); this.full = null; this.direct = true;
-            LNT.play = { src: playSource(), how: 'looking' };
+            LNT.play = { src: playSource(), how: 'looking', t: [] };
             var me = this, my = this.t0;
             tmdb(fullUrl(d), function (f) { if (me.t0 === my) me.full = f; });
             this.cover(true);
@@ -39,11 +39,13 @@
             var src = this.d ? PIC.src(backdrop(this.d, 'w1280')) : '';
             c.querySelector('.n-load__bg').style.backgroundImage = src ? 'url("' + src + '")' : '';
         },
+        // how long each step took (shown in About)
+        mark: function (w) { if (LNT.play && LNT.play.t) LNT.play.t.push(w + ' ' + ((Date.now() - this.t0) / 1000).toFixed(1)); },
         done: function () { this.on = false; clearTimeout(this.limit); this.cover(false); },
         // a page of the source opened
         page: function (obj) {
             if (!this.on || NP.on) return;
-            this.obj = obj;
+            this.obj = obj; this.mark('page');
             var me = this, my = this.t0, n = 0, seen = 0, seasonTry = 0, lastTry = 0, ctx = this.ctx;
             function root() { var r = obj.activity && obj.activity.render ? obj.activity.render() : null; r = r && r.jquery ? r[0] : r; return r || document; }
             (function look() {
@@ -121,7 +123,7 @@
             return null;
         },
         press: function (t, R) {
-            LNT.play.how = 'pressed'; this.voice = this.ctx ? '' : this.label(t);
+            LNT.play.how = 'pressed'; this.mark('line'); this.voice = this.ctx ? '' : this.label(t);
             try { Lampa.Controller.collectionFocus(t, $(R)); } catch (e) {}
             try { $(t).trigger('hover:focus'); } catch (e) {}
             setTimeout(function () { try { $(t).trigger('hover:enter'); } catch (e) {} }, 150);
@@ -254,7 +256,7 @@
             var again = this.on, me = this;
             clearTimeout(this.goneT);
             this.on = true; this.leaving = false; this.data = data; this.tracks = data.voiceovers || []; this.subs = []; this.levels = null; this.pics = {}; this.played = false; this.credits = false; this.stalls = []; if (!again) this.ownLevel = false;
-            this.t0 = Date.now();
+            this.t0 = Date.now(); if (GO.on) GO.mark('link');
             var d = data.card || (GO.direct && GO.d) || data.movie || {};
             if (GO.direct && GO.d && (!d.id || d.id === GO.d.id)) d = GO.d;
             this.d = d;
