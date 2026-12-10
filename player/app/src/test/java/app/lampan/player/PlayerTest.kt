@@ -46,6 +46,15 @@ class PlayerTest {
     @Test fun hdrNote() {
         val b = Hdr.note(1000); assertEquals(25, b.remaining()); assertEquals(0, b.get(0).toInt()); assertEquals(1000, b.getShort(17).toInt()); assertEquals(50, b.getShort(19).toInt()); assertEquals(400, b.getShort(23).toInt())
     }
+    @Test fun hdrInVideo() {
+        val sei = Hdr.sei(1000)
+        assertEquals(listOf(0, 0, 0, 1, 0x4E, 1, 137, 24), sei.take(8).map { it.toInt() and 255 })
+        // 0.05 nits = 00 00 01 F4: a 3 goes in between, so it doesn't read as a start code
+        assertTrue(sei.toList().windowed(4).any { it.map { x -> x.toInt() and 255 } == listOf(0, 0, 3, 1) })
+        fun buf(vararg nal: Int) = java.nio.ByteBuffer.wrap(nal.flatMap { listOf(0, 0, 0, 1, it shl 1, 1, 0xAA, 0xBB) }.map { it.toByte() }.toByteArray())
+        assertEquals(0, Hdr.place(buf(32, 33, 34, 19), 0, 32)); assertEquals(8, Hdr.place(buf(35, 32, 19), 0, 24)); assertEquals(-1, Hdr.place(buf(1), 0, 8))
+        val own = buf(39, 19); own.put(6, 137.toByte()); assertEquals(-2, Hdr.place(own, 0, 16))
+    }
     @Test fun report() {
         Report.set("abcdefgh1", """{"state":"end"}""")
         assertEquals("""{"state":"end"}""", Report.answer("GET /r/abcdefgh1?x=1 HTTP/1.1"))
