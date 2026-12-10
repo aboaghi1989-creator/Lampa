@@ -34,6 +34,7 @@ import androidx.media3.common.text.Cue
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -41,6 +42,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.SubtitleView
@@ -109,7 +112,7 @@ class PlayerActivity : Activity() {
     private var embedded: CueGroup? = null
 
     private val http by lazy {
-        OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).readTimeout(40, TimeUnit.SECONDS).addInterceptor { c ->
+        OkHttpClient.Builder().connectTimeout(6, TimeUnit.SECONDS).readTimeout(40, TimeUnit.SECONDS).addInterceptor { c ->
             val t = SystemClock.elapsedRealtime(); val r = c.proceed(c.request())
             // dev mode: which part of the file was asked for and how long the source took (never the link)
             if (!shown && film.dev.isNotEmpty()) Log.i(TAG, "net  ${t - opened} ms: from ${(c.request().header("Range") ?: "0").filter { it.isDigit() || it == '-' }.substringBefore('-').toLongOrNull()?.div(1_000_000) ?: 0} MB of ${(r.header("Content-Range")?.substringAfter('/')?.toLongOrNull() ?: r.body?.contentLength() ?: 0) / 1_000_000}: ${r.code} after ${SystemClock.elapsedRealtime() - t} ms")
@@ -292,6 +295,14 @@ class PlayerActivity : Activity() {
             .setDefaultRequestProperties(film.headers.filterKeys { !it.equals("User-Agent", true) && !it.equals("Range", true) && !it.equals("Host", true) })
     }
 
+    // a refused or dead connection is asked again only once the film runs
+    private val policy = object : DefaultLoadErrorHandlingPolicy() {
+        override fun getRetryDelayMsFor(i: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+            val e = i.exception
+            return if (!shown && film.more && (e is HttpDataSource.InvalidResponseCodeException || generateSequence<Throwable>(e) { it.cause }.any { it is java.net.ConnectException || it is java.net.SocketTimeoutException })) C.TIME_UNSET else super.getRetryDelayMsFor(i)
+        }
+    }
+
     private fun open() {
         headers()
         val files = DefaultDataSource.Factory(this, web); net = files
@@ -306,7 +317,7 @@ class PlayerActivity : Activity() {
                 .setPreferredAudioLanguages(*film.languages.toTypedArray())
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true))
         }
-        p = ExoPlayer.Builder(this, renderers).setMediaSourceFactory(DefaultMediaSourceFactory(AheadSource.Factory(files) { u -> now?.takeIf { it.url == u } }))
+        p = ExoPlayer.Builder(this, renderers).setMediaSourceFactory(DefaultMediaSourceFactory(AheadSource.Factory(files) { u -> now?.takeIf { it.url == u } }).setLoadErrorHandlingPolicy(policy))
             .setLoadControl(load).setTrackSelector(select).setWakeMode(C.WAKE_MODE_NETWORK)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
             .build().apply {
@@ -394,7 +405,9 @@ class PlayerActivity : Activity() {
             if (!usedReserve && film.reserve.startsWith("http") && film.reserve != url) { usedReserve = true; url = film.reserve; pl.source(url, at, pl.playWhenReady); return }
             // the line dropped in the middle of the film: wait for it; a source that never started: the next one
             val net = e.errorCode in 2000..2999
-            if (net && retries < (if (shown) 6 else 1)) { retries++; if (mode != "info") ui.ring.show(true); h.removeCallbacks(retry); h.postDelayed(retry, if (shown) 2000L * retries else 800); return }
+            // a server that is down or refuses says so at once: no use asking it again before the first picture
+            val no = !shown && film.more && (e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED || e.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
+            if (net && !no && retries < (if (shown) 6 else 1)) { retries++; if (mode != "info") ui.ring.show(true); h.removeCallbacks(retry); h.postDelayed(retry, if (shown) 2000L * retries else 800); return }
             leave("fail", e.errorCodeName.removePrefix("ERROR_CODE_").lowercase())
         }
     }
