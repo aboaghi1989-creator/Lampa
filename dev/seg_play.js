@@ -85,7 +85,11 @@
                 if (a !== obj) return;
                 if (SRC.menu) { setTimeout(look, 150); return; }
                 // the source asks something itself: show it
-                if (document.body.classList.contains('selectbox--open')) { LNT.play.how = 'source asked'; me.done(); return; }
+                if (document.body.classList.contains('selectbox--open')) {
+                    if (me.answer()) { setTimeout(look, 600); return; }
+                    if (SRC.more()) { SRC.shut(); SRC.next('asks something'); return; }
+                    LNT.play.how = 'source asked'; me.done(); return;
+                }
                 var R = me.root(obj), all = Array.prototype.slice.call(R.querySelectorAll(SRC_TILE)).filter(function (t) { return !t.n_old; });
                 var files = all.filter(function (t) { return !/folder/.test(t.className); }), dirs = all.filter(function (t) { return /folder/.test(t.className); });
                 if (!chosen) {
@@ -223,7 +227,23 @@
             DEV.add(l.length + ' lines: ' + l.slice(0, 10).map(function (x) { return words(x).slice(0, 60); }).join(' | '));
             DEV.add('Pressed line ' + (i + 1) + ': ' + words(t).slice(0, 80));
         },
+        // "Stream 1, Stream 2", "1080p, 720p": the source lets the user choose a link; the best or first one is taken
+        answer: function () {
+            var l = Array.prototype.slice.call(document.querySelectorAll('.selectbox-item')), top = null, q = -1;
+            if (!l.length) return false;
+            l.forEach(function (x) { var w = words(x); if (!/https?:|stream|поток|ссылк|link|сервер|server|\d{3,4}p/i.test(w)) return; var n = qOf(w.replace(/https?:\S+/g, '')); if (n > q) { q = n; top = x; } });
+            if (!top) return false;
+            DEV.add('The source asks which link: ' + l.map(function (x) { return words(x).replace(/https?:\S+/g, '').trim(); }).join(', ') + ' → ' + words(top).replace(/https?:\S+/g, '').trim());
+            try { $(top).trigger('hover:focus'); $(top).trigger('hover:enter'); } catch (e) {}
+            return true;
+        },
         press: function (t, R) {
+            var me = this, my = this.t0, tok = this.tok, n = 0;
+            if (!/folder/.test(t.className)) (function ask() {
+                if (!me.on || me.t0 !== my || me.tok !== tok || NP.on || NV.on) return;
+                if (n > 1 && !SRC.menu && document.body.classList.contains('selectbox--open')) { if (!me.answer()) { if (SRC.more()) { SRC.shut(); SRC.next('asks something'); } else { LNT.play.how = 'source asked'; me.done(); } } return; }
+                if (++n < 70) setTimeout(ask, 200);
+            })();
             LNT.play.how = 'pressed'; this.mark('line'); this.trace(t, R); this.voice = this.ctx ? '' : this.label(t);
             try { Lampa.Controller.collectionFocus(t, $(R)); } catch (e) {}
             try { $(t).trigger('hover:focus'); } catch (e) {}

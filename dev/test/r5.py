@@ -39,6 +39,8 @@ async def main():
         await J("PLAN.push({end:'fail',why:'no film',shown:false,dur:140});var it={title:'Some other trailer',url:'http://v.test/e1.webm'};Lampa.Player.play(it);Lampa.Player.playlist([it])"); await wait("LAUNCH.length==2")
         x=await J('LAUNCH[1]'); need(x['title']=='Some other trailer' and x['short'] and not x['id'] and not x['more'],'a trailer after a film is a trailer'); await pg.wait_for_timeout(3000); need(await J('LAUNCH.length')==2,'and starts no search')
         errs=[e for e in pg.errs if 'video id' not in e]; need(not errs,'no errors %s'%errs); await b.close()
+        b,pg,J,wait=await fresh(); await J("a=>{MX.src=a;PLAN.push({end:'user',pos:900});window.SEEN=0;setInterval(()=>{if(!document.querySelector('.n-load').classList.contains('on')&&document.body.classList.contains('selectbox--open'))SEEN++},20)}",[S("MODS's",'4K','odd'),S('ManGo','4K','ask')])
+        await pg.keyboard.press('Enter'); ok=await wait("LAUNCH.length==1"); need(ok and 'ManGo' in await J('LAUNCH[0].url') and await J('MX.asked')=='Stream 1','"Stream 1 or 2?" is answered, an unknown question leaves the source'); need(await wait(home) and await J('SEEN')==0,'no question was seen'); await b.close()
         # a series: its dub, the episodes after it, and what the player did by itself
         b,pg=await setup(p); J=pg.evaluate; await J(NVJ)
         async def wait(js,s=40):

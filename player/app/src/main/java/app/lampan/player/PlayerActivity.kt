@@ -108,7 +108,14 @@ class PlayerActivity : Activity() {
     private var cueText = ""
     private var embedded: CueGroup? = null
 
-    private val http by lazy { OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build() }
+    private val http by lazy {
+        OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).readTimeout(40, TimeUnit.SECONDS).addInterceptor { c ->
+            val t = SystemClock.elapsedRealtime(); val r = c.proceed(c.request())
+            // dev mode: which part of the file was asked for and how long the source took (never the link)
+            if (!shown && film.dev.isNotEmpty()) Log.i(TAG, "net  ${t - opened} ms: from ${(c.request().header("Range") ?: "0").filter { it.isDigit() || it == '-' }.substringBefore('-').toLongOrNull()?.div(1_000_000) ?: 0} MB of ${(r.header("Content-Range")?.substringAfter('/')?.toLongOrNull() ?: r.body?.contentLength() ?: 0) / 1_000_000}: ${r.code} after ${SystemClock.elapsedRealtime() - t} ms")
+            r
+        }.build()
+    }
 
     /* ── start and end ── */
 
@@ -124,6 +131,7 @@ class PlayerActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC)
         opened = SystemClock.elapsedRealtime()
+        cacheDir.listFiles()?.filter { it.name.startsWith("part") }?.forEach { it.delete() }
         startAt = b?.getLong("pos") ?: film.startMs
         again = b != null; lastDur = b?.getLong("dur") ?: 0
         listed = film.inList
@@ -171,7 +179,7 @@ class PlayerActivity : Activity() {
 
     override fun onDestroy() { if (!closed && isFinishing) { closed = true; report("end", "user") }; release(); super.onDestroy() }
 
-    private fun release() { h.removeCallbacksAndMessages(null); scout?.release(); scout = null; p?.let { lastPos = it.currentPosition; it.release() }; p = null }
+    private fun release() { h.removeCallbacksAndMessages(null); scout?.release(); scout = null; p?.let { lastPos = it.currentPosition; it.release() }; p = null; dropAhead() }
     private var front = true; private var asleep = false; private var again = false; private var lastDur = 0L
     private fun position() = p?.let { if (shown && !asleep) it.currentPosition else startAt } ?: lastPos
     private fun duration() = p?.duration?.takeIf { it != C.TIME_UNSET && it > 0 }?.also { lastDur = it } ?: lastDur
@@ -196,7 +204,7 @@ class PlayerActivity : Activity() {
         // sound, decoder and buffer go now; the last picture stays until the page behind has drawn itself again
         h.removeCallbacksAndMessages(null)
         lastPos = position(); scout?.release(); scout = null
-        p?.pause(); p?.stop()
+        p?.pause(); p?.stop(); dropAhead()
         val wait = !behind
         page(true)
         if (wait) h.postDelayed(::out, 500) else out()
@@ -242,7 +250,7 @@ class PlayerActivity : Activity() {
         if (f == null) { leave("next"); return }
         done.put(JSONObject().put("s", film.season).put("e", film.episode).put("pos", position() / 1000.0).put("dur", duration() / 1000.0))
         Log.i(TAG, "next episode from the source's list")
-        before = null; moves++
+        before = null; moves++; noThen = false
         set(""); h.removeCallbacks(ageOff); h.removeCallbacks(late)
         (ui.parent as FrameLayout).let { r -> r.removeView(ui); ui = Ui(this, k, f); r.addView(ui, FrameLayout.LayoutParams(Kit.M, Kit.M)) }
         // black until its first picture
@@ -280,7 +288,7 @@ class PlayerActivity : Activity() {
     private val web by lazy { OkHttpDataSource.Factory(http) }
     private fun headers() {
         val ua = film.headers.entries.firstOrNull { it.key.equals("User-Agent", true) }?.value
-        web.setUserAgent(ua ?: "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36")
+        web.setUserAgent(ua ?: UA)
             .setDefaultRequestProperties(film.headers.filterKeys { !it.equals("User-Agent", true) && !it.equals("Range", true) && !it.equals("Host", true) })
     }
 
@@ -298,7 +306,7 @@ class PlayerActivity : Activity() {
                 .setPreferredAudioLanguages(*film.languages.toTypedArray())
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true))
         }
-        p = ExoPlayer.Builder(this, renderers).setMediaSourceFactory(DefaultMediaSourceFactory(files))
+        p = ExoPlayer.Builder(this, renderers).setMediaSourceFactory(DefaultMediaSourceFactory(AheadSource.Factory(files) { u -> now?.takeIf { it.url == u } }))
             .setLoadControl(load).setTrackSelector(select).setWakeMode(C.WAKE_MODE_NETWORK)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
             .build().apply {
@@ -308,15 +316,38 @@ class PlayerActivity : Activity() {
             }
     }
 
+    /* ── the parts every start needs, fetched together and ahead (Ahead.kt) ── */
+
+    @Volatile private var now: Ahead? = null
+    private var then: Ahead? = null     // the next episode's
+    private var noThen = false
+    private fun big(f: Film, u: String) = f.patience > 0 && u.lowercase().let { ".m3u8" !in it && ".mpd" !in it }
+    private fun sent(f: Film) = f.headers.filterKeys { !it.equals("Range", true) && !it.equals("Host", true) }.let { if (it.keys.any { k -> k.equals("User-Agent", true) }) it else it + ("User-Agent" to UA) }
+    private fun ahead() {
+        val pl = p ?: return
+        if (then != null) { if (!told && then!!.ready()) { told = true; Log.i(TAG, "ahead: the next episode's beginning is here, buffer ${pl.totalBufferedDuration / 1000} s") }; return }
+        if (noThen || !film.ready || film.patience <= 0 || !pl.isPlaying || SystemClock.elapsedRealtime() - maxOf(opened + readyMs, jumped) < 15_000 || (pl.isLoading && pl.totalBufferedDuration < 20_000)) return
+        val f = film.following() ?: return
+        if (!big(f, f.url)) { noThen = true; return }
+        told = false; then = Ahead(cacheDir, http, f.url, sent(f), START) { Log.i(TAG, "ahead (next): $it") }
+        Log.i(TAG, "ahead: fetching the next episode's beginning, buffer ${pl.totalBufferedDuration / 1000} s")
+    }
+    private var told = false
+    private fun dropAhead() { now?.close(); now = null; then?.close(); then = null }
+
     private fun item(u: String): MediaItem {
         val low = u.lowercase()
         return MediaItem.Builder().setUri(u).setMimeType(when { ".m3u8" in low -> MimeTypes.APPLICATION_M3U8; ".mpd" in low -> MimeTypes.APPLICATION_MPD; else -> null }).build()
     }
 
     private fun ExoPlayer.source(u: String, at: Long, play: Boolean) {
+        val old = now
+        if (old?.url != u) now = then?.takeIf { it.url == u }?.also { then = null; Log.i(TAG, "ahead: its beginning is here already (${it.head.have / 1_000_000} MB, index ${if (it.tail.done) "too" else "on the way"})") }
+            ?: if (big(film, u) && !Log.isLoggable("LampaNOff", Log.DEBUG)) Ahead(cacheDir, http, u, sent(film), if (at < 10_000) START else 2_000_000, !Log.isLoggable("LampaNOne", Log.DEBUG)) { Log.i(TAG, "ahead: $it") } else null
         setMediaItem(item(u), at)
         playWhenReady = play
         prepare()
+        if (old !== now) old?.close()
     }
 
     private val events = object : Player.Listener {
@@ -420,6 +451,8 @@ class PlayerActivity : Activity() {
         // after a skip loading is normal, but not for ever
         if (now - jumped < 8000) { if (film.more) h.postDelayed(stuck, 22_000); return@Runnable }
         stalls.removeAll { now - it > 120_000 }; stalls += now
+        // the film itself comes first
+        then?.takeIf { !it.ready() }?.let { it.close(); then = null; noThen = true; Log.i(TAG, "ahead: given up, the film has to load") }
         if (film.more) { if (stalls.size >= 3) leave("fail", "stops") else h.postDelayed(stuck, 14_000) }
     }
     private val stuck = Runnable { if (p?.playbackState == Player.STATE_BUFFERING && p?.playWhenReady == true && (film.more || before != null)) leave("fail", "stuck") }
@@ -434,6 +467,7 @@ class PlayerActivity : Activity() {
             if (mode == "ctl") times(at, d)
             if (n % 5 == 0) devCard()
             if (subFile >= 0) { val t = Subtitles.at(subLines, at); if (t != cueText) { cueText = t; captions.setCues(if (t.isEmpty()) emptyList() else listOf(Cue.Builder().setText(t).build())) } }
+            if (n % 25 == 12) ahead()
             if (++n % 25 == 0) { report("play", ""); if (jerky()) { leave("fail", "jerky"); return } }
             if (!pl.isPlaying) return
             film.ads.firstOrNull { at >= it.start && at < it.end - 700 && skipDone.add(it.start) }?.let { jump(it.end); return }
@@ -467,7 +501,7 @@ class PlayerActivity : Activity() {
     private var net: DefaultDataSource.Factory? = null
     private val look = Runnable {
         val f = net
-        if (mode != "seek" || f == null) return@Runnable
+        if (mode != "seek" || f == null || (film.qualities.size < 2 && big(film, url))) return@Runnable
         val s = scout ?: Scout(this, f, item(film.qualities.lastOrNull()?.url ?: url)) { i, b -> pics[i] = b; (boxes[i]?.findViewWithTag<View>("img") as? ImageView)?.setImageBitmap(b) }.also { scout = it }
         val last = ((duration() - 3000) / 10_000).toInt(); val d = if (sk >= sk0) 1 else -1
         s.want(listOf(sk, sk + d, sk - d, sk + 2 * d, sk - 2 * d, sk + 3 * d).filter { it in 0..last && pics[it] == null })
@@ -846,6 +880,8 @@ class PlayerActivity : Activity() {
 
     companion object {
         private const val TAG = "LampaNPlayer"
+        private const val UA = "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+        private const val START = 96L * 1024 * 1024
         private const val BUFFER = 80 * 1024 * 1024
         private val MOVES = setOf("left", "right", "up", "down")
         fun clock(ms: Long): String { val s = maxOf(0, (ms + 500) / 1000); val h = s / 3600; val m = s % 3600 / 60; return if (h > 0) "%d:%02d:%02d".format(h, m, s % 60) else "%d:%02d".format(m, s % 60) }

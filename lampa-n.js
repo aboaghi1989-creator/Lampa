@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.70
+ * Lampa N v2.71
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.70';
+    var VERSION = '2.71';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -5499,6 +5499,7 @@
             DEV.add('Link: ' + (o.q.length ? o.q.map(function (x) { return x.n; }).join(', ') : 'one quality') + ' \u00b7 ' + (v && v.length ? v.length + ' dubs: ' + v.slice(0, 12).map(function (x) { return [x.language, x.name, x.label, x.title].filter(Boolean).join(' '); }).join(', ') : 'no list of dubs') + ' \u00b7 ' + o.subs.length + ' subtitles' + (n ? ' \u00b7 list of ' + n + ' (' + typeof pl[Math.min(1, n - 1)].url + ')' : ''));
             DEV.add('Named: ' + [me.clean(data.title), me.clean(data.voice_name), me.clean(data.source || data.balanser)].join(' ; ') + (data.translate && data.translate.tracks ? ' \u00b7 tracks: ' + data.translate.tracks.map(function (x) { return [x.language, x.label].filter(Boolean).join(' '); }).join(', ') : ''));
             if (o.voices.length) DEV.add('Dubs: ' + o.voices.join(', '));
+            if (data.thumbnails_vtt) DEV.add('Small pictures: ' + typeof data.thumbnails_vtt + ' ' + String(data.thumbnails_vtt.length || ''));
             if (o.queue.length) DEV.add('Ready for later: ' + o.queue.length + ' episodes');
             return [(GO.direct && E ? E.prov + ' \u2192 ' : '') + (c ? c.name : o.title), c ? (c.said ? 'Promised ' + c.said + 'p' : 'No quality promised') + (SRC.first() ? ', first in your order' : '') : 'Not chosen by the engine', 'Dub: ' + (o.voice || 'not named by the source')].concat(DEV.log.slice(-30));
         },
@@ -5719,7 +5720,11 @@
                 if (a !== obj) return;
                 if (SRC.menu) { setTimeout(look, 150); return; }
                 // the source asks something itself: show it
-                if (document.body.classList.contains('selectbox--open')) { LNT.play.how = 'source asked'; me.done(); return; }
+                if (document.body.classList.contains('selectbox--open')) {
+                    if (me.answer()) { setTimeout(look, 600); return; }
+                    if (SRC.more()) { SRC.shut(); SRC.next('asks something'); return; }
+                    LNT.play.how = 'source asked'; me.done(); return;
+                }
                 var R = me.root(obj), all = Array.prototype.slice.call(R.querySelectorAll(SRC_TILE)).filter(function (t) { return !t.n_old; });
                 var files = all.filter(function (t) { return !/folder/.test(t.className); }), dirs = all.filter(function (t) { return /folder/.test(t.className); });
                 if (!chosen) {
@@ -5857,7 +5862,23 @@
             DEV.add(l.length + ' lines: ' + l.slice(0, 10).map(function (x) { return words(x).slice(0, 60); }).join(' | '));
             DEV.add('Pressed line ' + (i + 1) + ': ' + words(t).slice(0, 80));
         },
+        // "Stream 1, Stream 2", "1080p, 720p": the source lets the user choose a link; the best or first one is taken
+        answer: function () {
+            var l = Array.prototype.slice.call(document.querySelectorAll('.selectbox-item')), top = null, q = -1;
+            if (!l.length) return false;
+            l.forEach(function (x) { var w = words(x); if (!/https?:|stream|\u043f\u043e\u0442\u043e\u043a|\u0441\u0441\u044b\u043b\u043a|link|\u0441\u0435\u0440\u0432\u0435\u0440|server|\d{3,4}p/i.test(w)) return; var n = qOf(w.replace(/https?:\S+/g, '')); if (n > q) { q = n; top = x; } });
+            if (!top) return false;
+            DEV.add('The source asks which link: ' + l.map(function (x) { return words(x).replace(/https?:\S+/g, '').trim(); }).join(', ') + ' \u2192 ' + words(top).replace(/https?:\S+/g, '').trim());
+            try { $(top).trigger('hover:focus'); $(top).trigger('hover:enter'); } catch (e) {}
+            return true;
+        },
         press: function (t, R) {
+            var me = this, my = this.t0, tok = this.tok, n = 0;
+            if (!/folder/.test(t.className)) (function ask() {
+                if (!me.on || me.t0 !== my || me.tok !== tok || NP.on || NV.on) return;
+                if (n > 1 && !SRC.menu && document.body.classList.contains('selectbox--open')) { if (!me.answer()) { if (SRC.more()) { SRC.shut(); SRC.next('asks something'); } else { LNT.play.how = 'source asked'; me.done(); } } return; }
+                if (++n < 70) setTimeout(ask, 200);
+            })();
             LNT.play.how = 'pressed'; this.mark('line'); this.trace(t, R); this.voice = this.ctx ? '' : this.label(t);
             try { Lampa.Controller.collectionFocus(t, $(R)); } catch (e) {}
             try { $(t).trigger('hover:focus'); } catch (e) {}

@@ -83,6 +83,7 @@
             DEV.add('Link: ' + (o.q.length ? o.q.map(function (x) { return x.n; }).join(', ') : 'one quality') + ' · ' + (v && v.length ? v.length + ' dubs: ' + v.slice(0, 12).map(function (x) { return [x.language, x.name, x.label, x.title].filter(Boolean).join(' '); }).join(', ') : 'no list of dubs') + ' · ' + o.subs.length + ' subtitles' + (n ? ' · list of ' + n + ' (' + typeof pl[Math.min(1, n - 1)].url + ')' : ''));
             DEV.add('Named: ' + [me.clean(data.title), me.clean(data.voice_name), me.clean(data.source || data.balanser)].join(' ; ') + (data.translate && data.translate.tracks ? ' · tracks: ' + data.translate.tracks.map(function (x) { return [x.language, x.label].filter(Boolean).join(' '); }).join(', ') : ''));
             if (o.voices.length) DEV.add('Dubs: ' + o.voices.join(', '));
+            if (data.thumbnails_vtt) DEV.add('Small pictures: ' + typeof data.thumbnails_vtt + ' ' + String(data.thumbnails_vtt.length || ''));
             if (o.queue.length) DEV.add('Ready for later: ' + o.queue.length + ' episodes');
             return [(GO.direct && E ? E.prov + ' → ' : '') + (c ? c.name : o.title), c ? (c.said ? 'Promised ' + c.said + 'p' : 'No quality promised') + (SRC.first() ? ', first in your order' : '') : 'Not chosen by the engine', 'Dub: ' + (o.voice || 'not named by the source')].concat(DEV.log.slice(-30));
         },
