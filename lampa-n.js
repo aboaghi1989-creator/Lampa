@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.61
+ * Lampa N v2.62
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.61';
+    var VERSION = '2.62';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -4244,6 +4244,7 @@
                     (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('\u0422\u0440\u0435\u0439\u043b\u0435\u0440\u044b (\u043f\u043e\u0438\u0441\u043a / \u0432\u0438\u0434\u0435\u043e / \u043f\u043e\u043a\u0430\u0437)', 'Trailers (found / video / shown)')) + ': ' + LNT.tr.map(function (x) {
                         return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s' + (x.q ? ' ' + esc(String(x.q).replace('hd', '').replace('large', '480').replace('medium', '360')) : '');
                     }).join(' \u00b7 ') + '</p>' : '') +
+/*DIAG*/(LNT.xp ? '<p class="n-set__tm">' + esc(LNT.xp.join(' ## ')) + '</p>' : '') +/*DIAG*/
                     (LNT.play ? '<p class="n-set__tm">' + esc(L('\u041f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439 \u0444\u0438\u043b\u044c\u043c', 'Last film')) + ': ' + esc([LNT.play.src, LNT.play.how, LNT.play.fmt, LNT.play.ms ? (LNT.play.ms / 1000).toFixed(1) + ' s' : '', (LNT.play.t || []).join(' / '), (LNT.play.srcs || []).join(' \u2192 '), LNT.play.fa ? L('\u043f\u043e\u0442\u0435\u0440\u044f\u043d\u043e \u043a\u0430\u0434\u0440\u043e\u0432 ', 'pictures lost ') + (100 * LNT.play.fd / LNT.play.fa).toFixed(1) + '% / ' + LNT.play.fa : '', LNT.play.err].filter(Boolean).join(' \u00b7 ')) + '</p>' : '') +
                     '<p class="n-set__tm">' + esc(L('\u041a\u0430\u0440\u0442\u0438\u043d\u043a\u0438 \u043d\u0430 \u0422\u0412', 'Pictures kept on the TV')) + ': ' + esc(PIC.info()) + '</p>';
                 var all = $('<div class="n-btn n-f">' + esc(L('\u0412\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 Lampa', 'All Lampa settings')) + '</div>');
@@ -5768,11 +5769,38 @@
                 LNT.play.how = 'Lampa N player'; LNT.play.ms = Date.now() - (GO.on ? GO.tf : me.t0); if (GO.direct) SRC.good(h);
                 LNT.play.fmt = ((me.data.url.split('?')[0].match(/\.(m3u8|mp4|mkv|mpd|webm|avi|ts)\b/i) || [])[1] || 'stream').toLowerCase() + ' ' + v.videoWidth + 'x' + v.videoHeight;
                 GO.done();
-                me.set('');
+                me.set(''); me.xp(v);/*DIAG*/
                 me.ageT = setTimeout(function () { me.age(); }, 1000);
                 me.sndT = setTimeout(function () { me.sound(); }, 6000);
             })();
         },
+        /*DIAG*/xp: function (v) {
+            if (this.xpOn) return; this.xpOn = true;
+            var me = this, st = document.createElement('style'), i = -1, out = LNT.xp = [], raf = 0, go = true;
+            document.head.appendChild(st);
+            (function f() { raf++; if (go) requestAnimationFrame(f); })();
+            var an = {}; try { document.getAnimations().forEach(function (a) { if (a.playState === 'running') { var t = a.effect && a.effect.target, k = (t && String(t.className || t.tagName).slice(0, 26)) + ':' + (a.animationName || a.transitionProperty || ''); an[k] = (an[k] || 0) + 1; } }); } catch (e) {}
+            out.push('run:' + Object.keys(an).map(function (k) { return k + 'x' + an[k]; }).slice(0, 8).join(', ') + ' | frames:' + Array.prototype.map.call(document.querySelectorAll('iframe'), function (f) { var r = f.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height) + (getComputedStyle(f).visibility[0]); }).join(',') + ' | nodes ' + document.querySelectorAll('*').length + ' | hls ' + (v.src.slice(0, 5)) + ' | ' + (navigator.userAgent.match(/Chrome\/\d+/) || '') + ' dpr ' + devicePixelRatio);
+            var T = [
+                ['base', ''],
+                ['noapp', '.n-app,.n-over,.n-load{display:none!important}'],
+                ['noclassic', '.n-app,.n-over,.n-load,.activitys,.head,.menu,.wrap,.background{display:none!important}'],
+                ['noiframe', 'iframe{display:none!important}'],
+                ['nopl', '.n-pl{display:none!important}'],
+                ['nosubs', '.player-video__subtitles,.player-video__paused,.player-panel,.player-info{display:none!important}'],
+                ['onlyvideo', 'body>*:not(.player){display:none!important}.player>*:not(.player-video){display:none!important}.n-pl{display:none!important}'],
+                ['small', 'body>*:not(.player){display:none!important}.n-pl{display:none!important}.player-video__video{transform:none!important;width:50%!important;height:50%!important}'],
+                ['base2', '']];
+            (function next() {
+                if (!me.on || ++i >= T.length) { st.textContent = ''; go = false; me.xpOn = false; return; }
+                st.textContent = T[i][1];
+                setTimeout(function () {
+                    if (!me.on) return next();
+                    var q = v.getVideoPlaybackQuality(), a = q.totalVideoFrames, d = q.droppedVideoFrames, r = raf, t = Date.now(), c = v.currentTime;
+                    setTimeout(function () { var q = v.getVideoPlaybackQuality(), n = q.totalVideoFrames - a, s = (Date.now() - t) / 1000; out.push(T[i][0] + ' ' + (n ? Math.round(100 * (q.droppedVideoFrames - d) / n) : '?') + '% of ' + n + ' raf ' + Math.round((raf - r) / s) + ' play ' + (v.currentTime - c).toFixed(1) + '/' + s.toFixed(1) + ' ' + v.videoHeight); next(); }, 7000);
+                }, 2500);
+            })();
+        },/*DIAG*/
         // a web view without the film's sound format plays the picture silently: the player app can play it
         sound: function () {
             var v = this.vid;
@@ -6102,6 +6130,7 @@
         },
         // not smooth: one quality down (not below 720p), else another source
         down: function (why) {
+            if (this.xpOn) return;/*DIAG*/
             var l = this.qual(), cur = 0, best = null;
             l.forEach(function (o) { if (o.on) cur = parseInt(o.name, 10) || 0; });
             l.forEach(function (o) { var h = parseInt(o.name, 10) || 0; if (h >= 700 && h < cur && (!best || h > best.h)) best = { h: h, o: o }; });
