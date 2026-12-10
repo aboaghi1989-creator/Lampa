@@ -44,11 +44,11 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v2.78 + the native player, 10 Dec 2026) — read this first
+## State (v2.79 + the native player, 10 Dec 2026) — read this first
 
 **2.75–2.78 (10 Dec, late): Settings → Watching has five new rows.** Tests: `dev/test/r6.py`, PlayerTest `smallerVersion`, `hdrNote`.
 - First source `ln_first`: MODS's (default) or Fast start (MODS's goes last, `o.last` in `SRC.read`).
-- Second / third source `ln_second` (FXpro) / `ln_third` (ManGo): `srcOrder()`. They go ahead of the rest even when they don't say a quality (FXpro often doesn't, `o.line`), until a real height was seen (`ln_src_real`, now per title); a source that turns out lower than another promises is still left (`SRC.lower`, `due()`).
+- Second / third source `ln_second` (FXpro) / `ln_third` (ManGo): `srcOrder()`, `o.line`. 2.79: Tony's rule — FXpro is better than ManGo, **never compare them**: the second and third keep their place whatever quality anyone promises, are never left as "lower" (`due()`/`lower()` skip them), and "worked last time" (`ln_src_best.m` = keys of sources ranked before it) doesn't jump past them. Only a failure moves on. Seen on the TV: MODS's 2160 → FXpro → ManGo → the rest.
 - MODS's file size `ln_size` 30/50/80 GB/any: sent as `max` (MB; an episode gets its share of 2 hours). The player reads the size from Content-Range; too big → asks the other versions' sizes at once (`Fit.kt`), plays the biggest that fits (same kind of dub first), reports `fit`; none fits → `fail`/`too big`, MODS's skipped for that title for 7 days. A line that shows "NN GB" is avoided already on the page. Changing any of these clears `ln_src_best`/`ln_src_no`.
 - MODS's lines show their size ("NN GB"): the page already skips one that is too big (−2500); seen on the TV with The Odyssey at 30 GB (DV 38.7 GB and Remux skipped, 25.8 GB line played). The player's own check (`Fit.kt`) is the fallback when a line says nothing.
 - 2.77: a film line "+UKR" (Russian dub with a Ukrainian track besides) is no longer marked down as Ukrainian; The Odyssey picks the Dolby Vision dub by itself. 2.78: Dev mode shows the remembered dub and every line's score.

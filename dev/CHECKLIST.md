@@ -55,3 +55,4 @@ The checker bot verifies this file against the code and the TV at the end of the
 | 48 | Fast start without MODS's; second and third source in Settings, FXpro after MODS's | done 2.75 | r6, r3, r4 |
 | 49 | MODS's file size limit 30/50/80 GB | done 2.75 | r6, PlayerTest; TV: The Odyssey at 30 GB played the 25.8 GB line |
 | 50 | HDR from FXpro/ManGo too dark | done 2.76 | TV: FXpro Spider-Man, decoder now reports 1000 nits (was 0); brightness itself judged by Tony |
+| 51 | FXpro and ManGo never weighed against each other: Settings order only | done 2.79 | r3, r6; TV: Spider-Man, MODS's failed → FXpro 4K HDR |
