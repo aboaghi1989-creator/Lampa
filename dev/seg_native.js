@@ -4,15 +4,26 @@
        The page's timers stand still while the app is in front. LN_NV: the tests' stand-in. */
     var NV = {
         on: false, data: null,
-        // Settings → Watching → Lampa N player: the player updates itself from GitHub; not on this TV: how to get it
+        // Settings → Watching → Lampa N player: the player updates itself from GitHub. Not on this TV: Downloader opens with the
+        // player's link and downloads it by itself; no Downloader either: Google Play on Downloader's page.
         update: function () {
-            var t0 = Date.now();
+            var T = Date.now(), link = 'github.com/aboaghi1989-creator/Lampa/releases/latest/download/lampan-player.apk';
+            var steps = [
+                'intent://update#Intent;component=app.lampan.player/.UpdateActivity;S.lang=' + L('ru', 'en') + ';S.t=' + T + ';end',
+                'intent://' + link + '#Intent;scheme=https;package=com.esaba.downloader;S.t=' + T + ';end',
+                'intent://details?id=com.esaba.downloader#Intent;scheme=market;package=com.android.vending;S.t=' + T + ';end'
+            ];
+            function say(ru, en) { try { Lampa.Noty.show(L(ru, en)); } catch (e) {} }
             Lampa.Storage.set('ln_nv_no', '0');
-            try { window.location.href = 'intent://update#Intent;component=app.lampan.player/.UpdateActivity;S.lang=' + L('ru', 'en') + ';S.t=' + t0 + ';end'; /* the same link twice is not opened again */ } catch (e) {}
-            // the page's timers stand still while the player's screen is up
-            setTimeout(function () {
-                if (Date.now() - t0 < 3500 && !document.hidden) try { Lampa.Noty.show(L('Плеера нет на этом ТВ: установите его один раз через приложение Downloader, ссылка в описании', 'The player isn’t on this TV yet: install it once with the Downloader app, the link is in the description')); } catch (e) {}
-            }, 2000);
+            (function go(i) {
+                if (i >= steps.length) return say('Установите приложение Downloader из Google Play, затем нажмите эту кнопку ещё раз', 'Install the Downloader app from Google Play, then press this button again');
+                if (i === 2) say('Установите Downloader, затем снова нажмите эту кнопку', 'Install Downloader, then press this button again');
+                var t0 = Date.now();
+                /* the same link twice is not opened again: S.t */
+                try { window.location.href = steps[i]; } catch (e) {}
+                // nothing opened: the next way. The page's timers stand still while another app is in front.
+                setTimeout(function () { if (Date.now() - t0 < 3500 && !document.hidden) go(i + 1); }, 2000);
+            })(0);
         },
         can: function () {
             if (window.LN_NV) return true;

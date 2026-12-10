@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.82
+ * Lampa N v2.83
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.82';
+    var VERSION = '2.83';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -212,7 +212,7 @@
             ln_size_d: { ru: '\u0414\u043b\u044f \u043c\u0435\u0434\u043b\u0435\u043d\u043d\u043e\u0433\u043e \u0438\u043d\u0442\u0435\u0440\u043d\u0435\u0442\u0430: \u0431\u043e\u043b\u044c\u0448\u0438\u0435 \u0444\u0430\u0439\u043b\u044b \u043f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u044e\u0442\u0441\u044f, \u0431\u0435\u0440\u0451\u0442\u0441\u044f \u0432\u0435\u0440\u0441\u0438\u044f \u043f\u043e\u043c\u0435\u043d\u044c\u0448\u0435 \u0438\u043b\u0438 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u0439 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a. \u0420\u0430\u0437\u043c\u0435\u0440 \u0434\u043b\u044f \u0444\u0438\u043b\u044c\u043c\u0430; \u0441\u0435\u0440\u0438\u0438 \u0441\u0447\u0438\u0442\u0430\u044e\u0442\u0441\u044f \u043f\u043e \u0434\u043b\u0438\u043d\u0435 (2 \u0447\u0430\u0441\u0430 = \u0432\u0435\u0441\u044c \u0440\u0430\u0437\u043c\u0435\u0440).', en: 'For slower internet: bigger files are skipped for a smaller version or the next source. Meant for a film; an episode counts by its length (2 hours = the full size).' },
             ln_size_any: { ru: '\u041b\u044e\u0431\u043e\u0439', en: 'Any size' },
             ln_nv_app: { ru: '\u041f\u043b\u0435\u0435\u0440 Lampa N', en: 'Lampa N player' },
-            ln_nv_app_d: { ru: '\u0423\u0441\u0442\u0430\u043d\u0430\u0432\u043b\u0438\u0432\u0430\u0435\u0442 \u043d\u043e\u0432\u0443\u044e \u0432\u0435\u0440\u0441\u0438\u044e \u043f\u043b\u0435\u0435\u0440\u0430 \u0441 GitHub. \u041d\u0430 \u043d\u043e\u0432\u043e\u043c \u0422\u0412 \u0441\u043d\u0430\u0447\u0430\u043b\u0430 \u043e\u0434\u0438\u043d \u0440\u0430\u0437 \u0447\u0435\u0440\u0435\u0437 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 Downloader: github.com/aboaghi1989-creator/Lampa/releases/latest/download/lampan-player.apk', en: 'Installs the newest player from GitHub. On a new TV, install it once with the Downloader app: github.com/aboaghi1989-creator/Lampa/releases/latest/download/lampan-player.apk' },
+            ln_nv_app_d: { ru: '\u0423\u0441\u0442\u0430\u043d\u0430\u0432\u043b\u0438\u0432\u0430\u0435\u0442 \u043d\u043e\u0432\u0443\u044e \u0432\u0435\u0440\u0441\u0438\u044e \u043f\u043b\u0435\u0435\u0440\u0430 \u0441 GitHub. \u041d\u0430 \u043d\u043e\u0432\u043e\u043c \u0422\u0412 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 Downloader, \u043e\u043d\u043e \u0441\u0430\u043c\u043e \u0441\u043a\u0430\u0447\u0430\u0435\u0442 \u043f\u043b\u0435\u0435\u0440 (\u043d\u0435\u0442 Downloader \u2014 \u043e\u0442\u043a\u0440\u043e\u0435\u0442\u0441\u044f Google Play).', en: 'Installs the newest player from GitHub. On a new TV it opens the Downloader app, which downloads the player by itself (no Downloader yet: Google Play opens on it).' },
             ln_hdr: { ru: '\u042f\u0440\u043a\u043e\u0441\u0442\u044c HDR', en: 'HDR brightness' },
             ln_hdr_d: { ru: '\u0414\u043b\u044f HDR \u0431\u0435\u0437 \u0434\u0430\u043d\u043d\u044b\u0445 \u043e \u044f\u0440\u043a\u043e\u0441\u0442\u0438 (FXpro, ManGo). \u041d\u0430 Dolby Vision \u043d\u0435 \u0432\u043b\u0438\u044f\u0435\u0442.', en: 'For HDR films that come without brightness data (FXpro, ManGo). Dolby Vision is not affected.' },
             ln_hdr_std: { ru: '\u041e\u0431\u044b\u0447\u043d\u0430\u044f', en: 'Standard' },
@@ -5455,15 +5455,26 @@
        The page's timers stand still while the app is in front. LN_NV: the tests' stand-in. */
     var NV = {
         on: false, data: null,
-        // Settings \u2192 Watching \u2192 Lampa N player: the player updates itself from GitHub; not on this TV: how to get it
+        // Settings \u2192 Watching \u2192 Lampa N player: the player updates itself from GitHub. Not on this TV: Downloader opens with the
+        // player's link and downloads it by itself; no Downloader either: Google Play on Downloader's page.
         update: function () {
-            var t0 = Date.now();
+            var T = Date.now(), link = 'github.com/aboaghi1989-creator/Lampa/releases/latest/download/lampan-player.apk';
+            var steps = [
+                'intent://update#Intent;component=app.lampan.player/.UpdateActivity;S.lang=' + L('ru', 'en') + ';S.t=' + T + ';end',
+                'intent://' + link + '#Intent;scheme=https;package=com.esaba.downloader;S.t=' + T + ';end',
+                'intent://details?id=com.esaba.downloader#Intent;scheme=market;package=com.android.vending;S.t=' + T + ';end'
+            ];
+            function say(ru, en) { try { Lampa.Noty.show(L(ru, en)); } catch (e) {} }
             Lampa.Storage.set('ln_nv_no', '0');
-            try { window.location.href = 'intent://update#Intent;component=app.lampan.player/.UpdateActivity;S.lang=' + L('ru', 'en') + ';S.t=' + t0 + ';end'; /* the same link twice is not opened again */ } catch (e) {}
-            // the page's timers stand still while the player's screen is up
-            setTimeout(function () {
-                if (Date.now() - t0 < 3500 && !document.hidden) try { Lampa.Noty.show(L('\u041f\u043b\u0435\u0435\u0440\u0430 \u043d\u0435\u0442 \u043d\u0430 \u044d\u0442\u043e\u043c \u0422\u0412: \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u0435 \u0435\u0433\u043e \u043e\u0434\u0438\u043d \u0440\u0430\u0437 \u0447\u0435\u0440\u0435\u0437 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 Downloader, \u0441\u0441\u044b\u043b\u043a\u0430 \u0432 \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u0438', 'The player isn\u2019t on this TV yet: install it once with the Downloader app, the link is in the description')); } catch (e) {}
-            }, 2000);
+            (function go(i) {
+                if (i >= steps.length) return say('\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 Downloader \u0438\u0437 Google Play, \u0437\u0430\u0442\u0435\u043c \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u044d\u0442\u0443 \u043a\u043d\u043e\u043f\u043a\u0443 \u0435\u0449\u0451 \u0440\u0430\u0437', 'Install the Downloader app from Google Play, then press this button again');
+                if (i === 2) say('\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u0435 Downloader, \u0437\u0430\u0442\u0435\u043c \u0441\u043d\u043e\u0432\u0430 \u043d\u0430\u0436\u043c\u0438\u0442\u0435 \u044d\u0442\u0443 \u043a\u043d\u043e\u043f\u043a\u0443', 'Install Downloader, then press this button again');
+                var t0 = Date.now();
+                /* the same link twice is not opened again: S.t */
+                try { window.location.href = steps[i]; } catch (e) {}
+                // nothing opened: the next way. The page's timers stand still while another app is in front.
+                setTimeout(function () { if (Date.now() - t0 < 3500 && !document.hidden) go(i + 1); }, 2000);
+            })(0);
         },
         can: function () {
             if (window.LN_NV) return true;

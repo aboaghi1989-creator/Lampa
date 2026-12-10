@@ -212,7 +212,7 @@
             ln_size_d: { ru: 'Для медленного интернета: большие файлы пропускаются, берётся версия поменьше или следующий источник. Размер для фильма; серии считаются по длине (2 часа = весь размер).', en: 'For slower internet: bigger files are skipped for a smaller version or the next source. Meant for a film; an episode counts by its length (2 hours = the full size).' },
             ln_size_any: { ru: 'Любой', en: 'Any size' },
             ln_nv_app: { ru: 'Плеер Lampa N', en: 'Lampa N player' },
-            ln_nv_app_d: { ru: 'Устанавливает новую версию плеера с GitHub. На новом ТВ сначала один раз через приложение Downloader: github.com/aboaghi1989-creator/Lampa/releases/latest/download/lampan-player.apk', en: 'Installs the newest player from GitHub. On a new TV, install it once with the Downloader app: github.com/aboaghi1989-creator/Lampa/releases/latest/download/lampan-player.apk' },
+            ln_nv_app_d: { ru: 'Устанавливает новую версию плеера с GitHub. На новом ТВ открывает приложение Downloader, оно само скачает плеер (нет Downloader — откроется Google Play).', en: 'Installs the newest player from GitHub. On a new TV it opens the Downloader app, which downloads the player by itself (no Downloader yet: Google Play opens on it).' },
             ln_hdr: { ru: 'Яркость HDR', en: 'HDR brightness' },
             ln_hdr_d: { ru: 'Для HDR без данных о яркости (FXpro, ManGo). На Dolby Vision не влияет.', en: 'For HDR films that come without brightness data (FXpro, ManGo). Dolby Vision is not affected.' },
             ln_hdr_std: { ru: 'Обычная', en: 'Standard' },
