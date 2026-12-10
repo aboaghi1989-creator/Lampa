@@ -136,5 +136,6 @@
  "navigationFocusedScale": "scale(1.18)",
  "seasonAlign": "center",
  "detailsMetaRight": "-240px",
- "detailsCastWrap": "nowrap"
+ "detailsCastWrap": "nowrap",
+ "seasonNamePad": "4px 0"
 }

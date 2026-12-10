@@ -18,7 +18,7 @@ MODS=r"""
     function film(){ ['TS dub','Дубляж','Оригинал'].forEach(function(n,i){ var e=$('<div class="online_modss selector"><div class="online_modss__title"><span class="modss-tag">FHD</span> '+(i?n:'Дублированный (TS)')+'</div></div>'); e.on('hover:enter',function(){ MX.last=n; play(MX.bad?'http://v.test/none.mp4':'http://v.test/e'+(i==2?2:1)+'.webm',n,'film'+o.movie.id) }); list.append(e)}) }
     function season(s){ list.empty(); h.find('.modss-seasons__item').remove();
       [1,2].forEach(function(k){ var c=$('<div class="selector modss-seasons__item'+(k==s?' modss-chip--active':'')+'"><span>Сезон '+k+'</span></div>'); c.on('hover:enter',function(){season(k)}); h.find('.explorer__files').prepend(c)});
-      var pl=[1,2,3].map(function(e){return {season:s,episode:e,title:'Ep '+e,url:'http://v.test/e'+(e%2?1:2)+'.webm?x='+s+e,timeline:Lampa.Timeline.view('ser'+o.movie.id+s+e)}});
+      var q=(o.movie.seasons||[]).filter(function(x){return x.season_number==s})[0],N=q&&q.episode_count||3,pl=Array.apply(null,{length:N}).map(function(_,i){var e=i+1;return {season:s,episode:e,title:'Ep '+e,url:'http://v.test/e'+(e%2?1:2)+'.webm?x='+s+e,timeline:Lampa.Timeline.view('ser'+o.movie.id+s+e)}});
       pl.forEach(function(p,i){ var e=$('<div class="online_modss online-prestige selector"><div class="online_modss__episode-number-season">S'+s+':E'+(i+1)+'</div><div class="online_modss__title">Ep</div></div>'); e.on('hover:enter',function(){ MX.last='S'+s+'E'+(i+1); var d=Object.assign({},p,{playlist:pl}); Lampa.Player.play(d); Lampa.Player.playlist(pl); Lampa.Player.callback(function(){Lampa.Controller.toggle('content')}) }); list.append(e)}) }
     this.pause=this.stop=function(){}; this.destroy=function(){h.remove()};
   });

@@ -39,7 +39,7 @@ async def main():
         need(last in ('S2E2','S1E2'),'the right episode'); need(last[1]+': E2' in await J(name),'its name is in the player')
         await k('up'); await k('up'); await k('right',2); await shot('s_icons')
         await k('enter'); await pg.wait_for_timeout(500); need(await wait(on+"&&/E3/.test("+name+")"),'Next episode: '+await J(name))
-        need((await J(vid))['n']==1,'still one video')
+        need((await J(vid))['n']==1,'still one video'); await k('down'); need(await J("/Next/.test(document.querySelector('.n-pl__ics').textContent)"),'it has a Next episode button too'); await k('back')
         await k('back'); await pg.wait_for_timeout(900); await shot('s_info'); m=await J("[...document.querySelectorAll('.n-pl__im .n-mi')].map(e=>e.textContent)"); print('     ',m)
         i=[x for x,y in enumerate(m) if 'Episodes' in y]; 
         await k('back'); need(await wait(app,8),'back in Lampa N'); await pg.wait_for_timeout(900); await shot('s_after'); need(await J("!!document.querySelector('.n-es.on, .n-eps.on')"),'on the episode list it was started from')
@@ -48,5 +48,9 @@ async def main():
         n0=await J(name); await pg.wait_for_timeout(9500); need(await wait(on+"&&"+name+"!="+repr(n0),20),'and starts by itself: '+n0+' -> '+await J(name))
         seen=await J("Object.entries(JSON.parse(localStorage.file_view||'{}')).map(x=>x[1].percent)"); print('     saved progress',seen)
         await k('back'); await k('back'); await wait(app,8)
+        # the last episode of season 1 leads into season 2
+        await k('left',1,700); await k('up',1,900); await pg.wait_for_timeout(1500); await k('right'); await k('down',40,60); await pg.wait_for_timeout(400); print('     last:',(await J(foc))[:30])
+        await k('enter'); ok=await wait(on+"&&/S1/.test("+name+")"); n1=await J(name); await k('down'); await k('up'); await k('right',2); await k('enter'); need(ok and await wait(on+"&&/S2: E1( |$)/.test("+name+")",20),'the season goes on into the next: '+n1+' -> '+await J(name)+' '+str(await J('MX.last')))
+        await k('back'); await k('back'); need(await wait(app,8),'back in Lampa N again')
         errs=[e for e in pg.errs if 'video id' not in e]; need(not errs,'no errors '+str(errs[:3])); print('PASS' if not bad else 'FAILED %d'%len(bad)); await b.close()
 asyncio.run(main())

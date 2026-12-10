@@ -143,6 +143,12 @@
             this.on = true; this.t0 = Date.now(); this.cover(true);
             NP.quit(function () { setTimeout(function () { me.page(obj); }, 300); });
         },
+        // an episode the running list doesn't hold (the next season): its line on the same source's page
+        goTo: function (c) {
+            var me = this, obj = this.obj;
+            this.on = true; this.ctx = c; this.t0 = Date.now(); LNT.play = { src: playSource(), how: 'looking', t: [] }; this.cover(true);
+            NP.quit(function () { setTimeout(function () { me.page(obj); }, 300); });
+        },
         // step back to Lampa N; the source's page and Lampa's card are never drawn
         home: function (then) {
             this.on = false; clearTimeout(this.limit);
@@ -223,6 +229,8 @@
             V.listener.follow('tracks', function (e) { if (me.on) { me.tracks = e.tracks || []; me.recall('a'); me.chips(); } });
             V.listener.follow('subs', function (e) { if (me.on) { me.subs = (e.subs || []).filter(function (s) { return s.index !== -1; }); me.recall('s'); me.chips(); } });
             V.listener.follow('levels', function (e) { if (me.on && e.levels) { me.levels = e.levels; me.bestLevel(); me.chips(); } });
+            // the list of episodes comes a moment after the film starts
+            try { Lampa.PlayerPlaylist.listener.follow('set', function () { if (me.on) setTimeout(function () { if (me.on && me.mode !== 'ctl') me.icons(); }, 0); }); } catch (e) {}
             V.listener.follow('error', function (e) { if (me.on && e && e.fatal) me.trouble(e.error); });
             V.listener.follow('ended', function () { if (me.on) setTimeout(function () { if (me.on && me.mode !== 'load' && !me.leaving) me.leave(); }, 900); });
             try { Lampa.Controller.listener.follow('toggle', function (e) { if (me.on && e && e.name === 'player') setTimeout(function () { if (me.on) me.keys(); }, 0); }); } catch (e) {}
@@ -426,7 +434,19 @@
             this.paint(); this.arm();
         },
         toggle: function () { if (!this.vid) return; if (this.vid.paused) { this.playFilm(); this.set(''); } else this.pauseFilm(); },
-        canNext: function () { try { return !!(this.ep || this.data.playlist) && Lampa.PlayerPlaylist.canNext(); } catch (e) { return false; } },
+        inList: function () { try { return !!(this.ep || this.data.playlist) && Lampa.PlayerPlaylist.canNext(); } catch (e) { return false; } },
+        canNext: function () { return this.inList() || !!this.after(); },
+        // the episode after this one by the series' own seasons, if it is already out
+        after: function () {
+            var ep = this.ep, f = GO.full, out = f && f.last_episode_to_air, r = null;
+            if (!ep || !GO.direct || !GO.obj || !f || !this.d || f.id !== this.d.id || !f.seasons) return null;
+            f.seasons.forEach(function (x) {
+                if (x.season_number === ep.s && ep.e < x.episode_count) r = { season: ep.s, episode: ep.e + 1 };
+                else if (!r && x.season_number === ep.s + 1 && x.episode_count > 0) r = { season: ep.s + 1, episode: 1 };
+            });
+            if (r && out && (r.season > out.season_number || (r.season === out.season_number && r.episode > out.episode_number))) r = null;
+            return r;
+        },
         icons: function () {
             var box = this.q('.n-pl__ics'), me = this;
             box.innerHTML = '';
@@ -436,7 +456,11 @@
             if (this.canNext()) ic(PI.next, L('След. серия', 'Next episode'), function () { me.next(false); });
         },
         restart: function () { try { Lampa.PlayerVideo.to(0); } catch (e) {} this.set(''); },
-        next: function (end) { this.set('load'); this.ring(true); try { if (end) Lampa.PlayerPanel.listener.send('to_end', {}); else Lampa.PlayerPlaylist.next(); } catch (e) { this.leave(); } },
+        next: function (end) {
+            var a = this.inList() ? null : this.after();
+            if (a) { GO.goTo(a); return; }
+            this.set('load'); this.ring(true); try { if (end) Lampa.PlayerPanel.listener.send('to_end', {}); else Lampa.PlayerPlaylist.next(); } catch (e) { this.leave(); }
+        },
 
         tick: function (force) {
             var v = this.vid;

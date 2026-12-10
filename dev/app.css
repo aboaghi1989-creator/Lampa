@@ -566,7 +566,7 @@ body.ln-mods .ln-mods-tiles .torrent-filter .filter--search>div{max-width:96px;o
 .is-in .n-es__seasons{animation:nFade .25s ease-out .25s backwards}
 .n-es__seasons .n-scroll{padding:4px 0 80px}
 .n-es__s{height:var(--seasonHeight);padding:0 18px;margin-bottom:var(--seasonGap);border-radius:var(--seasonRadius);display:flex;flex-direction:var(--seasonDirection);align-items:var(--seasonAlign);justify-content:var(--seasonJustify);color:#a1a1aa}
-.n-es__s b{font-size:var(--seasonFontSize);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.n-es__s b{font-size:var(--seasonFontSize);font-weight:700;padding:var(--seasonNamePad);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .n-es__s span{font-size:var(--seasonCountFontSize);font-weight:600;opacity:.75;margin-top:1px}
 .n-es__s.is-on{color:#fff;background:rgba(255,255,255,.12)}
 .n-es__s.is-f{background:#fff;color:#000}

@@ -136,5 +136,6 @@
  "navigationFocusedScale": "none",
  "seasonAlign": "normal",
  "detailsMetaRight": "0px",
- "detailsCastWrap": "normal"
+ "detailsCastWrap": "normal",
+ "seasonNamePad": "0px"
 }
