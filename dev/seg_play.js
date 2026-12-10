@@ -192,12 +192,18 @@
         },
         // a film's lines are its voice-overs: the one chosen for this film, else the one used last, else the first that isn't filmed in a cinema
         film: function (files) {
-            var me = this, saved = store('ln_voice'), best = null, top = -1e9;
+            var me = this, saved = store('ln_voice'), best = null, top = -1e9, size = srcSize(), fit = store('ln_fit')[me.d.id];
+            // a version's name ("[+UKR, DV] Дубляж") is on its line in pieces
+            function is(t, name) { var w = ' ' + normName(words(t)) + ' '; return !!name && (normName(me.label(t)) === name || name.split(' ').every(function (x) { return w.indexOf(' ' + x + ' ') >= 0; })); }
             this.voices = files.map(function (t) { return me.label(t); });
             files.forEach(function (t, i) {
                 var n = normName(me.label(t)), w = words(t), l = w.toLowerCase(), s = -i + qOf(w) / 10;
-                if (n && n === saved['m' + me.d.id]) s += 1000;
+                if (is(t, saved['m' + me.d.id])) s += 1000;
                 if (n && n === saved.last) s += 300;
+                // the version that was small enough last time
+                if (SRC.first() && size && fit && fit.size === size && is(t, fit.n)) s += 1500;
+                var gb = w.match(/(\d+(?:[.,]\d+)?)\s*(gb|гб|tb|тб)/i);
+                if (gb && size && parseFloat(gb[1].replace(',', '.')) * (/t|т/i.test(gb[2]) ? 1000 : 1) > size) s -= 2500;
                 if (/(^|[^a-z])(ts|cam|camrip|telesync)([^a-z]|$)/i.test(w)) s -= 600;
                 if (/дубл|dub/.test(l)) s += 40;
                 if (/дубл|dub/.test(n)) s += 20;

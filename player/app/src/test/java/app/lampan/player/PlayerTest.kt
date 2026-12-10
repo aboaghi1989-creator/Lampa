@@ -36,6 +36,16 @@ class PlayerTest {
         assertEquals("http://x/3", l.url); assertEquals(30000L, l.startMs); assertTrue(!l.next && l.following() == null)
         assertEquals("http://x/1", f.url)
     }
+    @Test fun smallerVersion() {
+        val f = Film("""{"t":"abcdefgh1","url":"http://x/1","voice":"[DV] Дубляж","max":30000,"hdr":"bright","dubs":[{"n":"[DV] Дубляж","url":"http://x/1"},{"n":"Многоголосый","url":"http://x/2"},{"n":"[Remux] Дубляж","url":"http://x/3"},{"n":"Дубляж","url":"http://x/4"},{"n":"[UKR] Украинский","url":"http://x/5"},{"n":"[+UKR] Дубляж","url":"http://x/6"}]}""")
+        val v = f.versions(); assertEquals(listOf("Многоголосый", "[Remux] Дубляж", "Дубляж", "[+UKR] Дубляж"), v.map { it.voice }); assertTrue(f.brighter)
+        val s = v.zip(listOf(29000L, 70000L, 12000L, 18000L)).map { Fit.Version(it.first, it.second) }
+        assertEquals("[+UKR] Дубляж", Fit.best(f.voice, f.max, s)!!.film.voice); assertEquals("Многоголосый", Fit.best("x", f.max, s)!!.film.voice)
+        assertEquals("Многоголосый", Fit.best(f.voice, f.max, s.take(2))!!.film.voice); assertEquals(null, Fit.best(f.voice, 5000, s))
+    }
+    @Test fun hdrNote() {
+        val b = Hdr.note(1000); assertEquals(25, b.remaining()); assertEquals(0, b.get(0).toInt()); assertEquals(1000, b.getShort(17).toInt()); assertEquals(50, b.getShort(19).toInt()); assertEquals(400, b.getShort(23).toInt())
+    }
     @Test fun report() {
         Report.set("abcdefgh1", """{"state":"end"}""")
         assertEquals("""{"state":"end"}""", Report.answer("GET /r/abcdefgh1?x=1 HTTP/1.1"))

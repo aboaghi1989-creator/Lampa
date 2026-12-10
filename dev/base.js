@@ -200,6 +200,21 @@
             ln_player_d: { ru: '\u041f\u043b\u0435\u0435\u0440 Lampa N (\u043f\u043e\u043b\u043d\u043e\u0435 \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u043e, \u0432\u0441\u0435 \u0444\u043e\u0440\u043c\u0430\u0442\u044b) \u0438\u043b\u0438 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435, \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u0435 \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445 Lampa. \u0422\u043e\u0440\u0440\u0435\u043d\u0442\u044b \u0432\u0441\u0435\u0433\u0434\u0430 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435.', en: 'The Lampa N player (full quality, all formats), or the app chosen in Lampa settings. Torrents always use the app.' },
             ln_dev: { ru: '\u0420\u0435\u0436\u0438\u043c \u0440\u0430\u0437\u0440\u0430\u0431\u043e\u0442\u0447\u0438\u043a\u0430', en: 'Dev mode' },
             ln_dev_d: { ru: '\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442, \u043a\u0430\u043a\u043e\u0439 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0432\u044b\u0431\u0440\u0430\u043d \u0438 \u043f\u043e\u0447\u0435\u043c\u0443: \u043f\u043e\u043a\u0430 \u0444\u0438\u043b\u044c\u043c \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f, \u0432 \u043d\u0430\u0447\u0430\u043b\u0435 \u0444\u0438\u043b\u044c\u043c\u0430 \u0438 \u0432\u043c\u0435\u0441\u0442\u0435 \u0441 \u043a\u043d\u043e\u043f\u043a\u0430\u043c\u0438 \u043f\u043b\u0435\u0435\u0440\u0430.', en: 'Shows which source was chosen and why: while a film opens, when it starts and together with the player\u2019s buttons.' },
+            ln_first: { ru: 'Первый источник', en: 'First source' },
+            ln_first_d: { ru: 'MODS\'s: лучшее качество, но запуск дольше. Быстрый запуск: сразу следующий источник, MODS\'s только если больше ничего нет.', en: 'MODS\'s: best quality, slower to start. Fast start: straight to the next source, MODS\'s only when nothing else plays.' },
+            ln_first_mods: { ru: 'MODS\'s', en: 'MODS\'s' },
+            ln_first_fast: { ru: 'Быстрый запуск', en: 'Fast start' },
+            ln_second: { ru: 'Второй источник', en: 'Second source' },
+            ln_second_d: { ru: 'Идёт сразу после MODS\'s, а при быстром запуске первым.', en: 'Comes right after MODS\'s, or first with Fast start.' },
+            ln_third: { ru: 'Третий источник', en: 'Third source' },
+            ln_third_d: { ru: 'Остальные идут по качеству.', en: 'The others follow by quality.' },
+            ln_size: { ru: 'Размер файла MODS\'s', en: 'MODS\'s file size' },
+            ln_size_d: { ru: 'Для медленного интернета: большие файлы пропускаются, берётся версия поменьше или следующий источник. Размер для фильма; серии считаются по длине (2 часа = весь размер).', en: 'For slower internet: bigger files are skipped for a smaller version or the next source. Meant for a film; an episode counts by its length (2 hours = the full size).' },
+            ln_size_any: { ru: 'Любой', en: 'Any size' },
+            ln_hdr: { ru: 'Яркость HDR', en: 'HDR brightness' },
+            ln_hdr_d: { ru: 'Для HDR без данных о яркости (FXpro, ManGo). На Dolby Vision не влияет.', en: 'For HDR films that come without brightness data (FXpro, ManGo). Dolby Vision is not affected.' },
+            ln_hdr_std: { ru: 'Обычная', en: 'Standard' },
+            ln_hdr_bright: { ru: 'Ярче', en: 'Brighter' },
             ln_player_app: { ru: 'Приложение', en: 'Player app' },
             ln_prop: { ru: 'Пропорции интерфейса', en: 'Interface proportions' },
             ln_prop_d: { ru: 'Размеры меню, плиток и текста. Источники и просмотр не меняются.', en: 'Sizes of the menu, tiles and text. Sources and playback stay the same.' },
@@ -3327,6 +3342,12 @@
         param('ln_prop', 'select', 'original', 'ln_prop', 'ln_prop_d', { original: 'LampaN Original', netflix: 'Netflix Reference' }, applyProp);
         param('ln_play_src', 'select', 'mods', 'ln_play_src', 'ln_play_src_d', { mods: "MODS's", torrents: t('ln_src_tor'), filmix: 'Filmix', bwa: 'BWA', online: 'Online', ask: t('ln_src_ask') });
         param('ln_player', 'select', 'web', 'ln_player', 'ln_player_d', { web: 'Lampa N', app: t('ln_player_app') });
+        var others = { fxpro: 'FXpro', mango: 'ManGo', alloha: 'Alloha', veoveo: 'VeoVeo', videx: 'ViDEX', hdvb: 'HDVB' };
+        param('ln_first', 'select', 'mods', 'ln_first', 'ln_first_d', { mods: t('ln_first_mods'), fast: t('ln_first_fast') }, srcForget);
+        param('ln_second', 'select', 'fxpro', 'ln_second', 'ln_second_d', others, srcForget);
+        param('ln_third', 'select', 'mango', 'ln_third', 'ln_third_d', others, srcForget);
+        param('ln_size', 'select', 'any', 'ln_size', 'ln_size_d', { '30': L('до 30 ГБ', 'up to 30 GB'), '50': L('до 50 ГБ', 'up to 50 GB'), '80': L('до 80 ГБ', 'up to 80 GB'), any: t('ln_size_any') }, srcForget);
+        param('ln_hdr', 'select', 'std', 'ln_hdr', 'ln_hdr_d', { std: t('ln_hdr_std'), bright: t('ln_hdr_bright') });
         param('ln_dev', 'trigger', false, 'ln_dev', 'ln_dev_d');
         param('ln_saver', 'select', '5', 'ln_saver', 'ln_saver_d', { '0': t('ln_off'), '3': '3 ' + t('ln_min'), '5': '5 ' + t('ln_min'), '10': '10 ' + t('ln_min') });
         param('ln_ntheme', 'trigger', true, 'ln_ntheme', 'ln_ntheme_d', null, applyN);

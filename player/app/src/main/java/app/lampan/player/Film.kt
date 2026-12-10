@@ -46,6 +46,11 @@ class Film(private val o: JSONObject) {
         val eng = Regex("оригинал|original|\\beng\\b", RegexOption.IGNORE_CASE).containsMatchIn(name)
         with(d).with(JSONObject().put("voice", name).put("lang", JSONArray(if (eng) listOf("en", "ru") else listOf("ru", "en"))))
     }
+    /** The other versions of this film, for finding a smaller one: name and link. Ukrainian ones only beside a Ukrainian one. */
+    fun versions(): List<Film> {
+        val ua = Regex("укра|^\\[ukr", RegexOption.IGNORE_CASE)
+        return dubs.map { it.optString("n") }.filter { it != voice && (ua.containsMatchIn(voice) || !ua.containsMatchIn(it)) }.mapNotNull(::dub)
+    }
     fun following(): Film? = queue.firstOrNull()?.let { q ->
         val rest = queue.drop(1)
         with(q).with(JSONObject().put("queue", JSONArray(rest)).put("next", rest.isNotEmpty() || o.optBoolean("tail")).put("min", 0)
@@ -59,6 +64,10 @@ class Film(private val o: JSONObject) {
     val more: Boolean = o.optBoolean("more")
     /** Seconds this source gets for its first picture. */
     val patience: Int = o.optInt("wait")
+    /** The biggest file in MB (Settings); 0: any. */
+    val max: Long = o.optLong("max")
+    /** HDR without brightness data gets the usual 1000 nits; true: 500, so the TV darkens less. */
+    val brighter: Boolean = o.optString("hdr") == "bright"
     /** Fewer lines than this and the page has a better source: it is told before anything shows. */
     val min: Int = o.optInt("min")
     val short: Boolean = o.optBoolean("short")      // really a short film: a small length is not a "not available" clip

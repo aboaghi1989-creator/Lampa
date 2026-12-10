@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.74
+ * Lampa N v2.75
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.74';
+    var VERSION = '2.75';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -200,6 +200,21 @@
             ln_player_d: { ru: '\u041f\u043b\u0435\u0435\u0440 Lampa N (\u043f\u043e\u043b\u043d\u043e\u0435 \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u043e, \u0432\u0441\u0435 \u0444\u043e\u0440\u043c\u0430\u0442\u044b) \u0438\u043b\u0438 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435, \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u0435 \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445 Lampa. \u0422\u043e\u0440\u0440\u0435\u043d\u0442\u044b \u0432\u0441\u0435\u0433\u0434\u0430 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435.', en: 'The Lampa N player (full quality, all formats), or the app chosen in Lampa settings. Torrents always use the app.' },
             ln_dev: { ru: '\u0420\u0435\u0436\u0438\u043c \u0440\u0430\u0437\u0440\u0430\u0431\u043e\u0442\u0447\u0438\u043a\u0430', en: 'Dev mode' },
             ln_dev_d: { ru: '\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442, \u043a\u0430\u043a\u043e\u0439 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0432\u044b\u0431\u0440\u0430\u043d \u0438 \u043f\u043e\u0447\u0435\u043c\u0443: \u043f\u043e\u043a\u0430 \u0444\u0438\u043b\u044c\u043c \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f, \u0432 \u043d\u0430\u0447\u0430\u043b\u0435 \u0444\u0438\u043b\u044c\u043c\u0430 \u0438 \u0432\u043c\u0435\u0441\u0442\u0435 \u0441 \u043a\u043d\u043e\u043f\u043a\u0430\u043c\u0438 \u043f\u043b\u0435\u0435\u0440\u0430.', en: 'Shows which source was chosen and why: while a film opens, when it starts and together with the player\u2019s buttons.' },
+            ln_first: { ru: '\u041f\u0435\u0440\u0432\u044b\u0439 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a', en: 'First source' },
+            ln_first_d: { ru: 'MODS\'s: \u043b\u0443\u0447\u0448\u0435\u0435 \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u043e, \u043d\u043e \u0437\u0430\u043f\u0443\u0441\u043a \u0434\u043e\u043b\u044c\u0448\u0435. \u0411\u044b\u0441\u0442\u0440\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a: \u0441\u0440\u0430\u0437\u0443 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u0439 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a, MODS\'s \u0442\u043e\u043b\u044c\u043a\u043e \u0435\u0441\u043b\u0438 \u0431\u043e\u043b\u044c\u0448\u0435 \u043d\u0438\u0447\u0435\u0433\u043e \u043d\u0435\u0442.', en: 'MODS\'s: best quality, slower to start. Fast start: straight to the next source, MODS\'s only when nothing else plays.' },
+            ln_first_mods: { ru: 'MODS\'s', en: 'MODS\'s' },
+            ln_first_fast: { ru: '\u0411\u044b\u0441\u0442\u0440\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a', en: 'Fast start' },
+            ln_second: { ru: '\u0412\u0442\u043e\u0440\u043e\u0439 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a', en: 'Second source' },
+            ln_second_d: { ru: '\u0418\u0434\u0451\u0442 \u0441\u0440\u0430\u0437\u0443 \u043f\u043e\u0441\u043b\u0435 MODS\'s, \u0430 \u043f\u0440\u0438 \u0431\u044b\u0441\u0442\u0440\u043e\u043c \u0437\u0430\u043f\u0443\u0441\u043a\u0435 \u043f\u0435\u0440\u0432\u044b\u043c.', en: 'Comes right after MODS\'s, or first with Fast start.' },
+            ln_third: { ru: '\u0422\u0440\u0435\u0442\u0438\u0439 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a', en: 'Third source' },
+            ln_third_d: { ru: '\u041e\u0441\u0442\u0430\u043b\u044c\u043d\u044b\u0435 \u0438\u0434\u0443\u0442 \u043f\u043e \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u0443.', en: 'The others follow by quality.' },
+            ln_size: { ru: '\u0420\u0430\u0437\u043c\u0435\u0440 \u0444\u0430\u0439\u043b\u0430 MODS\'s', en: 'MODS\'s file size' },
+            ln_size_d: { ru: '\u0414\u043b\u044f \u043c\u0435\u0434\u043b\u0435\u043d\u043d\u043e\u0433\u043e \u0438\u043d\u0442\u0435\u0440\u043d\u0435\u0442\u0430: \u0431\u043e\u043b\u044c\u0448\u0438\u0435 \u0444\u0430\u0439\u043b\u044b \u043f\u0440\u043e\u043f\u0443\u0441\u043a\u0430\u044e\u0442\u0441\u044f, \u0431\u0435\u0440\u0451\u0442\u0441\u044f \u0432\u0435\u0440\u0441\u0438\u044f \u043f\u043e\u043c\u0435\u043d\u044c\u0448\u0435 \u0438\u043b\u0438 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u0439 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a. \u0420\u0430\u0437\u043c\u0435\u0440 \u0434\u043b\u044f \u0444\u0438\u043b\u044c\u043c\u0430; \u0441\u0435\u0440\u0438\u0438 \u0441\u0447\u0438\u0442\u0430\u044e\u0442\u0441\u044f \u043f\u043e \u0434\u043b\u0438\u043d\u0435 (2 \u0447\u0430\u0441\u0430 = \u0432\u0435\u0441\u044c \u0440\u0430\u0437\u043c\u0435\u0440).', en: 'For slower internet: bigger files are skipped for a smaller version or the next source. Meant for a film; an episode counts by its length (2 hours = the full size).' },
+            ln_size_any: { ru: '\u041b\u044e\u0431\u043e\u0439', en: 'Any size' },
+            ln_hdr: { ru: '\u042f\u0440\u043a\u043e\u0441\u0442\u044c HDR', en: 'HDR brightness' },
+            ln_hdr_d: { ru: '\u0414\u043b\u044f HDR \u0431\u0435\u0437 \u0434\u0430\u043d\u043d\u044b\u0445 \u043e \u044f\u0440\u043a\u043e\u0441\u0442\u0438 (FXpro, ManGo). \u041d\u0430 Dolby Vision \u043d\u0435 \u0432\u043b\u0438\u044f\u0435\u0442.', en: 'For HDR films that come without brightness data (FXpro, ManGo). Dolby Vision is not affected.' },
+            ln_hdr_std: { ru: '\u041e\u0431\u044b\u0447\u043d\u0430\u044f', en: 'Standard' },
+            ln_hdr_bright: { ru: '\u042f\u0440\u0447\u0435', en: 'Brighter' },
             ln_player_app: { ru: '\u041f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435', en: 'Player app' },
             ln_prop: { ru: '\u041f\u0440\u043e\u043f\u043e\u0440\u0446\u0438\u0438 \u0438\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430', en: 'Interface proportions' },
             ln_prop_d: { ru: '\u0420\u0430\u0437\u043c\u0435\u0440\u044b \u043c\u0435\u043d\u044e, \u043f\u043b\u0438\u0442\u043e\u043a \u0438 \u0442\u0435\u043a\u0441\u0442\u0430. \u0418\u0441\u0442\u043e\u0447\u043d\u0438\u043a\u0438 \u0438 \u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440 \u043d\u0435 \u043c\u0435\u043d\u044f\u044e\u0442\u0441\u044f.', en: 'Sizes of the menu, tiles and text. Sources and playback stay the same.' },
@@ -4194,7 +4209,7 @@
         ['details', '\u041a\u0430\u0440\u0442\u043e\u0447\u043a\u0430', 'Details screen', '\u0427\u0442\u043e \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u0432 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0435 \u0444\u0438\u043b\u044c\u043c\u0430 \u0438\u043b\u0438 \u0441\u0435\u0440\u0438\u0430\u043b\u0430.', 'What the details screen shows.',
             ['ln_ends_at', 'ln_new_episode']],
         ['watch', '\u041f\u0440\u043e\u0441\u043c\u043e\u0442\u0440', 'Watching', '\u041a\u0443\u0434\u0430 \u0432\u0435\u0434\u0451\u0442 \u043a\u043d\u043e\u043f\u043a\u0430 \u00ab\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c\u00bb \u0438 \u0441\u0435\u0440\u0438\u044f \u0432 \u0441\u043f\u0438\u0441\u043a\u0435 \u044d\u043f\u0438\u0437\u043e\u0434\u043e\u0432.', 'Where Play and an episode in the episode list take you.',
-            ['ln_play_src', 'ln_player', 'ln_dev']],
+            ['ln_play_src', 'ln_first', 'ln_second', 'ln_third', 'ln_size', 'ln_hdr', 'ln_player', 'ln_dev']],
         ['remote', '\u041a\u043d\u043e\u043f\u043a\u0438 \u043f\u0443\u043b\u044c\u0442\u0430', 'Remote buttons', '\u0426\u0432\u0435\u0442\u043d\u044b\u0435 \u043a\u043d\u043e\u043f\u043a\u0438 \u043f\u0443\u043b\u044c\u0442\u0430.', 'The coloured remote buttons.',
             ['ln_color_keys']],
         ['about', '\u041e Lampa N', 'About', '', '', []]
@@ -5191,11 +5206,12 @@
     }
     /* \u2500\u2500 The source engine: which source of a provider (MODS's, BWA, Filmix\u2026) a film starts from \u2500\u2500
        Runs behind the film's picture. The provider's own "Source" list is opened there, read and pressed:
-       best quality first (4K, 1080p, 720p), at equal quality the owner's order (MODS's, ManGo, FXpro), then the list's.
+       MODS's own source, then the second and third from Settings (FXpro, ManGo), the others by quality.
+       A source that turns out to have fewer lines than another one promises is left before its picture shows.
        A source that has nothing, won't start, plays silently or keeps stopping is left for the next one;
        after the provider's last source come the other providers, and last the player app (EMBER). */
     var SRC_TILE = '.online_modss.selector, .online-prestige.selector, .online.selector, .season-episode.selector, [class*="-lcard"].selector';
-    var SRC_FIRST = ['mods s', 'mango', 'fxpro'], PROVIDERS = ['mods', 'bwa', 'filmix'];
+    var PROVIDERS = ['mods', 'bwa', 'filmix'];
 
     function store(k) { var o = Lampa.Storage.get(k, '{}') || {}; if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { o = {}; } } return o; }
     // keeps the newest n entries ({t: time} in each)
@@ -5238,15 +5254,23 @@
     };
     // what was learnt with the web player (it couldn't play MODS's files) says nothing about the native one
     function srcFresh() {
-        if (String(Lampa.Storage.get('ln_src_v', '')) === '7') return;
+        if (String(Lampa.Storage.get('ln_src_v', '')) === '8') return;
         ['ln_src_best', 'ln_src_stat', 'ln_src_real', 'ln_src_no'].forEach(function (k) { Lampa.Storage.set(k, {}); });
-        Lampa.Storage.set('ln_src_v', '7');
+        Lampa.Storage.set('ln_src_v', '8');
     }
     // the best quality wanted: the one chosen in Lampa's settings, else all there is (Lampa's own default is 1080p)
     function qCap() {
         var own = parseInt(Lampa.Storage.get('video_quality_default', ''), 10);
         return own || ((window.AndroidJS || window.LN_NV) && NV.can() ? 2160 : parseInt(Lampa.Storage.field('video_quality_default'), 10) || 2160);
     }
+
+    // the order from Settings \u2192 Watching
+    function srcOrder() { var o = ['mods s']; [field('ln_second'), field('ln_third'), 'fxpro', 'mango'].forEach(function (x) { x = String(x || ''); if (x && o.indexOf(x) < 0) o.push(x); }); return o; }
+    function srcFast() { return field('ln_first') === 'fast'; }
+    // the biggest file of MODS's in GB; 0: any
+    function srcSize() { return parseInt(field('ln_size'), 10) || 0; }
+    // another order or size: what was learnt under the old one doesn't count
+    function srcForget() { ['ln_src_best', 'ln_src_no'].forEach(function (k) { Lampa.Storage.set(k, {}); }); }
 
     var SRC = {
         // a new film or episode; keep: the same search goes on with another provider
@@ -5287,32 +5311,35 @@
 
         read: function (items) {
             var me = this, real = store('ln_src_real'), stat = store('ln_src_stat'), best = store('ln_src_best')[this.id()], now = Date.now(), day = 864e5;
-            var cap = qCap();
+            var cap = qCap(), order = srcOrder(), fast = srcFast();
             if (best && (best.p !== this.E.prov || now - best.t > 7 * day)) best = null;
             return items.map(function (el, i) {
                 var nm = el.querySelector('.modss-src-name') || el.querySelector('.selectbox-item__title') || el, name = (nm.className && /src-name/.test(nm.className) ? nm.textContent : words(nm)).trim();
                 var all = words(el), q = qOf(all), lang = Array.prototype.map.call(el.querySelectorAll('[title]'), function (x) { return x.getAttribute('title'); }).join(' ').toLowerCase();
-                var k = me.key(name), r = real[k], st = stat[k], o = { el: el, name: name, k: k, said: q };
+                var k = me.key(name), r = real[me.id() + '|' + k], st = stat[k], o = { el: el, name: name, k: k, said: q };
                 if (r && now - r.t < 30 * day && (!q || r.h < q)) q = r.h;
                 o.q = Math.min(q || 1080, Math.max(cap, 720));
                 // a list that names its languages, and Russian isn't one of them (or a source with UA in its name)
                 o.far = lang ? !/\u0440\u0443\u0441|rus/.test(lang) : /^ua|[( ]ua[) ]?$|^uk/i.test(name);
                 o.weak = !!(st && now - st.t < 7 * day && st.bad > (st.ok || 0));
                 o.won = !!(best && best.s === k);
-                o.ord = SRC_FIRST.indexOf(normName(name)); if (me.E.prov !== 'mods' || o.ord < 0) o.ord = 10 + i;
+                o.ord = order.indexOf(normName(name)); if (me.E.prov !== 'mods' || o.ord < 0) o.ord = 10 + i;
+                o.last = fast && o.ord === 0; o.known = !!r;
                 return o;
             }).filter(function (o) { return o.name; }).map(function (o, i, l) {
                 // the owner's first source (MODS's) always goes first when nobody promises more, unless it failed for this very title in the last two hours
-                o.top = o.ord === 0 && !o.far && !me.failed(o.k) && !l.some(function (x) { return !x.far && x.q > o.q; });
+                o.top = o.ord === 0 && !fast && !o.far && !me.failed(o.k) && !l.some(function (x) { return !x.far && x.q > o.q; });
+                // the second and third from Settings: also when they don't say their quality (FXpro often doesn't), until it was seen
+                o.line = (o.ord === 1 || o.ord === 2) && !o.far && !me.failed(o.k) && (!o.said && !o.known || !l.some(function (x) { return !x.far && !x.last && x.q > o.q; })) ? 3 - o.ord : 0;
                 return o;
             }).sort(function (a, b) {
-                return (b.top - a.top) || (b.won - a.won) || (a.far - b.far) || (b.q - a.q) || (a.weak - b.weak) || (a.ord - b.ord);
+                return (a.last - b.last) || (b.top - a.top) || (b.won - a.won) || (a.far - b.far) || (b.line - a.line) || (b.q - a.q) || (a.weak - b.weak) || (a.ord - b.ord);
             });
         },
 
         // is it the owner's first source that plays now
-        first: function () { var E = this.E, c = E && E.cur; return !!(c && E.prov === 'mods' && normName(c.name).indexOf(SRC_FIRST[0]) === 0); },
-        failed: function (k) { var x = store('ln_src_no')[this.id() + '|' + k]; return !!(x && Date.now() - x.t < 72e5); },
+        first: function () { var E = this.E, c = E && E.cur; return !!(c && E.prov === 'mods' && normName(c.name).indexOf('mods s') === 0); },
+        failed: function (k) { var x = store('ln_src_no')[this.id() + '|' + k]; return !!(x && Date.now() - x.t < (x.why === 'too big' ? 7 * 864e5 : 72e5)); },
 
         // choose on this page: done(true) when the right source is on it already, done(false) when another one was pressed or nothing is left
         choose: function (R, done) {
@@ -5324,11 +5351,11 @@
                 // MODS's fills in the quality marks a moment after its list is there
                 if (E.prov === 'mods' && !E.re && !next0(l)) { E.re = 1; me.shut(); return setTimeout(function () { if (GO.on && GO.t0 === my) me.choose(R, done); }, 1200); }
                 E.list = l;
-                DEV.add(l.length + ' sources, in the order they are tried: ' + l.map(function (o) { return o.name + ' ' + (o.said || '?') + (o.q !== o.said && o.said ? '\u2192' + o.q : '') + (o.won ? ' (worked last time)' : '') + (o.weak ? ' (failed lately)' : '') + (o.far ? ' (not Russian)' : '') + (E.tried[o.k] ? ' (tried)' : ''); }).join(', '));
+                DEV.add(l.length + ' sources, in the order they are tried: ' + l.map(function (o) { return o.name + ' ' + (o.said || '?') + (o.q !== o.said && o.said ? '\u2192' + o.q : '') + (o.won ? ' (worked last time)' : '') + (o.weak ? ' (failed lately)' : '') + (o.last ? ' (Fast start: last)' : '') + (o.far ? ' (not Russian)' : '') + (E.tried[o.k] ? ' (tried)' : ''); }).join(', '));
                 // everything was tried: a source that only had less than it said is better than none
                 if (!next && E.low) { next = l.filter(function (o) { return o.k === E.low.k; })[0]; E.last = true; E.low = null; }
                 if (!next) { me.shut(); return setTimeout(function () { if (GO.on && GO.t0 === my) me.over('none'); }, 150); }
-                E.cur = next; E.n++; DEV.add('Trying ' + next.name + ' ' + (next.said || '?') + ': ' + (next.top ? 'your first source, and nobody promises more' : next.won ? 'worked last time' : E.last ? 'best of what was left' : Object.keys(E.tried).length ? 'next in order' : 'first in order')); LNT.play.srcs = (LNT.play.srcs || []).concat(next.name + ' ' + (next.q || '?'));
+                E.cur = next; E.n++; DEV.add('Trying ' + next.name + ' ' + (next.said || '?') + ': ' + (next.top ? 'your first source, and nobody promises more' : next.won ? 'worked last time' : next.line ? (next.line === 2 ? 'second' : 'third') + ' in your Settings' : E.last ? 'best of what was left' : Object.keys(E.tried).length ? 'next in order' : 'first in order')); LNT.play.srcs = (LNT.play.srcs || []).concat(next.name + ' ' + (next.q || '?'));
                 if (cur && cur === normName(next.name).slice(0, cur.length)) { me.shut(); return setTimeout(function () { done(true); }, 120); }
                 me.press(next.el); done(false);
             });
@@ -5349,7 +5376,7 @@
             if (c) {
                 E.tried[c.k] = 1;
                 var no = store('ln_src_no'); no[this.id() + '|' + c.k] = { t: Date.now(), why: why }; storeSet('ln_src_no', no, 60);
-                if (why !== 'none' && why !== 'lower') { st = store('ln_src_stat'); var s = st[c.k] || (st[c.k] = { ok: 0, bad: 0 }); s.bad++; s.t = Date.now(); storeSet('ln_src_stat', st, 80); }
+                if (why !== 'none' && why !== 'lower' && why !== 'too big') { st = store('ln_src_stat'); var s = st[c.k] || (st[c.k] = { ok: 0, bad: 0 }); s.bad++; s.t = Date.now(); storeSet('ln_src_stat', st, 80); }
             }
             else if (GO.obj) E.tried[this.key(this.shown(GO.root(GO.obj)))] = 1;
             var b = store('ln_src_best'), id = this.id();
@@ -5378,24 +5405,27 @@
             st = store('ln_src_stat'); var s = st[c.k] || (st[c.k] = { ok: 0, bad: 0 }); s.ok++; s.bad = Math.max(0, s.bad - 1); s.t = Date.now(); storeSet('ln_src_stat', st, 80);
             b = store('ln_src_best'); var was = b[this.id()];
             // m: the owner's first source is there too and promises no less, so it gets its turn again tomorrow
-            b[this.id()] = { p: E.prov, s: c.k, n: c.name, h: h, t: Date.now(), m: E.list ? E.list.some(function (o) { return o.ord === 0 && !o.far && o.k !== c.k && !E.list.some(function (x) { return !x.far && x.q > o.q; }); }) : !!(was && was.m) }; storeSet('ln_src_best', b, 200);
+            b[this.id()] = { p: E.prov, s: c.k, n: c.name, h: h, t: Date.now(), m: E.list ? E.list.some(function (o) { return o.ord === 0 && !o.last && !o.far && o.k !== c.k && !E.list.some(function (x) { return !x.far && x.q > o.q; }); }) : !!(was && was.m) }; storeSet('ln_src_best', b, 200);
             LNT.play.src = E.prov + ' \u00b7 ' + c.name;
         },
-        // before the picture shows: true when this source has clearly less than it said and a better one is left
+        // the lines this source should have: what it said, or (it said nothing) the best another one promises
+        due: function () {
+            var E = this.E, c = E && E.cur, q = 0;
+            if (!c || E.last || !E.list) return 0;
+            E.list.forEach(function (o) { if (!E.tried[o.k] && o !== c && !o.far && !o.last && o.q > q) q = o.q; });
+            return c.said ? (q > c.said * .74 ? c.said : 0) : c.line ? q : 0;
+        },
+        // before the picture shows: this source has clearly less than that
         lower: function (h) {
-            var E = this.E, c = E && E.cur;
-            if (!c || !c.said || !h || !GO.direct || E.last || h > c.said * .75) return false;
-            var r = store('ln_src_real'); r[c.k] = { h: h, t: Date.now() }; storeSet('ln_src_real', r, 80);
-            if (!E.list || !E.list.some(function (o) { return !E.tried[o.k] && o !== c && !o.far && o.q > h * 1.2; })) return false;
+            var E = this.E, c = E && E.cur, due = this.due();
+            if (!c || !h || !GO.direct || !(due || c.said) || h > (due || c.said) * .75) return false;
+            var r = store('ln_src_real'); r[this.id() + '|' + c.k] = { h: h, t: Date.now() }; storeSet('ln_src_real', r, 200);
+            if (E.last || !E.list || !E.list.some(function (o) { return !E.tried[o.k] && o !== c && !o.far && o.q > h * 1.2; })) return false;
             if (!E.low || E.low.h < h) E.low = { k: c.k, h: h };
             return true;
         },
-        // the fewest lines worth showing: less than three quarters of what the source said, while a better one is left
-        floor: function () {
-            var E = this.E, c = E && E.cur;
-            if (!c || !c.said || E.last || !E.list) return 0;
-            return E.list.some(function (o) { return !E.tried[o.k] && o !== c && !o.far && o.q > c.said * .74; }) ? Math.round(c.said * .74) : 0;
-        },
+        // the fewest lines worth showing
+        floor: function () { return Math.round(this.due() * .74); },
         // a season in the page's own filter (providers without season buttons)
         season: function (R, s, cb) {
             var me = this, btn = R.querySelector('.filter--filter'), my = GO.t0;
@@ -5456,11 +5486,13 @@
                 segments: x.segments && typeof x.segments === 'object' ? x.segments : {}
             };
         },
+        // the biggest file in MB: for a film as in Settings, an episode by its share of two hours
+        max: function (min) { var g = GO.direct && SRC.first() ? srcSize() : 0; return g ? Math.round(g * 1000 * (min ? Math.max(.2, min / 120) : 1)) : 0; },
         epInfo: function (ep) {
             var d = NP.d || {}, i = GO.eps && GO.eps.id === d.id && GO.eps[ep.s] ? GO.eps[ep.s][ep.e] : null;
             if (i) { ep.name = i.name || ep.name; ep.text = i.overview || ''; }
             return { s: ep.s, e: ep.e, line: L('\u0421', 'S') + ep.s + L(': \u042d', ': E') + ep.e + (ep.name ? L(' \u00ab' + ep.name + '\u00bb', ' \u201c' + ep.name + '\u201d') : ''), heading: ep.e + '. ' + (ep.name || L('\u0421\u0435\u0440\u0438\u044f ', 'Episode ') + ep.e),
-                tag: L(' \u0421', ' S') + ep.s + L(':\u042d', ':E') + ep.e, text: ep.text || d.overview || '', short: !GO.direct || !!(i && i.runtime && i.runtime < 5) };
+                tag: L(' \u0421', ' S') + ep.s + L(':\u042d', ':E') + ep.e, text: ep.text || d.overview || '', max: this.max(i && i.runtime || 50), short: !GO.direct || !!(i && i.runtime && i.runtime < 5) };
         },
         // the source's own list: the same film in other dubs, or the season's episodes, with links that work at once
         items: function () { return (this.list || []).filter(function (x) { return x && typeof x.url === 'string' && /^http/.test(x.url); }); },
@@ -5480,7 +5512,7 @@
             var o = Object.assign({
                 t: this.t, id: d.id ? (tv ? 't' : 'm') + d.id : '', title: titleOf(d) || this.clean(data.title), logo: logo || '', line: '', heading: '', tag: '',
                 meta: bits(metaHtml(full || d) + (full ? lengthBits(full, tv).filter(function (x) { return x.indexOf('n-age') < 0; }).join('') : '')), age: /^\d+$/.test(age) ? age + '+' : age, ageWhy: full && age ? ageWhy(full, tv) : '', text: d.overview || '',
-                pos: GO.at != null && GO.direct ? GO.at : NP.resume || 0, voices: voices, voice: voice, dubs: dubs, queue: queue,
+                pos: GO.at != null && GO.direct ? GO.at : NP.resume || 0, max: this.max(0), hdr: String(field('ln_hdr') || 'std'), voices: voices, voice: voice, dubs: dubs, queue: queue,
                 lang: /\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original|\beng\b/i.test(voice) ? ['en', 'ru'] : ['ru', 'en'], episodes: !!(ep && mine), moreLike: mine,
                 more: !!(GO.direct && SRC.more()), wait: GO.direct && SRC.first() ? 45 : 0, min: GO.direct ? SRC.floor() : 0, short: !GO.direct || !!(full && full.runtime && full.runtime < 5), ru: L('ru', 'en') === 'ru'
             }, this.part(data), ep ? this.epInfo(ep) : {});
@@ -5596,7 +5628,8 @@
                 if (GO.direct) GO.ctx = { season: r.s, episode: r.e, name: ep.name };
             }
             if (r.shown || r.again) this.save(data.timeline, r.pos, r.dur, done);
-            if (r.voice && r.voice !== this.voice && d && d.id) GO.keepVoice(r.voice);
+            if (r.fit && d && d.id) { var ft = store('ln_fit'); ft[d.id] = { n: normName(r.fit), size: srcSize(), t: Date.now() }; storeSet('ln_fit', ft, 100); }
+            if (r.voice && r.voice !== this.voice && r.voice !== r.fit && d && d.id) GO.keepVoice(r.voice);
             if (d && d.id && this.hadList != null && r.inList !== this.hadList && inList(d) !== r.inList) toggleList(d);
             if (r.shown && r.end !== 'fail') SRC.good(r.height);
             var from = GO.at; GO.at = null;
@@ -5607,7 +5640,7 @@
                 return;
             }
             // an episode from the source's list whose link is too old: a fresh one from the same source
-            if (r.end === 'fail' && r.moved && !r.shown) return GO.goTo({ season: ep.s, episode: ep.e, name: ep.name });
+            if (r.end === 'fail' && r.moved && !r.shown && r.why !== 'too big') return GO.goTo({ season: ep.s, episode: ep.e, name: ep.name });
             if (r.end === 'fail') {
                 // quietly the next source, from the same second
                 GO.on = true; GO.t0 = Date.now(); GO.at = from; if (r.shown) { GO.tf = GO.t0; GO.at = r.pos; }
@@ -5827,12 +5860,18 @@
         },
         // a film's lines are its voice-overs: the one chosen for this film, else the one used last, else the first that isn't filmed in a cinema
         film: function (files) {
-            var me = this, saved = store('ln_voice'), best = null, top = -1e9;
+            var me = this, saved = store('ln_voice'), best = null, top = -1e9, size = srcSize(), fit = store('ln_fit')[me.d.id];
+            // a version's name ("[+UKR, DV] \u0414\u0443\u0431\u043b\u044f\u0436") is on its line in pieces
+            function is(t, name) { var w = ' ' + normName(words(t)) + ' '; return !!name && (normName(me.label(t)) === name || name.split(' ').every(function (x) { return w.indexOf(' ' + x + ' ') >= 0; })); }
             this.voices = files.map(function (t) { return me.label(t); });
             files.forEach(function (t, i) {
                 var n = normName(me.label(t)), w = words(t), l = w.toLowerCase(), s = -i + qOf(w) / 10;
-                if (n && n === saved['m' + me.d.id]) s += 1000;
+                if (is(t, saved['m' + me.d.id])) s += 1000;
                 if (n && n === saved.last) s += 300;
+                // the version that was small enough last time
+                if (SRC.first() && size && fit && fit.size === size && is(t, fit.n)) s += 1500;
+                var gb = w.match(/(\d+(?:[.,]\d+)?)\s*(gb|\u0433\u0431|tb|\u0442\u0431)/i);
+                if (gb && size && parseFloat(gb[1].replace(',', '.')) * (/t|\u0442/i.test(gb[2]) ? 1000 : 1) > size) s -= 2500;
                 if (/(^|[^a-z])(ts|cam|camrip|telesync)([^a-z]|$)/i.test(w)) s -= 600;
                 if (/\u0434\u0443\u0431\u043b|dub/.test(l)) s += 40;
                 if (/\u0434\u0443\u0431\u043b|dub/.test(n)) s += 20;
@@ -7178,6 +7217,12 @@
         param('ln_prop', 'select', 'original', 'ln_prop', 'ln_prop_d', { original: 'LampaN Original', netflix: 'Netflix Reference' }, applyProp);
         param('ln_play_src', 'select', 'mods', 'ln_play_src', 'ln_play_src_d', { mods: "MODS's", torrents: t('ln_src_tor'), filmix: 'Filmix', bwa: 'BWA', online: 'Online', ask: t('ln_src_ask') });
         param('ln_player', 'select', 'web', 'ln_player', 'ln_player_d', { web: 'Lampa N', app: t('ln_player_app') });
+        var others = { fxpro: 'FXpro', mango: 'ManGo', alloha: 'Alloha', veoveo: 'VeoVeo', videx: 'ViDEX', hdvb: 'HDVB' };
+        param('ln_first', 'select', 'mods', 'ln_first', 'ln_first_d', { mods: t('ln_first_mods'), fast: t('ln_first_fast') }, srcForget);
+        param('ln_second', 'select', 'fxpro', 'ln_second', 'ln_second_d', others, srcForget);
+        param('ln_third', 'select', 'mango', 'ln_third', 'ln_third_d', others, srcForget);
+        param('ln_size', 'select', 'any', 'ln_size', 'ln_size_d', { '30': L('\u0434\u043e 30 \u0413\u0411', 'up to 30 GB'), '50': L('\u0434\u043e 50 \u0413\u0411', 'up to 50 GB'), '80': L('\u0434\u043e 80 \u0413\u0411', 'up to 80 GB'), any: t('ln_size_any') }, srcForget);
+        param('ln_hdr', 'select', 'std', 'ln_hdr', 'ln_hdr_d', { std: t('ln_hdr_std'), bright: t('ln_hdr_bright') });
         param('ln_dev', 'trigger', false, 'ln_dev', 'ln_dev_d');
         param('ln_saver', 'select', '5', 'ln_saver', 'ln_saver_d', { '0': t('ln_off'), '3': '3 ' + t('ln_min'), '5': '5 ' + t('ln_min'), '10': '10 ' + t('ln_min') });
         param('ln_ntheme', 'trigger', true, 'ln_ntheme', 'ln_ntheme_d', null, applyN);

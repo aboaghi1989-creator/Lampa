@@ -58,4 +58,4 @@ async def main():
         need(ok and L[3]['e']==4 and L[3]['voice']=='Оригинал (ENG)','an old link in the list: the same episode is asked for again, same dub')
         errs=[e for e in pg.errs if 'video id' not in e]; need(not errs,'no errors %s'%errs); await b.close()
         print('PASS' if not bad else 'FAILED: %s'%bad)
-asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())

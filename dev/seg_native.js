@@ -40,11 +40,13 @@
                 segments: x.segments && typeof x.segments === 'object' ? x.segments : {}
             };
         },
+        // the biggest file in MB: for a film as in Settings, an episode by its share of two hours
+        max: function (min) { var g = GO.direct && SRC.first() ? srcSize() : 0; return g ? Math.round(g * 1000 * (min ? Math.max(.2, min / 120) : 1)) : 0; },
         epInfo: function (ep) {
             var d = NP.d || {}, i = GO.eps && GO.eps.id === d.id && GO.eps[ep.s] ? GO.eps[ep.s][ep.e] : null;
             if (i) { ep.name = i.name || ep.name; ep.text = i.overview || ''; }
             return { s: ep.s, e: ep.e, line: L('С', 'S') + ep.s + L(': Э', ': E') + ep.e + (ep.name ? L(' «' + ep.name + '»', ' “' + ep.name + '”') : ''), heading: ep.e + '. ' + (ep.name || L('Серия ', 'Episode ') + ep.e),
-                tag: L(' С', ' S') + ep.s + L(':Э', ':E') + ep.e, text: ep.text || d.overview || '', short: !GO.direct || !!(i && i.runtime && i.runtime < 5) };
+                tag: L(' С', ' S') + ep.s + L(':Э', ':E') + ep.e, text: ep.text || d.overview || '', max: this.max(i && i.runtime || 50), short: !GO.direct || !!(i && i.runtime && i.runtime < 5) };
         },
         // the source's own list: the same film in other dubs, or the season's episodes, with links that work at once
         items: function () { return (this.list || []).filter(function (x) { return x && typeof x.url === 'string' && /^http/.test(x.url); }); },
@@ -64,7 +66,7 @@
             var o = Object.assign({
                 t: this.t, id: d.id ? (tv ? 't' : 'm') + d.id : '', title: titleOf(d) || this.clean(data.title), logo: logo || '', line: '', heading: '', tag: '',
                 meta: bits(metaHtml(full || d) + (full ? lengthBits(full, tv).filter(function (x) { return x.indexOf('n-age') < 0; }).join('') : '')), age: /^\d+$/.test(age) ? age + '+' : age, ageWhy: full && age ? ageWhy(full, tv) : '', text: d.overview || '',
-                pos: GO.at != null && GO.direct ? GO.at : NP.resume || 0, voices: voices, voice: voice, dubs: dubs, queue: queue,
+                pos: GO.at != null && GO.direct ? GO.at : NP.resume || 0, max: this.max(0), hdr: String(field('ln_hdr') || 'std'), voices: voices, voice: voice, dubs: dubs, queue: queue,
                 lang: /оригинал|original|\beng\b/i.test(voice) ? ['en', 'ru'] : ['ru', 'en'], episodes: !!(ep && mine), moreLike: mine,
                 more: !!(GO.direct && SRC.more()), wait: GO.direct && SRC.first() ? 45 : 0, min: GO.direct ? SRC.floor() : 0, short: !GO.direct || !!(full && full.runtime && full.runtime < 5), ru: L('ru', 'en') === 'ru'
             }, this.part(data), ep ? this.epInfo(ep) : {});
@@ -180,7 +182,8 @@
                 if (GO.direct) GO.ctx = { season: r.s, episode: r.e, name: ep.name };
             }
             if (r.shown || r.again) this.save(data.timeline, r.pos, r.dur, done);
-            if (r.voice && r.voice !== this.voice && d && d.id) GO.keepVoice(r.voice);
+            if (r.fit && d && d.id) { var ft = store('ln_fit'); ft[d.id] = { n: normName(r.fit), size: srcSize(), t: Date.now() }; storeSet('ln_fit', ft, 100); }
+            if (r.voice && r.voice !== this.voice && r.voice !== r.fit && d && d.id) GO.keepVoice(r.voice);
             if (d && d.id && this.hadList != null && r.inList !== this.hadList && inList(d) !== r.inList) toggleList(d);
             if (r.shown && r.end !== 'fail') SRC.good(r.height);
             var from = GO.at; GO.at = null;
@@ -191,7 +194,7 @@
                 return;
             }
             // an episode from the source's list whose link is too old: a fresh one from the same source
-            if (r.end === 'fail' && r.moved && !r.shown) return GO.goTo({ season: ep.s, episode: ep.e, name: ep.name });
+            if (r.end === 'fail' && r.moved && !r.shown && r.why !== 'too big') return GO.goTo({ season: ep.s, episode: ep.e, name: ep.name });
             if (r.end === 'fail') {
                 // quietly the next source, from the same second
                 GO.on = true; GO.t0 = Date.now(); GO.at = from; if (r.shown) { GO.tf = GO.t0; GO.at = r.pos; }

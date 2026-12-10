@@ -25,7 +25,7 @@ async def main():
             return b,pg,J,wait,v,log,t
         S=lambda n,q='',m='ok',l='': dict(n=n,q=q,m=m,l=l)
         b,pg,J,wait,v,log,t=await case('best quality, owner\'s order',[S('VeoVeo','FHD'),S('Alloha','4K'),S('ManGo','4K'),S('FXpro'),S('UaFlix','4K',l='Українська')])
-        need(log==['ManGo'],'4K, and ManGo before Alloha'); need(await J('SEEN')==0,'the list was never seen')
+        need(log==['FXpro','ManGo'],'FXpro first after MODS\'s (it says no quality); it has only 1080p, so ManGo\'s 4K before Alloha'); need(await J('SEEN')==0,'the list was never seen')
         need(v and 'q=2160p' in v['u'],'in 4K')
         # again: what worked is taken without opening the list
         await pg.keyboard.press('Backspace'); await pg.wait_for_timeout(700); await pg.keyboard.press('Backspace'); await wait("(Lampa.Activity.active()||{}).component=='lampa_n_app'",10); await pg.wait_for_timeout(1500)

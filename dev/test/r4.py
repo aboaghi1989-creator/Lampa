@@ -24,14 +24,14 @@ async def main():
         need(await wait(home),'Back ends in Lampa N'); L=await J('LAUNCH')
         from urllib.parse import unquote
         us=[unquote(x['url']) for x in L]; print('     ',us,[x['pos'] for x in L])
-        need("MODS's" in us[0] and 'ManGo' in us[1] and 'FXpro' in us[2] and all('2160p' in u for u in us),'4K each time, in the owner\'s order'); need(L[2]['pos']==600,'the third goes on from the second the other stopped')
+        need("MODS's" in us[0] and 'FXpro' in us[1] and 'ManGo' in us[2] and all('2160p' in u for u in us),'4K each time, in the owner\'s order'); need(L[2]['pos']==600,'the third goes on from the second the other stopped')
         need(L[0]['title'] and L[0]['meta'] and L[0]['voices']==['Дубляж','Оригинал'] and L[0]['voice']=='Дубляж' and len(L[0]['q'])==2 and L[0]['more'],'title, details, versions and qualities go along')
         tl=await J("Lampa.Timeline.view('film'+JSON.parse('%s'.slice(1)))"%L[0]['id']); need(tl['time']==900 and tl['percent']==15,'the place is saved %s'%[tl['time'],tl['percent']])
         need(await J("(Lampa.Favorite.get({type:'book'})||[]).length")==1,'My list as chosen in the player')
         # again: straight from what worked; another version, then the end
-        await pg.wait_for_timeout(1200); await J("LAUNCH=[];MX.start=3;MX.menus=0;PLAN.push({end:'voice',extra:'Оригинал',pos:1000},{end:'ended',pos:6000})")
+        await pg.wait_for_timeout(1200); await J("LAUNCH=[];MX.start=2;MX.menus=0;PLAN.push({end:'voice',extra:'Оригинал',pos:1000},{end:'ended',pos:6000})")
         await pg.keyboard.press('Enter'); need(await wait("LAUNCH.length==2"),'another version starts'); L=await J('LAUNCH')
-        need(L[0]['pos']==900 and await J('MX.menus')==0 and 'FXpro' in L[0]['url'],'resumes, from the source that worked, without the list'); need(L[1]['voice']=='Оригинал' and L[1]['pos']==1000 and L[1]['lang'][0]=='en','the other version from the same second')
+        need(L[0]['pos']==900 and await J('MX.menus')==0 and 'ManGo' in L[0]['url'],'resumes, from the source that worked, without the list'); need(L[1]['voice']=='Оригинал' and L[1]['pos']==1000 and L[1]['lang'][0]=='en','the other version from the same second')
         need(await wait(home),'the end: back in Lampa N'); errs=[e for e in pg.errs if 'video id' not in e]; need(not errs,'no errors %s'%errs); await b.close()
         # a series: the next episode, then the episode list
         b,pg=await setup(p); J=pg.evaluate; await J(NVJ)

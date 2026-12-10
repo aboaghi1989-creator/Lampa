@@ -191,7 +191,7 @@ class PlayerActivity : Activity() {
         val v = p?.videoFormat; val a = p?.audioFormat
         Report.set(film.token, JSONObject().put("state", state).put("end", end).put("why", why).put("extra", extra)
             .put("pos", position() / 1000.0).put("dur", duration() / 1000.0).put("shown", shown).put("again", again).put("front", front).put("ms", readyMs).put("inList", listed)
-            .put("moved", moves > 0).put("s", film.season).put("e", film.episode).put("done", done).put("voice", film.voice)
+            .put("moved", moves > 0).put("s", film.season).put("e", film.episode).put("done", done).put("voice", film.voice).put("fit", fit)
             .put("height", v?.let { maxOf(it.height, (it.width / 1.778f).roundToInt()) } ?: 0)
             .put("fmt", listOfNotNull(v?.let { "${it.width}x${it.height} ${short(it)}${if (hdr(it)) " HDR" else ""}" }, a?.let { short(it) + " " + it.channelCount }).joinToString(" · "))
             .put("frames", p?.videoDecoderCounters?.let { it.ensureUpdated(); it.renderedOutputBufferCount } ?: 0).put("lost", lost()).toString())
@@ -239,6 +239,29 @@ class PlayerActivity : Activity() {
         }
     }
 
+    /** Too big for the size in Settings: a smaller version of the same film, else the next source. */
+    private var fitting = false
+    private var fit = ""
+    private fun smaller(size: Long) {
+        fitting = true
+        val from = film; val list = film.versions().take(8)
+        Log.i(TAG, "size: ${size / 1000} GB, allowed ${film.max / 1000} GB, ${list.size} other versions")
+        if (list.isEmpty()) { leave("fail", "too big"); return }
+        // the server is free for the questions
+        p?.stop(); dropAhead()
+        h.removeCallbacks(late)
+        val all = ArrayList<Fit.Version>(); var open = list.size; var over = false; var calls = emptyList<okhttp3.Call>()
+        val end = Runnable {
+            if (over || closed || film !== from) return@Runnable
+            over = true; calls.forEach { it.cancel() }
+            val b = Fit.best(from.voice, from.max, all)
+            Log.i(TAG, "size: " + all.joinToString { "${it.film.voice} ${it.size / 1000} GB" } + " → " + (b?.film?.voice ?: "none is small enough"))
+            if (b == null) leave("fail", "too big") else { fit = b.film.voice; opened = SystemClock.elapsedRealtime(); play(b.film, startAt); h.postDelayed(late, wait()) }
+        }
+        calls = Fit.ask(Again(http), list, ::sent) { f, mb -> h.post { if (mb > 0) all += Fit.Version(f, mb); if (--open == 0) end.run() else if (mb in 1..from.max) h.postDelayed(end, 4_000) } }
+        h.postDelayed(end, 18_000)
+    }
+
     private fun dub(name: String) {
         val f = film.dub(name)
         if (f == null) { leave("voice", extra = name); return }
@@ -253,7 +276,7 @@ class PlayerActivity : Activity() {
         if (f == null) { leave("next"); return }
         done.put(JSONObject().put("s", film.season).put("e", film.episode).put("pos", position() / 1000.0).put("dur", duration() / 1000.0))
         Log.i(TAG, "next episode from the source's list")
-        before = null; moves++; noThen = false
+        before = null; moves++; noThen = false; fitting = false
         set(""); h.removeCallbacks(ageOff); h.removeCallbacks(late)
         (ui.parent as FrameLayout).let { r -> r.removeView(ui); ui = Ui(this, k, f); r.addView(ui, FrameLayout.LayoutParams(Kit.M, Kit.M)) }
         // black until its first picture
@@ -308,7 +331,9 @@ class PlayerActivity : Activity() {
         val files = DefaultDataSource.Factory(this, web); net = files
         val load = DefaultLoadControl.Builder().setBufferDurationsMs(40_000, 120_000, 1_500, 4_000).setTargetBufferBytes(BUFFER).setPrioritizeTimeOverSizeThresholds(false).build()
         // the TV's own decoders first (they draw on the panel); ours for sound the TV doesn't know
-        val renderers = NextRenderersFactory(this).setEnableDecoderFallback(true).setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+        val renderers = object : NextRenderersFactory(this@PlayerActivity) {
+            override fun getCodecAdapterFactory() = Hdr(super.getCodecAdapterFactory(), { film.brighter }) { Log.i(TAG, it) }
+        }.setEnableDecoderFallback(true).setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
         val select = DefaultTrackSelector(this).apply {
             setParameters(buildUponParameters()
                 // always the film's best picture: never fitted to the 1080p menus, never lowered by itself
@@ -448,7 +473,7 @@ class PlayerActivity : Activity() {
         if (!on) return
         val pl = p ?: return; val v = pl.videoFormat; val s = pl.audioFormat
         val t = listOfNotNull(film.voice.ifEmpty { null }, v?.let { "${it.width}x${it.height} ${short(it)}${if (hdr(it)) " HDR" else ""}" + (if (it.frameRate > 0) " ${"%.0f".format(it.frameRate)} fps" else "") + (if (it.bitrate > 0) " ${it.bitrate / 1_000_000} Mbit/s" else "") },
-            s?.let { "${short(it)} ${it.channelCount} ch" }, film.tr("старт ", "started in ") + "%.1f s".format(readyMs / 1000f), film.tr("запас ", "buffer ") + "${(pl.totalBufferedDuration / 1000)} s", film.tr("потеряно кадров ", "pictures lost ") + lost()).joinToString(" · ")
+            s?.let { "${short(it)} ${it.channelCount} ch" }, now?.head?.total?.takeIf { it > 0 }?.let { "%.1f GB".format(it / 1e9) }, film.tr("старт ", "started in ") + "%.1f s".format(readyMs / 1000f), film.tr("запас ", "buffer ") + "${(pl.totalBufferedDuration / 1000)} s", film.tr("потеряно кадров ", "pictures lost ") + lost()).joinToString(" · ")
         if (ui.devLive.text.toString() != t) ui.devLive.text = t
     }
 
@@ -475,6 +500,7 @@ class PlayerActivity : Activity() {
         override fun run() {
             h.postDelayed(this, 200)
             val pl = p ?: return
+            if (!shown && !closed && !asleep && film.max > 0 && !fitting) now?.head?.total?.let { if (it / 1_000_000 > film.max) { smaller(it / 1_000_000); return } }
             // asked four times and not even the file's beginning came: it won't
             if (!shown && !closed && !asleep && film.more && now?.let { it.head.total < 0 && SystemClock.elapsedRealtime() - opened > 22_000 } == true) { leave("fail", "no answer"); return }
             if (!shown || closed) return

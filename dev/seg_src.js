@@ -1,10 +1,11 @@
     /* ── The source engine: which source of a provider (MODS's, BWA, Filmix…) a film starts from ──
        Runs behind the film's picture. The provider's own "Source" list is opened there, read and pressed:
-       best quality first (4K, 1080p, 720p), at equal quality the owner's order (MODS's, ManGo, FXpro), then the list's.
+       MODS's own source, then the second and third from Settings (FXpro, ManGo), the others by quality.
+       A source that turns out to have fewer lines than another one promises is left before its picture shows.
        A source that has nothing, won't start, plays silently or keeps stopping is left for the next one;
        after the provider's last source come the other providers, and last the player app (EMBER). */
     var SRC_TILE = '.online_modss.selector, .online-prestige.selector, .online.selector, .season-episode.selector, [class*="-lcard"].selector';
-    var SRC_FIRST = ['mods s', 'mango', 'fxpro'], PROVIDERS = ['mods', 'bwa', 'filmix'];
+    var PROVIDERS = ['mods', 'bwa', 'filmix'];
 
     function store(k) { var o = Lampa.Storage.get(k, '{}') || {}; if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { o = {}; } } return o; }
     // keeps the newest n entries ({t: time} in each)
@@ -47,15 +48,23 @@
     };
     // what was learnt with the web player (it couldn't play MODS's files) says nothing about the native one
     function srcFresh() {
-        if (String(Lampa.Storage.get('ln_src_v', '')) === '7') return;
+        if (String(Lampa.Storage.get('ln_src_v', '')) === '8') return;
         ['ln_src_best', 'ln_src_stat', 'ln_src_real', 'ln_src_no'].forEach(function (k) { Lampa.Storage.set(k, {}); });
-        Lampa.Storage.set('ln_src_v', '7');
+        Lampa.Storage.set('ln_src_v', '8');
     }
     // the best quality wanted: the one chosen in Lampa's settings, else all there is (Lampa's own default is 1080p)
     function qCap() {
         var own = parseInt(Lampa.Storage.get('video_quality_default', ''), 10);
         return own || ((window.AndroidJS || window.LN_NV) && NV.can() ? 2160 : parseInt(Lampa.Storage.field('video_quality_default'), 10) || 2160);
     }
+
+    // the order from Settings → Watching
+    function srcOrder() { var o = ['mods s']; [field('ln_second'), field('ln_third'), 'fxpro', 'mango'].forEach(function (x) { x = String(x || ''); if (x && o.indexOf(x) < 0) o.push(x); }); return o; }
+    function srcFast() { return field('ln_first') === 'fast'; }
+    // the biggest file of MODS's in GB; 0: any
+    function srcSize() { return parseInt(field('ln_size'), 10) || 0; }
+    // another order or size: what was learnt under the old one doesn't count
+    function srcForget() { ['ln_src_best', 'ln_src_no'].forEach(function (k) { Lampa.Storage.set(k, {}); }); }
 
     var SRC = {
         // a new film or episode; keep: the same search goes on with another provider
@@ -96,32 +105,35 @@
 
         read: function (items) {
             var me = this, real = store('ln_src_real'), stat = store('ln_src_stat'), best = store('ln_src_best')[this.id()], now = Date.now(), day = 864e5;
-            var cap = qCap();
+            var cap = qCap(), order = srcOrder(), fast = srcFast();
             if (best && (best.p !== this.E.prov || now - best.t > 7 * day)) best = null;
             return items.map(function (el, i) {
                 var nm = el.querySelector('.modss-src-name') || el.querySelector('.selectbox-item__title') || el, name = (nm.className && /src-name/.test(nm.className) ? nm.textContent : words(nm)).trim();
                 var all = words(el), q = qOf(all), lang = Array.prototype.map.call(el.querySelectorAll('[title]'), function (x) { return x.getAttribute('title'); }).join(' ').toLowerCase();
-                var k = me.key(name), r = real[k], st = stat[k], o = { el: el, name: name, k: k, said: q };
+                var k = me.key(name), r = real[me.id() + '|' + k], st = stat[k], o = { el: el, name: name, k: k, said: q };
                 if (r && now - r.t < 30 * day && (!q || r.h < q)) q = r.h;
                 o.q = Math.min(q || 1080, Math.max(cap, 720));
                 // a list that names its languages, and Russian isn't one of them (or a source with UA in its name)
                 o.far = lang ? !/рус|rus/.test(lang) : /^ua|[( ]ua[) ]?$|^uk/i.test(name);
                 o.weak = !!(st && now - st.t < 7 * day && st.bad > (st.ok || 0));
                 o.won = !!(best && best.s === k);
-                o.ord = SRC_FIRST.indexOf(normName(name)); if (me.E.prov !== 'mods' || o.ord < 0) o.ord = 10 + i;
+                o.ord = order.indexOf(normName(name)); if (me.E.prov !== 'mods' || o.ord < 0) o.ord = 10 + i;
+                o.last = fast && o.ord === 0; o.known = !!r;
                 return o;
             }).filter(function (o) { return o.name; }).map(function (o, i, l) {
                 // the owner's first source (MODS's) always goes first when nobody promises more, unless it failed for this very title in the last two hours
-                o.top = o.ord === 0 && !o.far && !me.failed(o.k) && !l.some(function (x) { return !x.far && x.q > o.q; });
+                o.top = o.ord === 0 && !fast && !o.far && !me.failed(o.k) && !l.some(function (x) { return !x.far && x.q > o.q; });
+                // the second and third from Settings: also when they don't say their quality (FXpro often doesn't), until it was seen
+                o.line = (o.ord === 1 || o.ord === 2) && !o.far && !me.failed(o.k) && (!o.said && !o.known || !l.some(function (x) { return !x.far && !x.last && x.q > o.q; })) ? 3 - o.ord : 0;
                 return o;
             }).sort(function (a, b) {
-                return (b.top - a.top) || (b.won - a.won) || (a.far - b.far) || (b.q - a.q) || (a.weak - b.weak) || (a.ord - b.ord);
+                return (a.last - b.last) || (b.top - a.top) || (b.won - a.won) || (a.far - b.far) || (b.line - a.line) || (b.q - a.q) || (a.weak - b.weak) || (a.ord - b.ord);
             });
         },
 
         // is it the owner's first source that plays now
-        first: function () { var E = this.E, c = E && E.cur; return !!(c && E.prov === 'mods' && normName(c.name).indexOf(SRC_FIRST[0]) === 0); },
-        failed: function (k) { var x = store('ln_src_no')[this.id() + '|' + k]; return !!(x && Date.now() - x.t < 72e5); },
+        first: function () { var E = this.E, c = E && E.cur; return !!(c && E.prov === 'mods' && normName(c.name).indexOf('mods s') === 0); },
+        failed: function (k) { var x = store('ln_src_no')[this.id() + '|' + k]; return !!(x && Date.now() - x.t < (x.why === 'too big' ? 7 * 864e5 : 72e5)); },
 
         // choose on this page: done(true) when the right source is on it already, done(false) when another one was pressed or nothing is left
         choose: function (R, done) {
@@ -133,11 +145,11 @@
                 // MODS's fills in the quality marks a moment after its list is there
                 if (E.prov === 'mods' && !E.re && !next0(l)) { E.re = 1; me.shut(); return setTimeout(function () { if (GO.on && GO.t0 === my) me.choose(R, done); }, 1200); }
                 E.list = l;
-                DEV.add(l.length + ' sources, in the order they are tried: ' + l.map(function (o) { return o.name + ' ' + (o.said || '?') + (o.q !== o.said && o.said ? '→' + o.q : '') + (o.won ? ' (worked last time)' : '') + (o.weak ? ' (failed lately)' : '') + (o.far ? ' (not Russian)' : '') + (E.tried[o.k] ? ' (tried)' : ''); }).join(', '));
+                DEV.add(l.length + ' sources, in the order they are tried: ' + l.map(function (o) { return o.name + ' ' + (o.said || '?') + (o.q !== o.said && o.said ? '→' + o.q : '') + (o.won ? ' (worked last time)' : '') + (o.weak ? ' (failed lately)' : '') + (o.last ? ' (Fast start: last)' : '') + (o.far ? ' (not Russian)' : '') + (E.tried[o.k] ? ' (tried)' : ''); }).join(', '));
                 // everything was tried: a source that only had less than it said is better than none
                 if (!next && E.low) { next = l.filter(function (o) { return o.k === E.low.k; })[0]; E.last = true; E.low = null; }
                 if (!next) { me.shut(); return setTimeout(function () { if (GO.on && GO.t0 === my) me.over('none'); }, 150); }
-                E.cur = next; E.n++; DEV.add('Trying ' + next.name + ' ' + (next.said || '?') + ': ' + (next.top ? 'your first source, and nobody promises more' : next.won ? 'worked last time' : E.last ? 'best of what was left' : Object.keys(E.tried).length ? 'next in order' : 'first in order')); LNT.play.srcs = (LNT.play.srcs || []).concat(next.name + ' ' + (next.q || '?'));
+                E.cur = next; E.n++; DEV.add('Trying ' + next.name + ' ' + (next.said || '?') + ': ' + (next.top ? 'your first source, and nobody promises more' : next.won ? 'worked last time' : next.line ? (next.line === 2 ? 'second' : 'third') + ' in your Settings' : E.last ? 'best of what was left' : Object.keys(E.tried).length ? 'next in order' : 'first in order')); LNT.play.srcs = (LNT.play.srcs || []).concat(next.name + ' ' + (next.q || '?'));
                 if (cur && cur === normName(next.name).slice(0, cur.length)) { me.shut(); return setTimeout(function () { done(true); }, 120); }
                 me.press(next.el); done(false);
             });
@@ -158,7 +170,7 @@
             if (c) {
                 E.tried[c.k] = 1;
                 var no = store('ln_src_no'); no[this.id() + '|' + c.k] = { t: Date.now(), why: why }; storeSet('ln_src_no', no, 60);
-                if (why !== 'none' && why !== 'lower') { st = store('ln_src_stat'); var s = st[c.k] || (st[c.k] = { ok: 0, bad: 0 }); s.bad++; s.t = Date.now(); storeSet('ln_src_stat', st, 80); }
+                if (why !== 'none' && why !== 'lower' && why !== 'too big') { st = store('ln_src_stat'); var s = st[c.k] || (st[c.k] = { ok: 0, bad: 0 }); s.bad++; s.t = Date.now(); storeSet('ln_src_stat', st, 80); }
             }
             else if (GO.obj) E.tried[this.key(this.shown(GO.root(GO.obj)))] = 1;
             var b = store('ln_src_best'), id = this.id();
@@ -187,24 +199,27 @@
             st = store('ln_src_stat'); var s = st[c.k] || (st[c.k] = { ok: 0, bad: 0 }); s.ok++; s.bad = Math.max(0, s.bad - 1); s.t = Date.now(); storeSet('ln_src_stat', st, 80);
             b = store('ln_src_best'); var was = b[this.id()];
             // m: the owner's first source is there too and promises no less, so it gets its turn again tomorrow
-            b[this.id()] = { p: E.prov, s: c.k, n: c.name, h: h, t: Date.now(), m: E.list ? E.list.some(function (o) { return o.ord === 0 && !o.far && o.k !== c.k && !E.list.some(function (x) { return !x.far && x.q > o.q; }); }) : !!(was && was.m) }; storeSet('ln_src_best', b, 200);
+            b[this.id()] = { p: E.prov, s: c.k, n: c.name, h: h, t: Date.now(), m: E.list ? E.list.some(function (o) { return o.ord === 0 && !o.last && !o.far && o.k !== c.k && !E.list.some(function (x) { return !x.far && x.q > o.q; }); }) : !!(was && was.m) }; storeSet('ln_src_best', b, 200);
             LNT.play.src = E.prov + ' · ' + c.name;
         },
-        // before the picture shows: true when this source has clearly less than it said and a better one is left
+        // the lines this source should have: what it said, or (it said nothing) the best another one promises
+        due: function () {
+            var E = this.E, c = E && E.cur, q = 0;
+            if (!c || E.last || !E.list) return 0;
+            E.list.forEach(function (o) { if (!E.tried[o.k] && o !== c && !o.far && !o.last && o.q > q) q = o.q; });
+            return c.said ? (q > c.said * .74 ? c.said : 0) : c.line ? q : 0;
+        },
+        // before the picture shows: this source has clearly less than that
         lower: function (h) {
-            var E = this.E, c = E && E.cur;
-            if (!c || !c.said || !h || !GO.direct || E.last || h > c.said * .75) return false;
-            var r = store('ln_src_real'); r[c.k] = { h: h, t: Date.now() }; storeSet('ln_src_real', r, 80);
-            if (!E.list || !E.list.some(function (o) { return !E.tried[o.k] && o !== c && !o.far && o.q > h * 1.2; })) return false;
+            var E = this.E, c = E && E.cur, due = this.due();
+            if (!c || !h || !GO.direct || !(due || c.said) || h > (due || c.said) * .75) return false;
+            var r = store('ln_src_real'); r[this.id() + '|' + c.k] = { h: h, t: Date.now() }; storeSet('ln_src_real', r, 200);
+            if (E.last || !E.list || !E.list.some(function (o) { return !E.tried[o.k] && o !== c && !o.far && o.q > h * 1.2; })) return false;
             if (!E.low || E.low.h < h) E.low = { k: c.k, h: h };
             return true;
         },
-        // the fewest lines worth showing: less than three quarters of what the source said, while a better one is left
-        floor: function () {
-            var E = this.E, c = E && E.cur;
-            if (!c || !c.said || E.last || !E.list) return 0;
-            return E.list.some(function (o) { return !E.tried[o.k] && o !== c && !o.far && o.q > c.said * .74; }) ? Math.round(c.said * .74) : 0;
-        },
+        // the fewest lines worth showing
+        floor: function () { return Math.round(this.due() * .74); },
         // a season in the page's own filter (providers without season buttons)
         season: function (R, s, cb) {
             var me = this, btn = R.querySelector('.filter--filter'), my = GO.t0;
