@@ -56,7 +56,7 @@
             c.querySelector('.n-load__bg').style.backgroundImage = src ? 'url("' + src + '")' : '';
         },
         // how long each step took (shown in About)
-        mark: function (w) { if (LNT.play && LNT.play.t) LNT.play.t.push(w + ' ' + ((Date.now() - this.tf) / 1000).toFixed(1)); },
+        mark: function (w) { if (w === 'page') DEV.add('The source’s page is open'); if (LNT.play && LNT.play.t) LNT.play.t.push(w + ' ' + ((Date.now() - this.tf) / 1000).toFixed(1)); },
         done: function () { this.on = false; clearTimeout(this.limit); this.cover(false); },
         root: function (obj) { var r = obj && obj.activity && obj.activity.render ? obj.activity.render() : null; r = r && r.jquery ? r[0] : r; return r || document; },
         // a page of the source opened
@@ -92,7 +92,7 @@
                     var btn = SRC.button(R), b = store('ln_src_best')[SRC.id()], now = btn && SRC.shown(R);
                     if (change) return choose();
                     // what worked for this title last time is on the page already
-                    if (b && now && b.p === E.prov && b.s === SRC.key(now) && Date.now() - b.t < 7 * 864e5) { chosen = true; E.cur = { k: b.s, name: now, said: 0 }; }
+                    if (b && now && b.p === E.prov && b.s === SRC.key(now) && Date.now() - b.t < 7 * 864e5) { chosen = true; E.cur = { k: b.s, name: now, said: 0 }; DEV.add('Trying ' + now + ': worked last time and is on the page already'); }
                     else if (files.length || dirs.length || n > 30) {
                         if (btn && ++ready > 1) return choose();
                         if (!btn && ++ready > 3) chosen = true; // a provider without a list
@@ -177,8 +177,16 @@
             }
             return null;
         },
+        // for dev mode: what the source's page offers
+        trace: function (t, R) {
+            var me = this, l = Array.prototype.slice.call(R.querySelectorAll(SRC_TILE)), i = l.indexOf(t);
+            var b = Array.prototype.map.call(R.querySelectorAll('.simple-button, [class*="chip"].selector'), function (x) { return words(x); }).filter(Boolean);
+            DEV.add('Buttons: ' + b.slice(0, 14).join(' | '));
+            DEV.add(l.length + ' lines: ' + l.slice(0, 10).map(function (x) { return words(x).slice(0, 60); }).join(' | '));
+            DEV.add('Pressed line ' + (i + 1) + ': ' + words(t).slice(0, 80));
+        },
         press: function (t, R) {
-            LNT.play.how = 'pressed'; this.mark('line'); this.voice = this.ctx ? '' : this.label(t);
+            LNT.play.how = 'pressed'; this.mark('line'); this.trace(t, R); this.voice = this.ctx ? '' : this.label(t);
             try { Lampa.Controller.collectionFocus(t, $(R)); } catch (e) {}
             try { $(t).trigger('hover:focus'); } catch (e) {}
             setTimeout(function () { try { $(t).trigger('hover:enter'); } catch (e) {} }, 150);
@@ -193,7 +201,7 @@
             if (typeof saved === 'string') { try { saved = JSON.parse(saved); } catch (e) { saved = {}; } }
             saved['m' + this.d.id] = n; saved.last = n;
             Lampa.Storage.set('ln_voice', saved);
-            this.on = true; this.t0 = Date.now(); this.cover(true);
+            this.on = true; this.t0 = this.tf = Date.now(); this.cover(true); DEV.clear(); DEV.add('Other dub: ' + name);
             NP.quit(function () { setTimeout(function () { me.page(obj); }, 300); });
         },
         // an episode the running list doesn't hold (the next season): its line on the same source's page
@@ -289,6 +297,9 @@
             P.play = function (data) {
                 // On a TV the web view can't play films well: it loses half the pictures (measured on the TCL, WebView 158, even at
                 // 720p with nothing else on the page) and paints 1080p at most. A player app draws straight on the panel.
+                // something else than the film Lampa N started (a trailer, a source's own page): that film has nothing to do with it
+                var act = Lampa.Activity.active && Lampa.Activity.active();
+                if (!GO.on && GO.direct && act !== GO.obj) GO.direct = false;
                 var tv = !me.toApp && (window.AndroidJS || window.LN_NV) && !window.LN_WEB && me.want(data);
                 if (tv && NV.can()) { NV.play(data); return; }
                 var app = me.toApp || !!tv, as = function (x) { try { if (P.runas) P.runas(x); } catch (e) {} };
@@ -306,6 +317,10 @@
                 return r;
             };
             P.play.n_wrap = true;
+            // the source's own list of episodes comes right after the film
+            var list = P.playlist;
+            if (list) P.playlist = function (l) { if (NV.on && l && l.length) NV.list = l; return list.apply(this, arguments); };
+            setTimeout(function () { NV.recover(); }, 4000);
             var l = P.listener, V = Lampa.PlayerVideo;
             l.follow('create', function (e) { if (me.armed && e && e.data) me.fit(e.data); });
             l.follow('start', function (d) { if (me.armed) me.open(d); });

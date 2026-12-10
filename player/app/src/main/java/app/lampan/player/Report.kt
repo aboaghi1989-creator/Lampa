@@ -1,5 +1,7 @@
 package app.lampan.player
 
+import android.content.Context
+import android.content.SharedPreferences
 import android.util.Log
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -13,11 +15,16 @@ import kotlin.concurrent.thread
 object Report {
     const val PORT = 47811
     private val all = ConcurrentHashMap<String, String>()
+    private var kept: SharedPreferences? = null
+
+    /** The last film's report outlives the app: the TV may close it in the middle of a film. */
+    fun keep(c: Context) { kept = c.getSharedPreferences("report", Context.MODE_PRIVATE).also { k -> k.getString("t", null)?.let { all[it] = k.getString("r", "").orEmpty() } } }
 
     fun set(token: String, json: String) {
         if (token.length < 8) return
         if (all.size > 20) all.clear()
         all[token] = json
+        kept?.edit()?.putString("t", token)?.putString("r", json)?.apply()
     }
 
     fun answer(request: String): String {

@@ -724,7 +724,7 @@
         ['details', 'Карточка', 'Details screen', 'Что показывать в карточке фильма или сериала.', 'What the details screen shows.',
             ['ln_ends_at', 'ln_new_episode']],
         ['watch', 'Просмотр', 'Watching', 'Куда ведёт кнопка «Смотреть» и серия в списке эпизодов.', 'Where Play and an episode in the episode list take you.',
-            ['ln_play_src', 'ln_player']],
+            ['ln_play_src', 'ln_player', 'ln_dev']],
         ['remote', 'Кнопки пульта', 'Remote buttons', 'Цветные кнопки пульта.', 'The coloured remote buttons.',
             ['ln_color_keys']],
         ['about', 'О Lampa N', 'About', '', '', []]

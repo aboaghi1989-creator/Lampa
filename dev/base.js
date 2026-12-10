@@ -198,6 +198,8 @@
             ln_vol_full: { ru: '\u0413\u0440\u043e\u043c\u043a\u043e', en: 'Full' },
             ln_player: { ru: 'Плеер', en: 'Player' },
             ln_player_d: { ru: '\u041f\u043b\u0435\u0435\u0440 Lampa N (\u043f\u043e\u043b\u043d\u043e\u0435 \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u043e, \u0432\u0441\u0435 \u0444\u043e\u0440\u043c\u0430\u0442\u044b) \u0438\u043b\u0438 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435, \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u0435 \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445 Lampa. \u0422\u043e\u0440\u0440\u0435\u043d\u0442\u044b \u0432\u0441\u0435\u0433\u0434\u0430 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435.', en: 'The Lampa N player (full quality, all formats), or the app chosen in Lampa settings. Torrents always use the app.' },
+            ln_dev: { ru: '\u0420\u0435\u0436\u0438\u043c \u0440\u0430\u0437\u0440\u0430\u0431\u043e\u0442\u0447\u0438\u043a\u0430', en: 'Dev mode' },
+            ln_dev_d: { ru: '\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442, \u043a\u0430\u043a\u043e\u0439 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0432\u044b\u0431\u0440\u0430\u043d \u0438 \u043f\u043e\u0447\u0435\u043c\u0443: \u043f\u043e\u043a\u0430 \u0444\u0438\u043b\u044c\u043c \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f, \u0432 \u043d\u0430\u0447\u0430\u043b\u0435 \u0444\u0438\u043b\u044c\u043c\u0430 \u0438 \u0432\u043c\u0435\u0441\u0442\u0435 \u0441 \u043a\u043d\u043e\u043f\u043a\u0430\u043c\u0438 \u043f\u043b\u0435\u0435\u0440\u0430.', en: 'Shows which source was chosen and why: while a film opens, when it starts and together with the player\u2019s buttons.' },
             ln_player_app: { ru: 'Приложение', en: 'Player app' },
             ln_prop: { ru: 'Пропорции интерфейса', en: 'Interface proportions' },
             ln_prop_d: { ru: 'Размеры меню, плиток и текста. Источники и просмотр не меняются.', en: 'Sizes of the menu, tiles and text. Sources and playback stay the same.' },
@@ -3325,6 +3327,7 @@
         param('ln_prop', 'select', 'original', 'ln_prop', 'ln_prop_d', { original: 'LampaN Original', netflix: 'Netflix Reference' }, applyProp);
         param('ln_play_src', 'select', 'mods', 'ln_play_src', 'ln_play_src_d', { mods: "MODS's", torrents: t('ln_src_tor'), filmix: 'Filmix', bwa: 'BWA', online: 'Online', ask: t('ln_src_ask') });
         param('ln_player', 'select', 'web', 'ln_player', 'ln_player_d', { web: 'Lampa N', app: t('ln_player_app') });
+        param('ln_dev', 'trigger', false, 'ln_dev', 'ln_dev_d');
         param('ln_saver', 'select', '5', 'ln_saver', 'ln_saver_d', { '0': t('ln_off'), '3': '3 ' + t('ln_min'), '5': '5 ' + t('ln_min'), '10': '10 ' + t('ln_min') });
         param('ln_ntheme', 'trigger', true, 'ln_ntheme', 'ln_ntheme_d', null, applyN);
         param('ln_accent', 'select', 'crimson', 'ln_accent', null, {

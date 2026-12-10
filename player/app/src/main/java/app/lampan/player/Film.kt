@@ -41,6 +41,8 @@ class Film(json: String) {
     /** Fewer lines than this and the page has a better source: it is told before anything shows. */
     val min: Int = o.optInt("min")
     val short: Boolean = o.optBoolean("short")      // really a short film: a small length is not a "not available" clip
+    /** Dev mode: source, promise, dub, then every step of the page's engine. */
+    val dev: List<String> = strings("dev")
     val ru: Boolean = o.optBoolean("ru")
     val ads: List<Segment> = segments("ad")
     val skips: List<Segment> = segments("skip")

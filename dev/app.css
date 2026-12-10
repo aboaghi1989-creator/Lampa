@@ -725,3 +725,6 @@ body.ln-pl-up .player-video__subtitles{transform:translateY(-140px)}
 .n-pl__age b{display:block;font-size:20px;font-weight:800;text-transform:uppercase}
 .n-pl__age span{display:block;font-size:17px;font-weight:600}
 .n-pl .n-age{font-size:13px;line-height:19px}
+.n-dev{position:absolute;left:40px;top:36px;width:820px;padding:16px 20px;border-radius:8px;background:rgba(0,0,0,.78);color:#d4d4d8;font-size:14px;line-height:1.4;text-align:left;z-index:3}
+.n-dev b{display:block;color:#fff;font-size:16px;margin-bottom:8px}
+.n-dev p{margin:0 0 3px}

@@ -160,6 +160,7 @@ class Ui(c: Context, val k: Kit, val film: Film) : FrameLayout(c) {
     val info = k.column(); val menu = k.column()
     val style = k.column(); val sample = k.text(30, 600); val styleRow = k.row(44)
     val card = k.row(12)
+    val dev = k.column(); val devLive = k.text(15, 700, 0xFF4ADE80.toInt(), lines = 3)
     val age = k.row(14); private val ageLine = View(c)
 
     init {
@@ -223,6 +224,16 @@ class Ui(c: Context, val k: Kit, val film: Film) : FrameLayout(c) {
         age.alpha = 0f
         addView(age, k.at(Gravity.TOP or Gravity.START, w, w, l = 64, t = 66))
 
+        if (film.dev.isNotEmpty()) {
+            dev.background = k.round(0xD9000000.toInt(), 8); dev.setPadding(k.d(18), k.d(14), k.d(18), k.d(14))
+            dev.addView(k.text(18, 800, s = film.dev[0], lines = 2), k.lin(m, w))
+            dev.addView(devLive, k.lin(m, w, t = 6))
+            film.dev.drop(1).take(2).forEach { dev.addView(k.text(15, 600, SOFT, it, 2), k.lin(m, w, t = 4)) }
+            film.dev.drop(3).filter { " sources, in the order" in it || "Trying" in it || " left: " in it || "Next provider" in it || "Pressed line" in it || "Link:" in it || "Other dub" in it || "Next episode" in it }.takeLast(9)
+                .forEach { dev.addView(k.text(13, 600, 0xFFA1A1AA.toInt(), it, 3), k.lin(m, w, t = 4)) }
+            dev.alpha = 0f
+            addView(dev, k.at(Gravity.TOP or Gravity.END, 560, w, r = 40, t = 130))
+        }
         addView(ring, k.at(Gravity.CENTER, 52, 52))
         listOf(top, bottom, strip, side, info, style, card).forEach { it.alpha = 0f; it.visibility = INVISIBLE }
         top.translationY = -k.d(70).toFloat(); bottom.translationY = k.d(80).toFloat(); strip.translationY = k.d(200).toFloat()

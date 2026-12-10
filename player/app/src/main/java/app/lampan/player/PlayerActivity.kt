@@ -114,49 +114,74 @@ class PlayerActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         film = runCatching { Film(intent.getStringExtra("film").orEmpty()) }.getOrNull()?.takeIf { it.url.startsWith("http") }
-            ?: run { closed = true; finish(); return }
+            ?: run {
+                closed = true
+                runCatching { JSONObject(intent.getStringExtra("film").orEmpty()).optString("t") }.getOrNull()?.let { Report.set(it, "{\"state\":\"end\",\"end\":\"fail\",\"why\":\"bad link\",\"pos\":0,\"dur\":0}") }
+                finish(); return
+            }
+        film.dev.forEach { Log.i(TAG, "dev  $it") }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC)
         opened = SystemClock.elapsedRealtime()
         startAt = b?.getLong("pos") ?: film.startMs
+        again = b != null; lastDur = b?.getLong("dur") ?: 0
         listed = film.inList
         url = film.url
         build()
         open()
         h.postDelayed(tick, 250)
-        h.postDelayed(late, if (film.more) 16_000 else 40_000)
+        h.postDelayed(late, wait())
+        report("play", "")
     }
+    private fun wait() = if (film.more) 16_000L else 40_000L
 
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); closed = true; release(); setIntent(i); closed = false; recreate() }
-    override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putLong("pos", position()) }
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); closed = true; release(); finish(); startActivity(i) }
+    override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putLong("pos", position()); b.putLong("dur", duration()) }
 
+    override fun onResume() { super.onResume(); if (!closed && !front) { front = true; report("play", "") } }
+    override fun onPause() { super.onPause(); if (!closed) { front = false; report("play", "") } }
+
+    /** Home, another app, the TV off: the decoder and the buffer go, the place stays. */
     override fun onStop() {
         super.onStop()
         if (closed) return
-        p?.pause(); report("play", "")
-        if (shown && mode == "") set("ctl")
+        asleep = true; startAt = position()
+        h.removeCallbacks(late); h.removeCallbacks(busy); h.removeCallbacks(stuck); h.removeCallbacks(retry)
+        scout?.release(); scout = null
+        lastDur = duration()
+        p?.let { it.playWhenReady = false; it.stop() }
+        report("play", "")
+    }
+    override fun onStart() {
+        super.onStart()
+        if (!asleep || closed) return
+        asleep = false; jumped = SystemClock.elapsedRealtime()
+        // before its first picture the film simply goes on loading; later it waits for the user
+        p?.source(url, startAt, !shown)
+        if (!shown) h.postDelayed(late, wait()) else if (mode != "info") set("ctl")
     }
 
-    override fun onDestroy() { release(); super.onDestroy() }
+    override fun onDestroy() { if (!closed && isFinishing) { closed = true; report("end", "user") }; release(); super.onDestroy() }
 
     private fun release() { h.removeCallbacksAndMessages(null); scout?.release(); scout = null; p?.let { lastPos = it.currentPosition; it.release() }; p = null }
-    private fun position() = p?.let { if (shown) it.currentPosition else startAt } ?: lastPos
-    private fun duration() = p?.duration?.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
+    private var front = true; private var asleep = false; private var again = false; private var lastDur = 0L
+    private fun position() = p?.let { if (shown && !asleep) it.currentPosition else startAt } ?: lastPos
+    private fun duration() = p?.duration?.takeIf { it != C.TIME_UNSET && it > 0 }?.also { lastDur = it } ?: lastDur
 
     private fun report(state: String, end: String, why: String = "", extra: String = "") {
         val v = p?.videoFormat; val a = p?.audioFormat
         Report.set(film.token, JSONObject().put("state", state).put("end", end).put("why", why).put("extra", extra)
-            .put("pos", position() / 1000.0).put("dur", duration() / 1000.0).put("shown", shown).put("ms", readyMs).put("inList", listed)
+            .put("pos", position() / 1000.0).put("dur", duration() / 1000.0).put("shown", shown).put("again", again).put("front", front).put("ms", readyMs).put("inList", listed)
             .put("height", v?.let { maxOf(it.height, (it.width / 1.778f).roundToInt()) } ?: 0)
             .put("fmt", listOfNotNull(v?.let { "${it.width}x${it.height} ${short(it)}${if (hdr(it)) " HDR" else ""}" }, a?.let { short(it) + " " + it.channelCount }).joinToString(" · "))
-            .put("frames", p?.videoDecoderCounters?.let { it.ensureUpdated(); it.renderedOutputBufferCount } ?: 0).put("lost", dropped).toString())
+            .put("frames", p?.videoDecoderCounters?.let { it.ensureUpdated(); it.renderedOutputBufferCount } ?: 0).put("lost", lost()).toString())
     }
 
     private fun leave(end: String, why: String = "", extra: String = "") {
         if (closed) return
         closed = true
         report("end", end, why, extra)
-        Log.i(TAG, "end: $end $why at ${position() / 1000} s, $dropped pictures lost")
+        Log.i(TAG, "end: $end $why at ${position() / 1000} s, ${lost()} pictures lost")
         // sound, decoder and buffer go now; the last picture stays until the page behind has drawn itself again
         h.removeCallbacksAndMessages(null)
         lastPos = position(); scout?.release(); scout = null
@@ -246,13 +271,13 @@ class PlayerActivity : Activity() {
             when (state) {
                 Player.STATE_BUFFERING -> h.postDelayed(busy, 450)
                 Player.STATE_READY -> {
-                    ui.ring.show(false); h.removeCallbacks(stuck)
+                    ui.ring.show(false); h.removeCallbacks(stuck); if (shown) retries = 0
                     val d = duration()
                     if (!shown && d in 1..150_000 && !film.short) { leave("fail", "no film"); return }
                     // sound only, or a picture this TV can't decode
                     if (!shown && pl.currentTracks.groups.none { it.type == C.TRACK_TYPE_VIDEO && it.isSelected }) { leave("fail", "no picture"); return }
                 }
-                Player.STATE_ENDED -> leave(if (film.next) "next" else "ended")
+                Player.STATE_ENDED -> if (!asleep) leave(if (film.next) "next" else "ended")
                 else -> Unit
             }
         }
@@ -272,13 +297,17 @@ class PlayerActivity : Activity() {
             if (closed) return
             Log.w(TAG, "error ${e.errorCodeName} (${e.cause?.javaClass?.simpleName})")
             val at = position()
-            if (!usedReserve && film.reserve.startsWith("http") && film.reserve != url) { usedReserve = true; url = film.reserve; pl.source(url, at, true); return }
+            if (!usedReserve && film.reserve.startsWith("http") && film.reserve != url) { usedReserve = true; url = film.reserve; pl.source(url, at, pl.playWhenReady); return }
             // the line dropped in the middle of the film: wait for it; a source that never started: the next one
             val net = e.errorCode in 2000..2999
-            if (net && retries < (if (shown) 6 else 1)) { retries++; ui.ring.show(true); h.postDelayed({ p?.source(url, at, true) }, if (shown) 2000L * retries else 800); return }
+            if (net && retries < (if (shown) 6 else 1)) { retries++; if (mode != "info") ui.ring.show(true); h.removeCallbacks(retry); h.postDelayed(retry, if (shown) 2000L * retries else 800); return }
             leave("fail", e.errorCodeName.removePrefix("ERROR_CODE_").lowercase())
         }
     }
+
+    private val retry = Runnable { if (!asleep && !closed) p?.let { it.source(url, position(), it.playWhenReady) } }
+    // the decoder's own count; a new one starts after Home or another quality
+    private fun lost(): Int { val c = p?.videoDecoderCounters ?: return dropped; c.ensureUpdated(); return maxOf(dropped, c.droppedBufferCount) }
 
     private val counts = object : AnalyticsListener {
         override fun onDroppedVideoFrames(t: AnalyticsListener.EventTime, n: Int, ms: Long) { if (shown) dropped += n }
@@ -298,6 +327,21 @@ class PlayerActivity : Activity() {
         p?.videoFormat?.let { Log.i(TAG, "first picture after $readyMs ms: ${it.width}x${it.height} ${it.sampleMimeType} ${if (hdr(it)) "HDR" else "SDR"} ${it.frameRate} fps") }
         report("play", "")
         h.postDelayed({ ageNote() }, 1000)
+        if (film.dev.isNotEmpty()) { devUntil = SystemClock.elapsedRealtime() + 15_000; devCard() }
+    }
+
+    /** Dev mode: which source this is and how it got here; for 15 s, then whenever the controls are open. */
+    private var devUntil = 0L
+    private fun devCard() {
+        if (film.dev.isEmpty()) return
+        val on = mode == "ctl" || mode == "info" || (mode == "" && SystemClock.elapsedRealtime() < devUntil)
+        val a = if (on) 1f else 0f
+        if (ui.dev.alpha != a) ui.dev.alpha = a
+        if (!on) return
+        val pl = p ?: return; val v = pl.videoFormat; val s = pl.audioFormat
+        val t = listOfNotNull(v?.let { "${it.width}x${it.height} ${short(it)}${if (hdr(it)) " HDR" else ""}" + (if (it.frameRate > 0) " ${"%.0f".format(it.frameRate)} fps" else "") + (if (it.bitrate > 0) " ${it.bitrate / 1_000_000} Mbit/s" else "") },
+            s?.let { "${short(it)} ${it.channelCount} ch" }, film.tr("старт ", "started in ") + "%.1f s".format(readyMs / 1000f), film.tr("запас ", "buffer ") + "${(pl.totalBufferedDuration / 1000)} s", film.tr("потеряно кадров ", "pictures lost ") + lost()).joinToString(" · ")
+        if (ui.devLive.text.toString() != t) ui.devLive.text = t
     }
 
     private fun ageNote() { if (film.age.isEmpty() || mode != "" || closed) return; ui.showAge(true); h.postDelayed(ageOff, 5000) }
@@ -308,7 +352,9 @@ class PlayerActivity : Activity() {
         if (!shown || closed) return@Runnable
         ui.ring.show(mode == "" || mode == "ctl")
         val now = SystemClock.elapsedRealtime()
-        if (now - jumped < 8000 || p?.playWhenReady != true) return@Runnable
+        if (p?.playWhenReady != true) return@Runnable
+        // after a skip loading is normal, but not for ever
+        if (now - jumped < 8000) { if (film.more) h.postDelayed(stuck, 22_000); return@Runnable }
         stalls.removeAll { now - it > 120_000 }; stalls += now
         if (film.more) { if (stalls.size >= 3) leave("fail", "stops") else h.postDelayed(stuck, 14_000) }
     }
@@ -322,6 +368,7 @@ class PlayerActivity : Activity() {
             if (!shown || closed) return
             val at = pl.currentPosition; val d = duration()
             if (mode == "ctl") times(at, d)
+            if (n % 5 == 0) devCard()
             if (subFile >= 0) { val t = Subtitles.at(subLines, at); if (t != cueText) { cueText = t; captions.setCues(if (t.isEmpty()) emptyList() else listOf(Cue.Builder().setText(t).build())) } }
             if (++n % 25 == 0) { report("play", ""); if (jerky()) { leave("fail", "jerky"); return } }
             if (!pl.isPlaying) return
@@ -339,9 +386,10 @@ class PlayerActivity : Activity() {
     // this TV can't keep up with the file (a fifth of the pictures lost for fifteen seconds): the next source
     private var seen = 0; private var gone = 0; private var rough = 0
     private fun jerky(): Boolean {
-        val f = p?.videoDecoderCounters?.renderedOutputBufferCount ?: return false
-        val a = f - seen; val b = dropped - gone
-        seen = f; gone = dropped
+        val c = p?.videoDecoderCounters ?: return false
+        c.ensureUpdated()
+        val a = c.renderedOutputBufferCount - seen; val b = c.droppedBufferCount - gone
+        seen = c.renderedOutputBufferCount; gone = c.droppedBufferCount
         rough = if (p?.isPlaying == true && SystemClock.elapsedRealtime() - jumped > 8000 && a >= 0 && b > 10 && b * 4 > a) rough + 1 else 0
         return film.more && rough >= 3
     }

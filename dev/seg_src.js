@@ -28,10 +28,41 @@
         return / (sd|480p?|360p?) /.test(s) ? 480 : 0;
     }
 
+    /* Dev mode (Settings → Watching): every decision of the engine, live over the film's picture and then in the player. Names only, never links. */
+    var DEV = {
+        log: [],
+        on: function () { return bool(field('ln_dev')); },
+        clear: function () { this.log = []; this.draw(); },
+        add: function (s) {
+            this.log.push(((Date.now() - (GO.tf || Date.now())) / 1000).toFixed(1) + '  ' + String(s).replace(/https?:\/\/\S+/g, 'link').slice(0, 400));
+            if (this.log.length > 60) this.log.shift();
+            this.draw();
+        },
+        draw: function () {
+            var c = document.querySelector('.n-load'), e = c && c.querySelector('.n-dev');
+            if (!c || !this.on()) { if (e) e.parentNode.removeChild(e); return; }
+            if (!e) { e = document.createElement('div'); e.className = 'n-dev'; c.appendChild(e); }
+            e.innerHTML = '<b>' + esc(L('Режим разработчика · выбор источника', 'Dev mode · choosing a source')) + '</b>' + this.log.slice(-14).map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('');
+        }
+    };
+    // what was learnt with the web player (it couldn't play MODS's files) says nothing about the native one
+    function srcFresh() {
+        if (String(Lampa.Storage.get('ln_src_v', '')) === '2') return;
+        ['ln_src_best', 'ln_src_stat', 'ln_src_real'].forEach(function (k) { Lampa.Storage.set(k, {}); });
+        Lampa.Storage.set('ln_src_v', '2');
+    }
+    // the best quality wanted: the one chosen in Lampa's settings, else all there is (Lampa's own default is 1080p)
+    function qCap() {
+        var own = parseInt(Lampa.Storage.get('video_quality_default', ''), 10);
+        return own || ((window.AndroidJS || window.LN_NV) && NV.can() ? 2160 : parseInt(Lampa.Storage.field('video_quality_default'), 10) || 2160);
+    }
+
     var SRC = {
         // a new film or episode; keep: the same search goes on with another provider
         begin: function (prov, keep) {
-            this.menu = false;
+            this.menu = false; srcFresh();
+            if (!keep) DEV.clear();
+            DEV.add((keep ? 'Next provider: ' : 'Provider from Settings: ') + prov);
             if (keep && this.E) { this.E.prov = prov; this.E.list = null; this.E.cur = null; return; }
             this.E = { prov: prov, provs: PROVIDERS.filter(function (p) { return p !== prov && !(prov === 'online' && p === 'filmix'); }), list: null, cur: null, tried: {}, seen: {}, low: null, app: null, n: 0 };
         },
@@ -65,7 +96,7 @@
 
         read: function (items) {
             var me = this, real = store('ln_src_real'), stat = store('ln_src_stat'), best = store('ln_src_best')[this.id()], now = Date.now(), day = 864e5;
-            var cap = parseInt(Lampa.Storage.field('video_quality_default'), 10) || 2160;
+            var cap = qCap();
             if (best && (best.p !== this.E.prov || now - best.t > 7 * day)) best = null;
             return items.map(function (el, i) {
                 var nm = el.querySelector('.modss-src-name') || el.querySelector('.selectbox-item__title') || el, name = (nm.className && /src-name/.test(nm.className) ? nm.textContent : words(nm)).trim();
@@ -94,10 +125,11 @@
                 // MODS's fills in the quality marks a moment after its list is there
                 if (E.prov === 'mods' && !E.re && !next0(l)) { E.re = 1; me.shut(); return setTimeout(function () { if (GO.on && GO.t0 === my) me.choose(R, done); }, 1200); }
                 E.list = l;
+                DEV.add(l.length + ' sources, in the order they are tried: ' + l.map(function (o) { return o.name + ' ' + (o.said || '?') + (o.q !== o.said && o.said ? '→' + o.q : '') + (o.won ? ' (worked last time)' : '') + (o.weak ? ' (failed lately)' : '') + (o.far ? ' (not Russian)' : '') + (E.tried[o.k] ? ' (tried)' : ''); }).join(', '));
                 // everything was tried: a source that only had less than it said is better than none
                 if (!next && E.low) { next = l.filter(function (o) { return o.k === E.low.k; })[0]; E.last = true; E.low = null; }
                 if (!next) { me.shut(); return setTimeout(function () { if (GO.on && GO.t0 === my) me.over('none'); }, 150); }
-                E.cur = next; E.n++; LNT.play.srcs = (LNT.play.srcs || []).concat(next.name + ' ' + (next.q || '?'));
+                E.cur = next; E.n++; DEV.add('Trying ' + next.name + ' ' + (next.said || '?') + ': ' + (next.won ? 'worked last time' : E.last ? 'best of what was left' : Object.keys(E.tried).length ? 'next in order' : 'first in order')); LNT.play.srcs = (LNT.play.srcs || []).concat(next.name + ' ' + (next.q || '?'));
                 if (cur && cur === normName(next.name).slice(0, cur.length)) { me.shut(); return setTimeout(function () { done(true); }, 120); }
                 me.press(next.el); done(false);
             });
@@ -113,6 +145,7 @@
         next: function (why) {
             var E = this.E, c = E && E.cur, st;
             if (!E) return GO.fail(why);
+            DEV.add((c ? c.name : 'This source') + ' left: ' + why);
             LNT.play.srcs = (LNT.play.srcs || []).concat('(' + why + ')');
             if (c) {
                 E.tried[c.k] = 1;
