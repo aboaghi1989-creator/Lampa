@@ -43,3 +43,9 @@ The checker bot verifies this file against the code and the TV at the end of the
 | 36 | Lampa closes or freezes after a tile is left alone ~40 s (found 10 Dec) | done 2.45–2.47 | two videos at once; trailers cannot start behind a film or the screensaver (t55) |
 | 37 | Black screen for seconds after Back from MODS's (found 10 Dec) | done 2.45 | checked on the TV |
 | 38 | YouTube's pause mark on the details page (found 10 Dec) | done 2.48 | checked on the TV (t56) |
+| 39 | Two proportion profiles: LampaN Original / Netflix Reference | done 2.51 | Settings; Original measured as unchanged |
+| 40 | Film or episode starts straight away, Netflix-style player | done 2.52–2.65 | TV: The Man with the Bag, Stranger Things |
+| 41 | Automatic source: best quality first, next one quietly | done 2.60–2.65 | r3, r4; TV: a slow source was left unseen |
+| 42 | Glitching picture; native resolution, never downscaled | done 2.64 (native player) | TV: 3840x1920 HDR, 0 pictures lost; the web view lost half |
+| 43 | Every sound and video codec | done 2.64 | TV: DTS, TrueHD, E-AC3, Dolby Vision, AV1, HEVC, H.264; not .m2ts |
+| 44 | Next episode starts in a few seconds | open | ~20 s now |

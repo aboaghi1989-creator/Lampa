@@ -44,7 +44,29 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v2.50, 10 Dec 2026) — read this first
+## State (v2.65 + the native player, 10 Dec 2026) — read this first
+
+**Play = the film starts.** No source page is ever shown.
+- `dev/seg_src.js` (`SRC`): the source engine. Default provider first, best quality first (4K → 1080 → 720), MODS's order MODS's → ManGo → FXpro → rest, then the other providers. A source that is missing, refuses, doesn't start, stops or is jerky is left quietly; the next goes on from the same second. A message only when nothing works.
+- `dev/seg_play.js`: `GO` opens the source's page behind the film's picture and presses the right line; `NP` is the web player, now only for browsers and as a fallback.
+- `dev/seg_native.js` (`NV`): hands the film to the **native player** and reads how it ended.
+- `player/`: the Android app "Lampa N Player" (`app.lampan.player`, see player/README.md). It has to be installed on each TV with adb; without it Lampa N uses the player app chosen in Lampa (EMBER Player on the TCL) and asks again after a day (`ln_nv_no`).
+
+**Why a native player:** measured on the TCL, Lampa's web view loses about half of all pictures even at 720p with nothing else on the page, and paints 1080p at most. The app's decoder draws straight on the panel: 3840x1920 HEVC HDR, 0 pictures lost.
+
+Rules learnt there:
+- Never read the film's own picture back (PixelCopy): it holds the whole remote ~5 s in 4K HDR. The strip's small pictures come from `Scout`: a second player on the source's smallest version, decoded by FFmpeg on the processor, never by the TV's decoder.
+- `adb screencap` shows the film as black and takes 5–20 s over 4K HDR. Judge playback by `adb logcat | grep LampaNPlayer` (first picture, size, codec, pictures lost), not by screenshots.
+- Lampa's timers stand still while the player is in front; the result is read on return from 127.0.0.1:47811.
+- Played on the TCL: H.264, HEVC 8/10 bit, HDR10, Dolby Vision 5 and 8.1, AV1; AAC, AC3, E-AC3, DTS, TrueHD. Not playable: Blu-ray .m2ts files. 4K H.264 at 60 fps is too much for the TV's decoder.
+
+Interface proportions (2.51): "LampaN Original" must stay exactly as it is (`dev/test/measure.py --check design-research/lampan-original.json` must say SAME); "Netflix Reference" follows design-research/. The TCL is set to Netflix Reference.
+
+Tests for all this: `dev/test/r1.py` film, `r2.py` series, `r3.py` source engine, `r4.py` hand-over to the native player; `cd player && ./gradlew :app:testDebugUnitTest`.
+
+Open: next episode takes ~20 s (the source's page searches again); torrents page in both proportions; MODS's series voice-over choice; Filmix refuses videos on this TV (HTTP 429, its side); BWA not verified (subscription may have ended).
+
+## Earlier state (v2.50, 10 Dec 2026)
 
 Released 2.24–2.41 this session (all pushed to main). Checked on the TV unless marked.
 - Sharper pictures, 4K screensaver, picture store on the TV (IndexedDB `ln_pics`, 300 MB cap, ~75 MB / 964 pictures on 9 Dec), Digital Digest trailers first with YouTube as fallback.
@@ -82,7 +104,7 @@ Later on 9 Dec:
 Still open:
 1. Ask Tony: Russian or English trailers (the TV is on Russian = mostly YouTube; English = cleaner Digital Digest)? VK login for Russian ones? Switch off the lampa.run tmdbproxy.js extension?
 2. NETFLIX_TV.md 2.5 row icons, 2.7 service icon on posters, 3.2 rating icons, 6.1 profile screen (optional).
-3. Start-up busy ~3.5 s; Filmix/BWA episode deep link; season-pack torrent file pick; player "Next episode" card; GitHub Pages loader URL.
+3. Start-up busy ~3.5 s; Filmix/BWA episode deep link; season-pack torrent file pick; GitHub Pages loader URL.
 
 ## Earlier state (v2.23, 9 Dec 2026)
 
