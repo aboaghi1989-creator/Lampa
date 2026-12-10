@@ -6,6 +6,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 P = lambda *a: os.path.join(HERE, *a)
 ver = open(P('VERSION')).read().strip()
 css = open(P('app.css')).read()
+# proportion profiles: each file lists every token itself; nothing is inherited or mixed
+prof = {k: json.load(open(P('profiles', k + '.json'))) for k in ('original', 'netflix')}
+used = set(re.findall(r'var\(--([a-zA-Z0-9]+)\)', css))
+for k, d in prof.items():
+    if set(d) != used or not all(d.values()): raise SystemExit('profile %s: missing %s, unused %s' % (k, sorted(used - set(d)), sorted(set(d) - used)))
+css = ''.join('.n-p-%s{%s}\n' % (k, ';'.join('--%s:%s' % x for x in d.items())) for k, d in prof.items()) + css
 def conv(m):
     v = float(m.group(1))
     if abs(v) <= 3: return m.group(0)

@@ -21,6 +21,7 @@ async def main():
         await pg.route('https://img.test/**', lambda r: r.fulfill(body=png(r.request.url),content_type='image/png'))
         await pg.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(body='',content_type='text/css'))
         await pg.goto('http://lampa.test/h.html'); await pg.wait_for_timeout(5000)
+        if os.environ.get('PROP'): await pg.evaluate("p=>{Lampa.Storage.set('ln_prop',p);document.querySelector('.n-app').classList.remove('n-p-original');document.querySelector('.n-app').classList.add('n-p-'+p)}",os.environ['PROP'])
         bad=[]
         def need(c,m):
             print(('ok   ' if c else 'FAIL ')+m)

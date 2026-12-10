@@ -371,6 +371,7 @@
             if (!d) return;
             track.appendChild(opt.rank ? makeRank(d, i + 1) : makeTile(d, opt.progress ? { progress: opt.progress(d) } : null));
         });
+        setTimeout(nearPosters, 60);
         // keep this row's pictures on the TV (and so load the posters ahead)
         setTimeout(function () { items.forEach(function (d) { if (d) { PIC.keep(backdrop(d, 'w300')); PIC.keep(poster(d)); } }); }, 1500);
         return sec;
@@ -715,6 +716,7 @@
     var SET_GROUPS = [
         ['look', 'Вид и цвет', 'Look & colour', 'Как выглядит Lampa N и обычная Lampa.', 'How Lampa N and classic Lampa look.',
             ['ln_ntheme', 'ln_accent', 'ln_logo', 'ln_rating_colors', 'ln_top_badge', 'ln_list_badge', 'ln_new_badge']],
+        ['size', 'Пропорции интерфейса', 'Interface proportions', 'Размеры меню, плиток и текста. Меняются сразу; источники и просмотр остаются прежними.', 'Sizes of the menu, tiles and text. Changes at once; sources and playback stay the same.', ['ln_prop']],
         ['trailers', 'Трейлеры', 'Trailers', 'Как играют трейлеры на главной, в плитках и в карточке.', 'How trailers play on the home screen, on tiles and on the details screen.',
             ['ln_bg_trailer', 'ln_expand_trailer', 'ln_tr_next', 'ln_tr_sound', 'ln_trailer_lang', 'ln_dd', 'ln_yt_search']],
         ['home', 'Главная', 'Home rows', 'Что показывать на главной.', 'What the home screen shows.',
@@ -784,6 +786,25 @@
                 btns.appendChild(all[0]); btns.appendChild(cl[0]);
                 about.appendChild(btns);
                 list.appendChild(about);
+                return;
+            }
+            if (g[0] === 'size') {
+                var box = document.createElement('section');
+                box.className = 'n-sec n-prop';
+                [['original', 'LampaN Original', L('Наша собственная раскладка и размеры Lampa.', 'Our current custom Lampa layout and sizing.')],
+                    ['netflix', 'Netflix Reference', L('Пропорции настоящего приложения Netflix для телевизора.', 'Interface proportions based on the actual Netflix TV application.')]].forEach(function (o) {
+                    var c = document.createElement('div');
+                    c.className = 'n-prop__c n-f' + (propName() === o[0] ? ' is-on' : '');
+                    c.innerHTML = '<div class="n-prop__s n-p-' + o[0] + '"><i class="p-nav"></i><i class="p-t"></i><div class="n-prop__r"><i></i><i></i><i></i><i></i><i></i><i></i></div><i class="p-d"></i><i class="p-d"></i></div><b>' + o[1] + ICONS.check + '</b><span>' + esc(o[2]) + '</span>';
+                    $(c).on('n:enter', function () {
+                        Lampa.Storage.set('ln_prop', o[0]);
+                        applyProp();
+                        $(box).find('.n-prop__c').removeClass('is-on');
+                        c.classList.add('is-on');
+                    });
+                    box.appendChild(c);
+                });
+                list.appendChild(box);
                 return;
             }
             g[5].forEach(function (name) {

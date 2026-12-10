@@ -196,6 +196,8 @@
             ln_vol_low: { ru: '\u0422\u0438\u0445\u043e', en: 'Quiet' },
             ln_vol_mid: { ru: '\u0421\u0440\u0435\u0434\u043d\u0435', en: 'Medium' },
             ln_vol_full: { ru: '\u0413\u0440\u043e\u043c\u043a\u043e', en: 'Full' },
+            ln_prop: { ru: 'Пропорции интерфейса', en: 'Interface proportions' },
+            ln_prop_d: { ru: 'Размеры меню, плиток и текста. Источники и просмотр не меняются.', en: 'Sizes of the menu, tiles and text. Sources and playback stay the same.' },
             ln_play_src: { ru: '\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c \u0447\u0435\u0440\u0435\u0437', en: 'Play with' },
             ln_play_src_d: { ru: '\u0418\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u043f\u043e \u0443\u043c\u043e\u043b\u0447\u0430\u043d\u0438\u044e \u0434\u043b\u044f \u043a\u043d\u043e\u043f\u043a\u0438 \u00ab\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c\u00bb \u0438 \u0434\u043b\u044f \u0441\u0435\u0440\u0438\u0439', en: 'The default source for Play and for episodes' },
             ln_src_tor: { ru: '\u0422\u043e\u0440\u0440\u0435\u043d\u0442\u044b (Lampa N)', en: 'Torrents (Lampa N)' },
@@ -3317,6 +3319,7 @@
         Lampa.SettingsApi.addComponent({ component: COMPONENT, name: t('ln_title') + ' ' + VERSION, icon: ICON, before: 'interface' });
 
         param('ln_app', 'trigger', true, 'ln_app', 'ln_app_d');
+        param('ln_prop', 'select', 'original', 'ln_prop', 'ln_prop_d', { original: 'LampaN Original', netflix: 'Netflix Reference' }, applyProp);
         param('ln_play_src', 'select', 'mods', 'ln_play_src', 'ln_play_src_d', { mods: "MODS's", torrents: t('ln_src_tor'), filmix: 'Filmix', bwa: 'BWA', online: 'Online', ask: t('ln_src_ask') });
         param('ln_saver', 'select', '5', 'ln_saver', 'ln_saver_d', { '0': t('ln_off'), '3': '3 ' + t('ln_min'), '5': '5 ' + t('ln_min'), '10': '10 ' + t('ln_min') });
         param('ln_ntheme', 'trigger', true, 'ln_ntheme', 'ln_ntheme_d', null, applyN);

@@ -2,7 +2,7 @@
 
     function buildApp() {
         var el = document.createElement('div');
-        el.className = 'n-app';
+        el.className = 'n-app n-p-' + propName();
         el.innerHTML = '<div class="n-tint"></div><div class="n-view"></div><div class="n-over"></div>' +
             '<div class="n-splash"><div class="n-splash__n">N</div><div class="n-splash__spin"></div></div>' +
             '<div class="n-saver"><div class="n-saver__stage"><img class="n-saver__img" alt=""><img class="n-saver__img" alt=""></div><div class="n-saver__shade"></div><div class="n-saver__clock"><div class="n-saver__time"></div><div class="n-saver__date"></div></div>' +

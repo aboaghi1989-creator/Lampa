@@ -66,6 +66,33 @@
             placeTrack(row);
             setTimeout(function () { row.classList.remove('n-snap'); }, 30);
         }
+        nearPosters();
+    }
+
+    /* ── proportion profiles (dev/profiles): one class on the app decides every size ── */
+    function propName() { return field('ln_prop') === 'netflix' ? 'netflix' : 'original'; }
+
+    function applyProp() {
+        var app = NAPP.el, name = propName();
+        if (!app || app.classList.contains('n-p-' + name)) return;
+        app.classList.add('n-snap');
+        app.classList.remove('n-p-original', 'n-p-netflix');
+        app.classList.add('n-p-' + name);
+        void app.offsetWidth;
+        nearPosters();
+        var rows = app.querySelectorAll('.n-row');
+        for (var i = 0; i < rows.length; i++) { rows[i].n_unit = 0; placeTrack(rows[i]); }
+        if (NAPP.focusEl && app.contains(NAPP.focusEl)) bringIntoView(NAPP.focusEl);
+        navPill();
+        setTimeout(function () { app.classList.remove('n-snap'); }, 60);
+    }
+
+    // Netflix proportions: closed rows show posters too, so the row on screen below the focus needs them early
+    function nearPosters() {
+        if (!NAPP.view || propName() !== 'netflix') return;
+        var act = NAPP.view.querySelector('.n-row.is-act'), n = act ? act.nextElementSibling : NAPP.view.querySelector('.n-row');
+        while (n && !n.classList.contains('n-row')) n = n.nextElementSibling;
+        if (n) loadPosters(n);
     }
 
     function loadPosters(row) {
