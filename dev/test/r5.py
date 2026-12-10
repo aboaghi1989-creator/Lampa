@@ -25,6 +25,7 @@ async def main():
         b,pg,J,wait=await fresh(); await J("PLAN.push({state:'play',pos:700,then:{state:'none'}})"); await pg.keyboard.press('Enter'); await wait("LAUNCH.length==1")
         need(await wait(home),'the app is closed by the TV: back in Lampa N'); z=[await J(tl),await J("Lampa.Storage.get('ln_nv_no','0')")]; need(z[0]==700 and str(z[1])=='0','the place is kept, the app is not called missing %s'%z); need('2160p' in await J('LAUNCH[0].url'),'4K without touching Lampa\'s quality setting'); await b.close()
         b,pg,J,wait=await fresh(); await J("PLAN.push({state:'play',front:false,pos:800})"); await pg.keyboard.press('Enter'); await wait("LAUNCH.length==1")
+        need(await J('LAUNCH[0].wait')==45,'MODS\'s gets its 45 s')
         need(await wait(home,20) and await J(tl)==800,'the page is in front and the player never said good-bye: the remote works, the place is kept')
         f=await J("(document.querySelector('.n-app .is-f')||{}).textContent"); await pg.wait_for_timeout(800); await pg.keyboard.press('ArrowRight'); await pg.wait_for_timeout(500); need(f!=await J("(document.querySelector('.n-app .is-f')||{}).textContent"),'arrows move'); await b.close()
         b,pg,J,wait=await fresh(); await J("PLAN.push({end:'fail',why:'stops',pos:5700},{end:'fail',why:'slow',shown:false,pos:5700,dur:0},{end:'user',pos:5800})"); await pg.keyboard.press('Enter'); await wait("LAUNCH.length==3")

@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.69
+ * Lampa N v2.70
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.69';
+    var VERSION = '2.70';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -5238,9 +5238,9 @@
     };
     // what was learnt with the web player (it couldn't play MODS's files) says nothing about the native one
     function srcFresh() {
-        if (String(Lampa.Storage.get('ln_src_v', '')) === '3') return;
+        if (String(Lampa.Storage.get('ln_src_v', '')) === '4') return;
         ['ln_src_best', 'ln_src_stat', 'ln_src_real', 'ln_src_no'].forEach(function (k) { Lampa.Storage.set(k, {}); });
-        Lampa.Storage.set('ln_src_v', '3');
+        Lampa.Storage.set('ln_src_v', '4');
     }
     // the best quality wanted: the one chosen in Lampa's settings, else all there is (Lampa's own default is 1080p)
     function qCap() {
@@ -5310,6 +5310,8 @@
             });
         },
 
+        // is it the owner's first source that plays now
+        first: function () { var E = this.E, c = E && E.cur; return !!(c && E.prov === 'mods' && normName(c.name).indexOf(SRC_FIRST[0]) === 0); },
         failed: function (k) { var x = store('ln_src_no')[this.id() + '|' + k]; return !!(x && Date.now() - x.t < 432e5); },
 
         // choose on this page: done(true) when the right source is on it already, done(false) when another one was pressed or nothing is left
@@ -5480,7 +5482,7 @@
                 meta: bits(metaHtml(full || d) + (full ? lengthBits(full, tv).filter(function (x) { return x.indexOf('n-age') < 0; }).join('') : '')), age: /^\d+$/.test(age) ? age + '+' : age, ageWhy: full && age ? ageWhy(full, tv) : '', text: d.overview || '',
                 pos: GO.at != null && GO.direct ? GO.at : NP.resume || 0, voices: voices, voice: voice, dubs: dubs, queue: queue,
                 lang: /\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original|\beng\b/i.test(voice) ? ['en', 'ru'] : ['ru', 'en'], episodes: !!(ep && mine), moreLike: mine,
-                more: !!(GO.direct && SRC.more()), wait: GO.direct && SRC.E && SRC.E.cur && SRC.E.cur.ord === 0 ? 45 : 0, min: GO.direct ? SRC.floor() : 0, short: !GO.direct || !!(full && full.runtime && full.runtime < 5), ru: L('ru', 'en') === 'ru'
+                more: !!(GO.direct && SRC.more()), wait: GO.direct && SRC.first() ? 45 : 0, min: GO.direct ? SRC.floor() : 0, short: !GO.direct || !!(full && full.runtime && full.runtime < 5), ru: L('ru', 'en') === 'ru'
             }, this.part(data), ep ? this.epInfo(ep) : {});
             // is there anything after the source's list: the next season
             if (ep && GO.direct) { n = NP.ep; NP.ep = { s: ep.s, e: ep.e + queue.length }; o.tail = !!NP.after(); NP.ep = n; }
@@ -5498,7 +5500,7 @@
             DEV.add('Named: ' + [me.clean(data.title), me.clean(data.voice_name), me.clean(data.source || data.balanser)].join(' ; ') + (data.translate && data.translate.tracks ? ' \u00b7 tracks: ' + data.translate.tracks.map(function (x) { return [x.language, x.label].filter(Boolean).join(' '); }).join(', ') : ''));
             if (o.voices.length) DEV.add('Dubs: ' + o.voices.join(', '));
             if (o.queue.length) DEV.add('Ready for later: ' + o.queue.length + ' episodes');
-            return [(GO.direct && E ? E.prov + ' \u2192 ' : '') + (c ? c.name : o.title), c ? (c.said ? 'Promised ' + c.said + 'p' : 'No quality promised') + (c.ord === 0 ? ', first in your order' : '') : 'Not chosen by the engine', 'Dub: ' + (o.voice || 'not named by the source')].concat(DEV.log.slice(-30));
+            return [(GO.direct && E ? E.prov + ' \u2192 ' : '') + (c ? c.name : o.title), c ? (c.said ? 'Promised ' + c.said + 'p' : 'No quality promised') + (SRC.first() ? ', first in your order' : '') : 'Not chosen by the engine', 'Dub: ' + (o.voice || 'not named by the source')].concat(DEV.log.slice(-30));
         },
         send: function (data, logo) {
             if (!this.on || this.data !== data) return;

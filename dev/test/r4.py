@@ -20,7 +20,7 @@ async def main():
         await J(NVJ); await J("a=>{MX.src=a;Lampa.Storage.set('video_quality_default','2160')}",[S('VeoVeo','FHD'),S("MODS's",'4K'),S('ManGo','4K'),S('FXpro','4K')])
         # MODS's has no sound, ManGo stops after ten minutes, FXpro plays; then Back
         await J("PLAN.push({end:'fail',why:'no sound',shown:false},{end:'fail',why:'stops',pos:600},{end:'user',pos:900,inList:true})")
-        await pg.keyboard.press('Enter'); need(await wait("LAUNCH.length==3"),'three sources one after the other'); need(await J("document.querySelector('.n-load').classList.contains('on')"),'behind the film\'s picture')
+        await pg.keyboard.press('Enter'); need(await wait("LAUNCH.length==3"),'three sources one after the other'); need(await J('LAUNCH.map(x=>x.wait).join()')=='45,0,0','only MODS\'s gets 45 s'); need(await J("document.querySelector('.n-load').classList.contains('on')"),'behind the film\'s picture')
         need(await wait(home),'Back ends in Lampa N'); L=await J('LAUNCH')
         from urllib.parse import unquote
         us=[unquote(x['url']) for x in L]; print('     ',us,[x['pos'] for x in L])

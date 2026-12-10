@@ -323,7 +323,7 @@ class PlayerActivity : Activity() {
         override fun onVideoSizeChanged(s: VideoSize) { if (s.height > 0) frame.setAspectRatio(s.width * s.pixelWidthHeightRatio / s.height) }
 
         override fun onRenderedFirstFrame() {
-            before = null
+            if (before != null) { before = null; h.removeCallbacks(stuck); Log.i(TAG, "the other dub's picture after ${SystemClock.elapsedRealtime() - jumped} ms") }
             if (shown || closed) return
             if (film.min > 0 && (p?.videoFormat?.let { lines(it) } ?: 9999) < film.min) leave("fail", "lower") else first()
         }
@@ -403,7 +403,7 @@ class PlayerActivity : Activity() {
         if (ui.dev.alpha != a) ui.dev.alpha = a
         if (!on) return
         val pl = p ?: return; val v = pl.videoFormat; val s = pl.audioFormat
-        val t = listOfNotNull(v?.let { "${it.width}x${it.height} ${short(it)}${if (hdr(it)) " HDR" else ""}" + (if (it.frameRate > 0) " ${"%.0f".format(it.frameRate)} fps" else "") + (if (it.bitrate > 0) " ${it.bitrate / 1_000_000} Mbit/s" else "") },
+        val t = listOfNotNull(film.voice.ifEmpty { null }, v?.let { "${it.width}x${it.height} ${short(it)}${if (hdr(it)) " HDR" else ""}" + (if (it.frameRate > 0) " ${"%.0f".format(it.frameRate)} fps" else "") + (if (it.bitrate > 0) " ${it.bitrate / 1_000_000} Mbit/s" else "") },
             s?.let { "${short(it)} ${it.channelCount} ch" }, film.tr("старт ", "started in ") + "%.1f s".format(readyMs / 1000f), film.tr("запас ", "buffer ") + "${(pl.totalBufferedDuration / 1000)} s", film.tr("потеряно кадров ", "pictures lost ") + lost()).joinToString(" · ")
         if (ui.devLive.text.toString() != t) ui.devLive.text = t
     }

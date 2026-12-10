@@ -47,9 +47,9 @@
     };
     // what was learnt with the web player (it couldn't play MODS's files) says nothing about the native one
     function srcFresh() {
-        if (String(Lampa.Storage.get('ln_src_v', '')) === '3') return;
+        if (String(Lampa.Storage.get('ln_src_v', '')) === '4') return;
         ['ln_src_best', 'ln_src_stat', 'ln_src_real', 'ln_src_no'].forEach(function (k) { Lampa.Storage.set(k, {}); });
-        Lampa.Storage.set('ln_src_v', '3');
+        Lampa.Storage.set('ln_src_v', '4');
     }
     // the best quality wanted: the one chosen in Lampa's settings, else all there is (Lampa's own default is 1080p)
     function qCap() {
@@ -119,6 +119,8 @@
             });
         },
 
+        // is it the owner's first source that plays now
+        first: function () { var E = this.E, c = E && E.cur; return !!(c && E.prov === 'mods' && normName(c.name).indexOf(SRC_FIRST[0]) === 0); },
         failed: function (k) { var x = store('ln_src_no')[this.id() + '|' + k]; return !!(x && Date.now() - x.t < 432e5); },
 
         // choose on this page: done(true) when the right source is on it already, done(false) when another one was pressed or nothing is left

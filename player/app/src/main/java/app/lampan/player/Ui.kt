@@ -232,7 +232,7 @@ class Ui(c: Context, val k: Kit, val film: Film) : FrameLayout(c) {
             dev.background = k.round(0xD9000000.toInt(), 8); dev.setPadding(k.d(18), k.d(14), k.d(18), k.d(14))
             dev.addView(k.text(18, 800, s = film.dev[0], lines = 2), k.lin(m, w))
             dev.addView(devLive, k.lin(m, w, t = 6))
-            film.dev.drop(1).take(2).forEach { dev.addView(k.text(15, 600, SOFT, it, 2), k.lin(m, w, t = 4)) }
+            film.dev.drop(1).take(1).forEach { dev.addView(k.text(15, 600, SOFT, it, 2), k.lin(m, w, t = 4)) }
             film.dev.drop(3).filter { " sources, in the order" in it || "Trying" in it || " left: " in it || "Next provider" in it || "Pressed line" in it || "Link:" in it || "Other dub" in it || "Next episode" in it }.takeLast(9)
                 .forEach { dev.addView(k.text(13, 600, 0xFFA1A1AA.toInt(), it, 3), k.lin(m, w, t = 4)) }
             dev.alpha = 0f
