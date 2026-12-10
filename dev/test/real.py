@@ -12,7 +12,15 @@ MODS=r"""
     this.create=function(){return h}; this.render=function(){return h};
     this.start=function(){ if(me.st) return Lampa.Controller.toggle('content'); me.st=1; MX.n++;
       Lampa.Controller.add('content',{toggle:function(){Lampa.Controller.collectionSet(h)},back:function(){Lampa.Activity.backward()}}); Lampa.Controller.toggle('content');
-      setTimeout(function(){ if(MX.mode=='none') return folder(); o.movie.name||o.movie.first_air_date?season(1):film(); },MX.delay) };
+      if(MX.src) return sources(); setTimeout(function(){ if(MX.mode=='none') return folder(); o.movie.name||o.movie.first_air_date?season(1):film(); },MX.delay) };
+    var cur=null;
+    function sources(){ cur=MX.src[MX.start||0]; var b=$('<div class="simple-button filter--sort selector"><span>Source</span><div></div></div>'); h.find('.explorer').prepend(b); b.find('div').text(cur.n);
+      b.on('hover:enter',function(){ MX.menus=(MX.menus||0)+1; Lampa.Select.show({title:'Source',items:MX.src.map(function(x){return {title:'<div class="modss-src-row"><span class="modss-src-name">'+x.n+'</span>'+(x.q?'<span class="modss-src-qq__q">'+x.q+'</span>':'')+'<span class="modss-src-chip" title="Озвучка: '+(x.l||'Русский')+'"></span></div>',x:x}}),
+        onSelect:function(a){ cur=a.x; b.find('div').text(cur.n); Lampa.Controller.toggle('content'); lines() },onBack:function(){Lampa.Controller.toggle('content')}}) }); lines() }
+    function lines(){ list.empty(); var c=cur; setTimeout(function(){ if(c!==cur||c.m=='none') return;
+      ['Дубляж','Оригинал'].forEach(function(n){ var e=$('<div class="online_modss selector"><div class="online_modss__title"><span class="modss-tag">'+(c.q||'')+'</span> '+n+'</div></div>'); e.on('hover:enter',function(){
+        (MX.log=MX.log||[]).push(c.n); var u='http://v.test/'+(c.m=='bad'?'none.mp4':'e1.webm')+'?s='+encodeURIComponent(c.n),q={}; (c.m=='low'?['480p']:c.q=='4K'?['2160p','1080p']:['1080p']).forEach(function(k){q[k]=u+'&q='+k});
+        var d={url:q[Object.keys(q)[0]],quality:q,title:n,timeline:Lampa.Timeline.view('film'+o.movie.id)}; Lampa.Player.play(d); Lampa.Player.playlist([d]); Lampa.Player.callback(function(){Lampa.Controller.toggle('content')}) }); list.append(e) }) },MX.delay) }
     function folder(){ list.append('<div class="online_modss online_modss--folder selector"><div class="online_modss__title">Something else</div><div class="online_modss__orig">Other</div><div class="online_modss__info">1999</div></div>') }
     function play(u,t,hash,pl){ var d={url:u,title:t,timeline:Lampa.Timeline.view(hash)}; if(pl)d.playlist=pl; Lampa.Player.play(d); Lampa.Player.playlist(pl||[d]); Lampa.Player.callback(function(){Lampa.Controller.toggle('content')}) }
     function film(){ ['TS dub','Дубляж','Оригинал'].forEach(function(n,i){ var e=$('<div class="online_modss selector"><div class="online_modss__title"><span class="modss-tag">FHD</span> '+(i?n:'Дублированный (TS)')+'</div></div>'); e.on('hover:enter',function(){ MX.last=n; play(MX.bad?'http://v.test/none.mp4':'http://v.test/e'+(i==2?2:1)+'.webm',n,'film'+o.movie.id) }); list.append(e)}) }

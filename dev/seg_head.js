@@ -97,7 +97,7 @@
         if (isTv(d) && !d.name && d.title) d.name = d.title;
         if (isTv(d) && !d.original_name) d.original_name = d.original_title || d.name;
         var obj = { url: d.url || '', component: 'full', id: d.id, method: isTv(d) ? 'tv' : 'movie', card: d, source: src, page: 1, ln_auto: srcPick !== 'ask', ln_src: srcPick, ln_ctx: ctx || null };
-        if (srcPick !== 'ask' && !(how && how.plain)) GO.start(d, ctx); else { GO.on = false; GO.direct = false; }
+        if (srcPick !== 'ask' && !(how && how.plain)) GO.start(d, ctx, srcPick, how && how.keep); else { GO.on = false; GO.direct = false; }
         Lampa.Activity.push(obj);
         if (srcPick !== 'ask') autoWatch(obj);
     }
@@ -168,6 +168,9 @@
             var found = watchButton(root || document);
             var want = obj.ln_src || 'mods';
             // MODS's adds its button a moment after the card loads: wait for it, the plain play button is the last resort
+            // the search moved on to this provider by itself: only this one will do
+            var hop = GO.on && SRC.E && SRC.E.hop;
+            if (hop) { if (want === 'mods') found.play = null; else found.mods = null; if (tries > 40 && !found.play && !found.mods) { SRC.over('none'); return; } }
             var btn = want === 'mods' ? (found.mods || (tries > 40 || noMods ? found.play : null)) : (found.play || (tries > 40 ? found.mods : null));
             if (btn) {
                 obj.ln_done = true;
@@ -203,10 +206,10 @@
                 var items = document.querySelectorAll('.selectbox-item');
                 for (var i = 0; i < items.length; i++) {
                     var txt = (items[i].textContent || '').toLowerCase();
-                    for (var k = 0; k < names.length; k++) if (txt.indexOf(names[k]) >= 0) { $(items[i]).trigger('hover:enter'); return; }
+                    for (var k = 0; k < names.length; k++) if (txt.indexOf(names[k]) >= 0) { if (SRC.E) SRC.E.named = true; $(items[i]).trigger('hover:enter'); return; }
                 }
                 // the menu is up but the source isn't in it
-                if (GO.on) { try { (Lampa.Select.closeAll || Lampa.Select.hide)(); } catch (e) {} GO.fail('none'); }
+                if (GO.on) { try { (Lampa.Select.closeAll || Lampa.Select.hide)(); } catch (e) {} SRC.over('none'); }
                 return;
             }
             if (++n < 30) setTimeout(look, 120);

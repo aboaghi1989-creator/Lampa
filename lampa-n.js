@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.59
+ * Lampa N v2.60
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.59';
+    var VERSION = '2.60';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -202,7 +202,7 @@
             ln_prop: { ru: '\u041f\u0440\u043e\u043f\u043e\u0440\u0446\u0438\u0438 \u0438\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430', en: 'Interface proportions' },
             ln_prop_d: { ru: '\u0420\u0430\u0437\u043c\u0435\u0440\u044b \u043c\u0435\u043d\u044e, \u043f\u043b\u0438\u0442\u043e\u043a \u0438 \u0442\u0435\u043a\u0441\u0442\u0430. \u0418\u0441\u0442\u043e\u0447\u043d\u0438\u043a\u0438 \u0438 \u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440 \u043d\u0435 \u043c\u0435\u043d\u044f\u044e\u0442\u0441\u044f.', en: 'Sizes of the menu, tiles and text. Sources and playback stay the same.' },
             ln_play_src: { ru: '\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c \u0447\u0435\u0440\u0435\u0437', en: 'Play with' },
-            ln_play_src_d: { ru: '\u0418\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u043f\u043e \u0443\u043c\u043e\u043b\u0447\u0430\u043d\u0438\u044e \u0434\u043b\u044f \u043a\u043d\u043e\u043f\u043a\u0438 \u00ab\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c\u00bb \u0438 \u0434\u043b\u044f \u0441\u0435\u0440\u0438\u0439', en: 'The default source for Play and for episodes' },
+            ln_play_src_d: { ru: '\u041e\u0442\u0441\u044e\u0434\u0430 \u043d\u0430\u0447\u0438\u043d\u0430\u0435\u0442\u0441\u044f \u043f\u043e\u0438\u0441\u043a: Lampa N \u0441\u0430\u043c\u0430 \u0431\u0435\u0440\u0451\u0442 \u043b\u0443\u0447\u0448\u0435\u0435 \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u043e, \u0430 \u0435\u0441\u043b\u0438 \u043d\u0435 \u0438\u0434\u0451\u0442 \u2014 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u0439 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a', en: 'Where the search starts: Lampa N takes the best quality by itself, and the next source if one fails' },
             ln_src_tor: { ru: '\u0422\u043e\u0440\u0440\u0435\u043d\u0442\u044b (Lampa N)', en: 'Torrents (Lampa N)' },
             ln_src_ask: { ru: '\u0421\u043f\u0440\u0430\u0448\u0438\u0432\u0430\u0442\u044c \u043a\u0430\u0436\u0434\u044b\u0439 \u0440\u0430\u0437', en: 'Ask every time' },
             ln_btn_trailer:      { ru: '\u0422\u0440\u0435\u0439\u043b\u0435\u0440', en: 'Trailer' },
@@ -2217,7 +2217,7 @@
         if (isTv(d) && !d.name && d.title) d.name = d.title;
         if (isTv(d) && !d.original_name) d.original_name = d.original_title || d.name;
         var obj = { url: d.url || '', component: 'full', id: d.id, method: isTv(d) ? 'tv' : 'movie', card: d, source: src, page: 1, ln_auto: srcPick !== 'ask', ln_src: srcPick, ln_ctx: ctx || null };
-        if (srcPick !== 'ask' && !(how && how.plain)) GO.start(d, ctx); else { GO.on = false; GO.direct = false; }
+        if (srcPick !== 'ask' && !(how && how.plain)) GO.start(d, ctx, srcPick, how && how.keep); else { GO.on = false; GO.direct = false; }
         Lampa.Activity.push(obj);
         if (srcPick !== 'ask') autoWatch(obj);
     }
@@ -2288,6 +2288,9 @@
             var found = watchButton(root || document);
             var want = obj.ln_src || 'mods';
             // MODS's adds its button a moment after the card loads: wait for it, the plain play button is the last resort
+            // the search moved on to this provider by itself: only this one will do
+            var hop = GO.on && SRC.E && SRC.E.hop;
+            if (hop) { if (want === 'mods') found.play = null; else found.mods = null; if (tries > 40 && !found.play && !found.mods) { SRC.over('none'); return; } }
             var btn = want === 'mods' ? (found.mods || (tries > 40 || noMods ? found.play : null)) : (found.play || (tries > 40 ? found.mods : null));
             if (btn) {
                 obj.ln_done = true;
@@ -2323,10 +2326,10 @@
                 var items = document.querySelectorAll('.selectbox-item');
                 for (var i = 0; i < items.length; i++) {
                     var txt = (items[i].textContent || '').toLowerCase();
-                    for (var k = 0; k < names.length; k++) if (txt.indexOf(names[k]) >= 0) { $(items[i]).trigger('hover:enter'); return; }
+                    for (var k = 0; k < names.length; k++) if (txt.indexOf(names[k]) >= 0) { if (SRC.E) SRC.E.named = true; $(items[i]).trigger('hover:enter'); return; }
                 }
                 // the menu is up but the source isn't in it
-                if (GO.on) { try { (Lampa.Select.closeAll || Lampa.Select.hide)(); } catch (e) {} GO.fail('none'); }
+                if (GO.on) { try { (Lampa.Select.closeAll || Lampa.Select.hide)(); } catch (e) {} SRC.over('none'); }
                 return;
             }
             if (++n < 30) setTimeout(look, 120);
@@ -4241,10 +4244,7 @@
                     (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('\u0422\u0440\u0435\u0439\u043b\u0435\u0440\u044b (\u043f\u043e\u0438\u0441\u043a / \u0432\u0438\u0434\u0435\u043e / \u043f\u043e\u043a\u0430\u0437)', 'Trailers (found / video / shown)')) + ': ' + LNT.tr.map(function (x) {
                         return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s' + (x.q ? ' ' + esc(String(x.q).replace('hd', '').replace('large', '480').replace('medium', '360')) : '');
                     }).join(' \u00b7 ') + '</p>' : '') +
-                    /*DIAG*/ '<p class="n-set__tm">' + esc((function () { var v = document.createElement('video'), M = window.MediaSource, o = [];
-                        [['hevc8', 'video/mp4; codecs="hvc1.1.6.L150.B0"'], ['hevc10', 'video/mp4; codecs="hvc1.2.4.L153.B0"'], ['avc4k', 'video/mp4; codecs="avc1.640033"'], ['av1', 'video/mp4; codecs="av01.0.12M.10"'], ['vp9', 'video/webm; codecs="vp9"'], ['aac', 'audio/mp4; codecs="mp4a.40.2"'], ['ac3', 'audio/mp4; codecs="ac-3"'], ['eac3', 'audio/mp4; codecs="ec-3"'], ['hls', 'application/vnd.apple.mpegurl'], ['mkv', 'video/x-matroska']].forEach(function (x) { o.push(x[0] + ':' + (v.canPlayType(x[1]) || '-') + '/' + (M && M.isTypeSupported(x[1]) ? 'mse' : '-')); });
-                        return o.join(' ') + ' hlsm=' + Lampa.Storage.field('player_hls_method') + ' q=' + Lampa.Storage.field('video_quality_default'); })()) + '</p><p class="n-set__tm">' + esc((LNT.dg || '') + ' ## ' + (LNT.dp || '') + ' ## ' + (LNT.ds || '')) + '</p>' + /*DIAG*/
-                    (LNT.play ? '<p class="n-set__tm">' + esc(L('\u041f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439 \u0444\u0438\u043b\u044c\u043c', 'Last film')) + ': ' + esc([LNT.play.src, LNT.play.how, LNT.play.fmt, LNT.play.ms ? (LNT.play.ms / 1000).toFixed(1) + ' s' : '', (LNT.play.t || []).join(' / '), LNT.play.err].filter(Boolean).join(' \u00b7 ')) + '</p>' : '') +
+                    (LNT.play ? '<p class="n-set__tm">' + esc(L('\u041f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439 \u0444\u0438\u043b\u044c\u043c', 'Last film')) + ': ' + esc([LNT.play.src, LNT.play.how, LNT.play.fmt, LNT.play.ms ? (LNT.play.ms / 1000).toFixed(1) + ' s' : '', (LNT.play.t || []).join(' / '), (LNT.play.srcs || []).join(' \u2192 '), LNT.play.err].filter(Boolean).join(' \u00b7 ')) + '</p>' : '') +
                     '<p class="n-set__tm">' + esc(L('\u041a\u0430\u0440\u0442\u0438\u043d\u043a\u0438 \u043d\u0430 \u0422\u0412', 'Pictures kept on the TV')) + ': ' + esc(PIC.info()) + '</p>';
                 var all = $('<div class="n-btn n-f">' + esc(L('\u0412\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 Lampa', 'All Lampa settings')) + '</div>');
                 all.on('n:enter', function () { try { Lampa.Controller.toggle('settings'); } catch (e) {} });
@@ -5187,11 +5187,185 @@
         if (pool.length >= 3) run(pool);
         else tmdb('trending/all/week', function (j) { run(((j && j.results) || []).filter(function (r) { return r.backdrop_path; }).slice(0, 15)); });
     }
+    /* \u2500\u2500 The source engine: which source of a provider (MODS's, BWA, Filmix\u2026) a film starts from \u2500\u2500
+       Runs behind the film's picture. The provider's own "Source" list is opened there, read and pressed:
+       best quality first (4K, 1080p, 720p), at equal quality the owner's order (MODS's, ManGo, FXpro), then the list's.
+       A source that has nothing, won't start, plays silently or keeps stopping is left for the next one;
+       after the provider's last source come the other providers, and last the player app (EMBER). */
+    var SRC_TILE = '.online_modss.selector, .online-prestige.selector, .online.selector, .season-episode.selector, [class*="-lcard"].selector';
+    var SRC_FIRST = ['mods s', 'mango', 'fxpro'], PROVIDERS = ['mods', 'bwa', 'filmix'];
+
+    function store(k) { var o = Lampa.Storage.get(k, '{}') || {}; if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { o = {}; } } return o; }
+    // keeps the newest n entries ({t: time} in each)
+    function storeSet(k, o, n) {
+        var ids = Object.keys(o);
+        if (ids.length > n) { ids.sort(function (a, b) { return (o[a].t || 0) - (o[b].t || 0); }); ids.slice(0, ids.length - n).forEach(function (i) { delete o[i]; }); }
+        Lampa.Storage.set(k, o);
+    }
+    // the texts inside an element, kept apart ("FHD" + "Winmedia" must not become one word)
+    function words(el) {
+        var out = [];
+        (function walk(n) { for (var c = n.firstChild; c; c = c.nextSibling) { if (c.nodeType === 3) { var t = c.nodeValue.trim(); if (t) out.push(t); } else if (c.nodeType === 1) walk(c); } })(el);
+        return out.join(' ');
+    }
+    function qOf(s) {
+        s = ' ' + String(s).toLowerCase().replace(/[^a-z\u0430-\u044f0-9]+/g, ' ') + ' ';
+        if (/ (4k|uhd|2160p?) /.test(s)) return 2160;
+        if (/ (2k|1440p?) /.test(s)) return 1440;
+        if (/ (fhd|full hd|1080p?) /.test(s)) return 1080;
+        if (/ (hd|720p?) /.test(s)) return 720;
+        return / (sd|480p?|360p?) /.test(s) ? 480 : 0;
+    }
+
+    var SRC = {
+        // a new film or episode; keep: the same search goes on with another provider
+        begin: function (prov, keep) {
+            this.menu = false;
+            if (keep && this.E) { this.E.prov = prov; this.E.list = null; this.E.cur = null; return; }
+            this.E = { prov: prov, provs: PROVIDERS.filter(function (p) { return p !== prov && !(prov === 'online' && p === 'filmix'); }), list: null, cur: null, tried: {}, seen: {}, low: null, app: null, n: 0 };
+        },
+        id: function () { var d = GO.d || {}; return (isTv(d) ? 't' : 'm') + d.id; },
+        key: function (name) { return this.E.prov + '|' + normName(name); },
+        button: function (R) { var b = R.querySelector('.filter--sort'); return b && !b.classList.contains('hide') ? b : null; },
+        shown: function (R) { var b = this.button(R), v = b && b.querySelector('div'); return v ? v.textContent.trim() : ''; },
+
+        // opens a list of the page and hands over its lines; null: there is none
+        open: function (btn, cb) {
+            var me = this, n = 0, my = GO.t0;
+            if (!btn) return cb(null);
+            this.menu = true;
+            try { $(btn).trigger('hover:enter'); } catch (e) {}
+            (function look() {
+                if (GO.t0 !== my || !GO.on) { me.menu = false; return; }
+                var l = document.body.classList.contains('selectbox--open') ? Array.prototype.slice.call(document.querySelectorAll('.selectbox .selectbox-item, .selectbox-item')) : [];
+                if (l.length) return cb(l);
+                if (++n < 25) setTimeout(look, 80); else { me.menu = false; cb(null); }
+            })();
+        },
+        shut: function () {
+            try { if (document.body.classList.contains('selectbox--open')) Lampa.Select.close(); } catch (e) {}
+            this.menu = false;
+        },
+        press: function (el) {
+            var me = this;
+            try { $(el).trigger('hover:focus'); $(el).trigger('hover:enter'); } catch (e) {}
+            setTimeout(function () { me.menu = false; }, 350);
+        },
+
+        read: function (items) {
+            var me = this, real = store('ln_src_real'), stat = store('ln_src_stat'), best = store('ln_src_best')[this.id()], now = Date.now(), day = 864e5;
+            var cap = parseInt(Lampa.Storage.field('video_quality_default'), 10) || 2160;
+            if (best && (best.p !== this.E.prov || now - best.t > 7 * day)) best = null;
+            return items.map(function (el, i) {
+                var nm = el.querySelector('.modss-src-name') || el.querySelector('.selectbox-item__title') || el, name = (nm.className && /src-name/.test(nm.className) ? nm.textContent : words(nm)).trim();
+                var all = words(el), q = qOf(all), lang = Array.prototype.map.call(el.querySelectorAll('[title]'), function (x) { return x.getAttribute('title'); }).join(' ').toLowerCase();
+                var k = me.key(name), r = real[k], st = stat[k], o = { el: el, name: name, k: k, said: q };
+                if (r && now - r.t < 30 * day && (!q || r.h < q)) q = r.h;
+                o.q = Math.min(q || 1080, Math.max(cap, 720));
+                // a list that names its languages, and Russian isn't one of them (or a source with UA in its name)
+                o.far = lang ? !/\u0440\u0443\u0441|rus/.test(lang) : /^ua|[( ]ua[) ]?$|^uk/i.test(name);
+                o.weak = !!(st && now - st.t < 7 * day && st.bad > (st.ok || 0));
+                o.won = !!(best && best.s === k);
+                o.ord = SRC_FIRST.indexOf(normName(name)); if (me.E.prov !== 'mods' || o.ord < 0) o.ord = 10 + i;
+                return o;
+            }).filter(function (o) { return o.name; }).sort(function (a, b) {
+                return (b.won - a.won) || (a.far - b.far) || (b.q - a.q) || (a.weak - b.weak) || (a.ord - b.ord);
+            });
+        },
+
+        // choose on this page: done(true) when the right source is on it already, done(false) when another one was pressed or nothing is left
+        choose: function (R, done) {
+            var me = this, E = this.E, my = GO.t0;
+            function next0(l) { return l.some(function (o) { return o.won || o.q >= 2160; }); }
+            this.open(this.button(R), function (items) {
+                if (!items) { if (!E.list) E.list = []; return done(!E.n++); }
+                var l = me.read(items), cur = normName(me.shown(R)), next = l.filter(function (o) { return !E.tried[o.k]; })[0];
+                // MODS's fills in the quality marks a moment after its list is there
+                if (E.prov === 'mods' && !E.re && !next0(l)) { E.re = 1; me.shut(); return setTimeout(function () { if (GO.on && GO.t0 === my) me.choose(R, done); }, 1200); }
+                E.list = l;
+                // everything was tried: a source that only had less than it said is better than none
+                if (!next && E.low) { next = l.filter(function (o) { return o.k === E.low.k; })[0]; E.last = true; E.low = null; }
+                if (!next) { me.shut(); return setTimeout(function () { if (GO.on && GO.t0 === my) me.over('none'); }, 150); }
+                E.cur = next; E.n++; LNT.play.srcs = (LNT.play.srcs || []).concat(next.name + ' ' + (next.q || '?'));
+                if (cur && cur === normName(next.name).slice(0, cur.length)) { me.shut(); return setTimeout(function () { done(true); }, 120); }
+                me.press(next.el); done(false);
+            });
+        },
+        // a minute and a half is enough
+        late: function () { return Date.now() - GO.tf > 90000; },
+        more: function () {
+            var E = this.E;
+            if (!E || E.last || !GO.direct || !GO.obj || E.n > 9) return false;
+            return !E.list || E.list.some(function (o) { return !E.tried[o.k]; }) || !!E.low || E.provs.length > 0;
+        },
+        // this source didn't do: the next one (the page of the source is still open behind the picture)
+        next: function (why) {
+            var E = this.E, c = E && E.cur, st;
+            if (!E) return GO.fail(why);
+            LNT.play.srcs = (LNT.play.srcs || []).concat('(' + why + ')');
+            if (c) {
+                E.tried[c.k] = 1;
+                if (why !== 'none' && why !== 'lower') { st = store('ln_src_stat'); var s = st[c.k] || (st[c.k] = { ok: 0, bad: 0 }); s.bad++; s.t = Date.now(); storeSet('ln_src_stat', st, 80); }
+            }
+            else if (GO.obj) E.tried[this.key(this.shown(GO.root(GO.obj)))] = 1;
+            var b = store('ln_src_best'), id = this.id();
+            if (b[id] && (!c || b[id].s === c.k)) { delete b[id]; storeSet('ln_src_best', b, 200); }
+            E.list = E.list && E.list.length ? E.list : null;
+            if (this.late()) { if (!E.low || !E.list) return this.over(why); E.list.forEach(function (o) { E.tried[o.k] = 1; }); }
+            if (E.n > 9 || !this.button(GO.root(GO.obj))) return this.over(why);
+            GO.again();
+        },
+        // nothing left at this provider
+        over: function (why) {
+            var E = this.E, p;
+            if (!GO.on) return;
+            if (!this.late() && (p = E.provs.shift())) return GO.hop(p);
+            // last: the player app with the first stream the TV's own player refused (started from Lampa N's page, so its Back ends there)
+            if (E.app && window.AndroidJS) { var d = E.app; E.app = null; GO.home(function () { NP.launchApp(d); }, true); return; }
+            if (E.app) why = 'play';
+            GO.fail(why === 'none' && E.n < 2 ? 'none' : why);
+        },
+        // the film runs: remember what worked, and what the source really had
+        good: function (h) {
+            var E = this.E, c = E && E.cur, st, b;
+            if (!E || !GO.direct) return;
+            if (!c && GO.obj) { var nm = this.shown(GO.root(GO.obj)); if (nm) c = { k: this.key(nm), name: nm, said: 0 }; }
+            if (!c) return;
+            st = store('ln_src_stat'); var s = st[c.k] || (st[c.k] = { ok: 0, bad: 0 }); s.ok++; s.bad = Math.max(0, s.bad - 1); s.t = Date.now(); storeSet('ln_src_stat', st, 80);
+            b = store('ln_src_best'); b[this.id()] = { p: E.prov, s: c.k, n: c.name, h: h, t: Date.now() }; storeSet('ln_src_best', b, 200);
+            LNT.play.src = E.prov + ' \u00b7 ' + c.name;
+        },
+        // before the picture shows: true when this source has clearly less than it said and a better one is left
+        lower: function (h) {
+            var E = this.E, c = E && E.cur;
+            if (!c || !c.said || !h || !GO.direct || E.last || h > c.said * .75) return false;
+            var r = store('ln_src_real'); r[c.k] = { h: h, t: Date.now() }; storeSet('ln_src_real', r, 80);
+            if (!E.list || !E.list.some(function (o) { return !E.tried[o.k] && o !== c && !o.far && o.q > h * 1.2; })) return false;
+            if (!E.low || E.low.h < h) E.low = { k: c.k, h: h };
+            return true;
+        },
+        // a season in the page's own filter (providers without season buttons)
+        season: function (R, s, cb) {
+            var me = this, btn = R.querySelector('.filter--filter'), my = GO.t0;
+            if (!btn || btn.classList.contains('hide')) return cb();
+            this.open(btn, function (items) {
+                var it = (items || []).filter(function (x) { return /\u0441\u0435\u0437\u043e\u043d|season/i.test(words(x)); })[0];
+                if (!it) { me.shut(); return cb(); }
+                try { $(it).trigger('hover:enter'); } catch (e) {}
+                setTimeout(function () {
+                    if (GO.t0 !== my) return;
+                    var l = Array.prototype.slice.call(document.querySelectorAll('.selectbox-item')), hit = l.filter(function (x) { var m = words(x).match(/(\d+)/); return m && +m[1] === +s; })[0];
+                    if (hit) try { $(hit).trigger('hover:enter'); } catch (e) {}
+                    setTimeout(function () { me.shut(); cb(); }, 300);
+                }, 250);
+            });
+        }
+    };
+
 
     /* \u2500\u2500 Direct play: a film or an episode starts from Lampa N without showing a source's page \u2500\u2500
        The source (MODS's, Filmix, BWA, Online\u2026) still opens and works, behind the film's picture and a ring;
        GO presses the right line there. If it can't, the user is back in Lampa N with a choice. */
-    var SRC_TILE = '.online_modss.selector, .online-prestige.selector, .online.selector';
     function srcName() { var v = (LN_PARAMS.ln_play_src.values || {})[playSource()]; return v || playSource(); }
     function normName(s) { return String(s || '').toLowerCase().replace(/\u0451/g, '\u0435').replace(/[^a-z\u0430-\u044f0-9]+/g, ' ').trim(); }
 
@@ -5200,7 +5374,7 @@
         var eaten = {};
         function eat(e) { e.stopImmediatePropagation(); e.preventDefault(); }
         window.addEventListener('keydown', function (e) {
-            if (GO.on && !NP.on && !/^(8|27|88|461|10009)$/.test(String(e.keyCode)) && !document.body.classList.contains('selectbox--open')) { eaten[e.keyCode] = 1; eat(e); }
+            if ((GO.on || GO.hopping) && !NP.on && !/^(8|27|88|461|10009)$/.test(String(e.keyCode)) && !document.body.classList.contains('selectbox--open')) { eaten[e.keyCode] = 1; eat(e); }
             else eaten[e.keyCode] = 0;
         }, true);
         window.addEventListener('keyup', function (e) { if (eaten[e.keyCode]) { eaten[e.keyCode] = 0; eat(e); } }, true);
@@ -5208,15 +5382,22 @@
 
     var GO = {
         on: false, d: null, ctx: null, obj: null, voices: [],
-        start: function (d, ctx) {
+        // keep: the same search goes on at another provider
+        start: function (d, ctx, prov, keep) {
             this.on = true; this.d = d; this.ctx = ctx && ctx.episode != null ? ctx : null; this.obj = null; this.voices = []; this.ext = 0;
-            this.t0 = Date.now(); this.full = null; this.direct = true;
-            LNT.play = { src: playSource(), how: 'looking', t: [] };
+            this.t0 = Date.now(); this.direct = true;
+            if (!keep) { this.tf = this.t0; this.full = null; LNT.play = { src: prov, how: 'looking', t: [] }; }
+            SRC.begin(prov, keep);
             var me = this, my = this.t0;
-            tmdb(fullUrl(d), function (f) { if (me.t0 === my) me.full = f; });
+            if (!this.full) tmdb(fullUrl(d), function (f) { if (me.d === d) me.full = f; });
             this.cover(true);
+            this.wait(45000, 'slow');
+        },
+        // nothing happened for this long: the next source, or the choice
+        wait: function (ms, why) {
+            var me = this, my = this.t0;
             clearTimeout(this.limit);
-            this.limit = setTimeout(function () { if (me.on && me.t0 === my && !NP.on) me.fail('slow'); }, 45000);
+            this.limit = setTimeout(function () { if (me.on && me.t0 === my && !NP.on) { if (me.obj && SRC.more()) SRC.next(why); else SRC.over(why); } }, ms);
         },
         // the film's picture, dimmed, and after a moment the ring (Netflix)
         cover: function (on) {
@@ -5229,23 +5410,49 @@
             c.querySelector('.n-load__bg').style.backgroundImage = src ? 'url("' + src + '")' : '';
         },
         // how long each step took (shown in About)
-        mark: function (w) { if (LNT.play && LNT.play.t) LNT.play.t.push(w + ' ' + ((Date.now() - this.t0) / 1000).toFixed(1)); },
+        mark: function (w) { if (LNT.play && LNT.play.t) LNT.play.t.push(w + ' ' + ((Date.now() - this.tf) / 1000).toFixed(1)); },
         done: function () { this.on = false; clearTimeout(this.limit); this.cover(false); },
+        root: function (obj) { var r = obj && obj.activity && obj.activity.render ? obj.activity.render() : null; r = r && r.jquery ? r[0] : r; return r || document; },
         // a page of the source opened
         page: function (obj) {
             if (!this.on || NP.on) return;
-            this.obj = obj; this.mark('page');
-            var me = this, my = this.t0, n = 0, seen = 0, seasonTry = 0, lastTry = 0, ctx = this.ctx;
-            function root() { var r = obj.activity && obj.activity.render ? obj.activity.render() : null; r = r && r.jquery ? r[0] : r; return r || document; }
-            (function look() {
-                if (!me.on || me.t0 !== my || NP.on || me.obj !== obj) return;
+            // Lampa has one online source only and opened it again: nothing new here
+            var E = SRC.E, c = obj && obj.component;
+            if (E.hop && !E.named && E.seen[c]) { this.obj = obj; SRC.over('none'); return; }
+            E.seen[c] = 1; E.named = false;
+            this.obj = obj; this.mark('page'); this.run(obj);
+        },
+        again: function () { this.run(this.obj, true); },
+        // first the source (SRC), then the film's or the episode's line on its page
+        run: function (obj, change) {
+            var me = this, my = this.t0, tok = this.tok = (this.tok || 0) + 1, n = 0, seen = 0, ready = 0, seasonTry = 0, lastTry = 0, ctx = this.ctx, E = SRC.E;
+            var chosen = !change && !!(E && E.cur);
+            this.wait(45000, 'slow');
+            function old(on) { Array.prototype.forEach.call(me.root(obj).querySelectorAll(SRC_TILE), function (t) { t.n_old = on; }); }
+            function choose() {
+                chosen = true; old(true);
+                SRC.choose(me.root(obj), function (same) { if (same) old(false); n = 0; seen = 0; seasonTry = 0; lastTry = 0; look(); });
+            }
+            function look() {
+                if (!me.on || me.t0 !== my || me.tok !== tok || NP.on || me.obj !== obj) return;
                 var a = Lampa.Activity.active && Lampa.Activity.active();
                 if (a !== obj) return;
+                if (SRC.menu) { setTimeout(look, 150); return; }
                 // the source asks something itself: show it
                 if (document.body.classList.contains('selectbox--open')) { LNT.play.how = 'source asked'; me.done(); return; }
-                /*DIAG*/ if (n === 20) try { LNT.dp = Array.prototype.slice.call(root().querySelectorAll('.selector')).slice(-3).map(function (x) { return x.className + '{' + (x.textContent || '').replace(/\s+/g, ' ').slice(0, 60) + '}'; }).join(' ; '); } catch (e) {} /*DIAG*/
-                var R = root(), all = Array.prototype.slice.call(R.querySelectorAll(SRC_TILE));
-                var files = all.filter(function (t) { return !/--folder/.test(t.className); }), dirs = all.filter(function (t) { return /--folder/.test(t.className); });
+                var R = me.root(obj), all = Array.prototype.slice.call(R.querySelectorAll(SRC_TILE)).filter(function (t) { return !t.n_old; });
+                var files = all.filter(function (t) { return !/folder/.test(t.className); }), dirs = all.filter(function (t) { return /folder/.test(t.className); });
+                if (!chosen) {
+                    var btn = SRC.button(R), b = store('ln_src_best')[SRC.id()], now = btn && SRC.shown(R);
+                    if (change) return choose();
+                    // what worked for this title last time is on the page already
+                    if (b && now && b.p === E.prov && b.s === SRC.key(now) && Date.now() - b.t < 7 * 864e5) { chosen = true; E.cur = { k: b.s, name: now, said: 0 }; }
+                    else if (files.length || dirs.length || n > 30) {
+                        if (btn && ++ready > 1) return choose();
+                        if (!btn && ++ready > 3) chosen = true; // a provider without a list
+                    }
+                    if (!chosen) { if (++n < 75) setTimeout(look, 200); else SRC.next('none'); return; }
+                }
                 var pick = null;
                 if (files.length) {
                     if (ctx) {
@@ -5257,12 +5464,19 @@
                 else if (dirs.length) pick = me.folder(dirs);
                 if (pick) {
                     // the page may still be building: the same line must be there twice
-                    if (seen++ > 0) { me.press(pick, R); if (!/--folder/.test(pick.className)) return; seen = 0; setTimeout(look, 1500); return; }
+                    if (seen++ > 0) { me.press(pick, R); if (!/folder/.test(pick.className)) return; pick.n_old = true; seen = 0; setTimeout(look, 1500); return; }
                 }
-                else if (dirs.length && !files.length && ++n > 12) { me.fail('none'); return; }
-                if (++n < 150) setTimeout(look, 200);
-                else me.fail('none');
-            })();
+                else if (dirs.length && !files.length && ++n > 12) { SRC.next('none'); return; }
+                if (++n < (files.length ? 70 : 50)) setTimeout(look, 200);
+                else SRC.next('none');
+            }
+            look();
+        },
+        // the provider has nothing: the next one, still behind the film's picture
+        hop: function (prov) {
+            var me = this, d = this.d, ctx = this.ctx;
+            this.hopping = true; SRC.E.hop = true;
+            this.home(function (ok) { me.hopping = false; if (ok) openFull(d, ctx, { src: prov, keep: true }); else me.cover(false); }, true);
         },
         label: function (t) { var e = t.querySelector('[class*="__title"]'); if (!e) return ''; e = e.cloneNode(true); $(e).find('.modss-tag').remove(); return e.textContent.trim(); },
         episode: function (files, ctx) {
@@ -5287,17 +5501,22 @@
                 var sp = chips[k].querySelector('span'), m = sp && sp.textContent.match(/(\d+)/);
                 if (m && +m[1] === +s && (force || !chips[k].classList.contains('modss-chip--active'))) { try { $(chips[k]).trigger('hover:enter'); } catch (e) {} return; }
             }
+            if (!chips.length) SRC.season(R, s, function () {});
         },
         // a film's lines are its voice-overs: the one chosen for this film, else the one used last, else the first that isn't filmed in a cinema
         film: function (files) {
-            var me = this, saved = Lampa.Storage.get('ln_voice', '{}') || {}, best = null, top = -1e9;
-            if (typeof saved === 'string') { try { saved = JSON.parse(saved); } catch (e) { saved = {}; } }
+            var me = this, saved = store('ln_voice'), best = null, top = -1e9;
             this.voices = files.map(function (t) { return me.label(t); });
             files.forEach(function (t, i) {
-                var n = normName(me.label(t)), s = -i;
+                var n = normName(me.label(t)), w = words(t), l = w.toLowerCase(), s = -i + qOf(w) / 10;
                 if (n && n === saved['m' + me.d.id]) s += 1000;
                 if (n && n === saved.last) s += 300;
-                if (/(^|[^a-z])(ts|cam|camrip|telesync)([^a-z]|$)/i.test(t.textContent)) s -= 600;
+                if (/(^|[^a-z])(ts|cam|camrip|telesync)([^a-z]|$)/i.test(w)) s -= 600;
+                if (/\u0434\u0443\u0431\u043b|dub/.test(l)) s += 40;
+                if (/\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original/.test(n)) s -= 80;
+                if (/\u0443\u043a\u0440\u0430|ukr/.test(n)) s -= 150;
+                // sound the web view can't decode by itself; at equal quality the AAC one is safer
+                if (/ac3|ac-3|eac3|dts|truehd/.test(l) && !/aac/.test(l)) s -= 30;
                 if (s > top) { top = s; best = t; }
             });
             return best;
@@ -5317,11 +5536,9 @@
             try { Lampa.Controller.collectionFocus(t, $(R)); } catch (e) {}
             try { $(t).trigger('hover:focus'); } catch (e) {}
             setTimeout(function () { try { $(t).trigger('hover:enter'); } catch (e) {} }, 150);
-            var me = this, my = this.t0;
-            if (/--folder/.test(t.className)) return;
+            if (/folder/.test(t.className)) return;
             // no film after that: the source has no link
-            clearTimeout(this.limit);
-            this.limit = setTimeout(function () { if (me.on && me.t0 === my && !NP.on) me.fail('link'); }, 20000);
+            this.wait(15000, 'link');
         },
         // another voice-over of the same film: its line on the source's page, from the same second
         switchVoice: function (name) {
@@ -5340,7 +5557,7 @@
             NP.quit(function () { setTimeout(function () { me.page(obj); }, 300); });
         },
         // step back to Lampa N; the source's page and Lampa's card are never drawn
-        home: function (then) {
+        home: function (then, stay) {
             this.on = false; clearTimeout(this.limit);
             var bc = document.body.classList, a = Lampa.Activity.active && Lampa.Activity.active();
             if (a && a.component !== 'lampa_n_app') {
@@ -5350,10 +5567,10 @@
                 NAPP.bounceT = setTimeout(function () { bc.remove('ln-bounce'); }, 3000);
                 setTimeout(function () { try { if (Lampa.Activity.active() === a) Lampa.Activity.backward(); } catch (e) {} }, 0);
             }
-            this.cover(false);
+            if (!stay) this.cover(false);
             if (!then) return;
             var n = 0;
-            (function wait() { if (NAPP.visible) setTimeout(then, 60); else if (++n < 40) setTimeout(wait, 100); })();
+            (function wait() { if (NAPP.visible) setTimeout(function () { then(true); }, 60); else if (++n < 40) setTimeout(wait, 100); else if (stay) then(false); })();
         },
         fail: function (why) {
             if (!this.on) return;
@@ -5366,7 +5583,7 @@
                 items.push({ title: L('\u041e\u0442\u043a\u0440\u044b\u0442\u044c ', 'Open ') + name, go: 'p' }, { title: L('\u041d\u0430\u0437\u0430\u0434', 'Back'), go: '' });
                 function back() { Lampa.Controller.toggle('content'); }
                 Lampa.Select.show({
-                    title: why === 'none' ? L('\u041d\u0435 \u043d\u0430\u0448\u043b\u043e\u0441\u044c \u0432 ', 'Not found in ') + name : name + L(' \u043d\u0435 \u043e\u0442\u0432\u0435\u0447\u0430\u0435\u0442', ' isn\u2019t answering'), items: items, onBack: back,
+                    title: why === 'none' ? L('\u0424\u0438\u043b\u044c\u043c \u043d\u0435 \u043d\u0430\u0448\u0451\u043b\u0441\u044f', 'Not found') : why === 'play' ? L('\u0412\u0438\u0434\u0435\u043e \u043d\u0435 \u0432\u043e\u0441\u043f\u0440\u043e\u0438\u0437\u0432\u043e\u0434\u0438\u0442\u0441\u044f', 'This video can\u2019t be played') : name + L(' \u043d\u0435 \u043e\u0442\u0432\u0435\u0447\u0430\u0435\u0442', ' isn\u2019t answering'), items: items, onBack: back,
                     onSelect: function (a) {
                         back();
                         if (a.go === 'a') openFull(d, ctx);
@@ -5403,11 +5620,19 @@
             if (!P || !P.play || P.play.n_wrap) return;
             var orig = P.play;
             P.play = function (data) {
-                me.armed = false;
-                /*DIAG*/ try { LNT.dg = [data.launch_player, typeof data.url, String(data.url).split('?')[0].replace(/^(\w+:\/\/[^\/]{0,24}).*?([^\/]{0,28})$/, '$1..$2'), Object.keys(data).map(function (k) { var v = data[k]; return k + (typeof v === 'boolean' || typeof v === 'number' ? '=' + v : ''); }).join(','), typeof data.quality === 'object' ? Object.keys(data.quality || {}).join('/') : ''].join(' | '); } catch (e) {} /*DIAG*/
-                if (me.toApp) { me.toApp = false; data.launch_player = 'android'; }
-                else if (me.want(data)) { data.launch_player = 'inner'; me.armed = true; }
-                return orig.apply(this, arguments);
+                var app = me.toApp, as = function (x) { try { if (P.runas) P.runas(x); } catch (e) {} };
+                me.armed = me.toApp = false;
+                // Lampa keeps the last launcher until its own player closes: after the player app every film would go there
+                if (app) { data.launch_player = 'android'; as('android'); }
+                else if (me.want(data)) { data.launch_player = 'inner'; as('inner'); me.armed = true; }
+                else {
+                    as('');
+                    // a torrent-like stream only the player app takes: other sources first
+                    if (GO.on && GO.direct && data && data.torrent_hash && field('ln_player') !== 'app' && SRC.more()) { SRC.E.app = SRC.E.app || data; setTimeout(function () { SRC.next('app only'); }, 50); return; }
+                }
+                var r = orig.apply(this, arguments);
+                if (app) as('');
+                return r;
             };
             P.play.n_wrap = true;
             var l = P.listener, V = Lampa.PlayerVideo;
@@ -5500,7 +5725,7 @@
             for (var k in f) v.addEventListener(k, f[k]);
             f.waiting();
             clearTimeout(this.slowT);
-            this.slowT = setTimeout(function () { if (me.on && !me.played) me.toPlayerApp('slow'); }, 35000);
+            this.slowT = setTimeout(function () { if (me.on && !me.played) me.toPlayerApp('slow'); }, GO.direct && SRC.more() ? 18000 : 35000);
         },
         unhook: function () { if (this.vid && this.f) for (var k in this.f) this.vid.removeEventListener(k, this.f[k]); this.vid = null; clearTimeout(this.ringT); clearTimeout(this.slowT); clearTimeout(this.sndT); clearTimeout(this.errT); clearTimeout(this.ageT); },
         // the first picture (after the jump to the saved position): the cover goes, the film is there
@@ -5512,10 +5737,13 @@
                 if (!me.on || me.vid !== v) { me.firstOn = false; return; }
                 if (me.resume && v.currentTime < me.resume - 20 && ++n < 80) { setTimeout(wait, 100); return; }
                 if ((v.seeking || v.readyState < 3) && ++n < 80) { setTimeout(wait, 100); return; }
-                me.firstOn = false; me.played = true;
+                me.firstOn = false;
+                var h = me.height(v);
+                if (GO.on && SRC.lower(h)) { me.swap('lower'); return; }
+                me.played = true; me.df = null;
                 clearTimeout(me.slowT); clearTimeout(me.errT);
                 LNT.play = LNT.play || {};
-                LNT.play.how = 'Lampa N player'; LNT.play.ms = Date.now() - (GO.on ? GO.t0 : me.t0);
+                LNT.play.how = 'Lampa N player'; LNT.play.ms = Date.now() - (GO.on ? GO.tf : me.t0); if (GO.direct) SRC.good(h);
                 LNT.play.fmt = ((me.data.url.split('?')[0].match(/\.(m3u8|mp4|mkv|mpd|webm|avi|ts)\b/i) || [])[1] || 'stream').toLowerCase() + ' ' + v.videoWidth + 'x' + v.videoHeight;
                 GO.done();
                 me.set('');
@@ -5537,14 +5765,36 @@
             // the engine tries the source's spare address first
             this.played = false;
             this.ring(true);
-            this.errT = setTimeout(function () { if (me.on && !me.played) me.toPlayerApp('error ' + String(msg || '').slice(0, 60)); }, this.data.url_reserve || this.data.error ? 12000 : 2500);
+            this.errT = setTimeout(function () { if (me.on && !me.played) me.toPlayerApp('error ' + String(msg || '').slice(0, 60)); }, this.data.url_reserve || this.data.error ? (GO.direct && SRC.more() ? 6000 : 12000) : 2500);
+        },
+        // the lines of a picture, counted by its width too (3840x1600 is 4K)
+        height: function (v) {
+            var h = Math.max(v.videoHeight || 0, Math.round((v.videoWidth || 0) / 1.778));
+            this.qual().forEach(function (o) { h = Math.max(h, Math.min(parseInt(o.name, 10) || 0, 2160)); });
+            return h;
+        },
+        // this source won't do: the next one, from the same second
+        swap: function (why) {
+            GO.on = true; GO.t0 = Date.now(); if (why !== 'lower') GO.tf = GO.t0;
+            GO.cover(true);
+            this.quit(function () { var my = GO.t0; setTimeout(function () { if (GO.on && GO.t0 === my) SRC.next(why); }, 350); });
         },
         toPlayerApp: function (why) {
-            var data = this.data, me = this;
+            if (GO.direct && SRC.more()) { if (!SRC.E.app && !/^slow/.test(why)) SRC.E.app = this.data; return this.swap(why.slice(0, 24)); }
             LNT.play = LNT.play || {}; LNT.play.how = 'web: ' + why;
-            if (!window.AndroidJS) { try { Lampa.Noty.show(L('\u0412\u0438\u0434\u0435\u043e \u043d\u0435 \u0432\u043e\u0441\u043f\u0440\u043e\u0438\u0437\u0432\u043e\u0434\u0438\u0442\u0441\u044f', 'This video can\u2019t be played')); } catch (e) {} this.leave(); return; }
+            if (GO.direct && GO.obj && SRC.E && SRC.E.n > 1) { var d = SRC.E.app || this.data; SRC.E.app = null; return this.launchApp(d); }
+            this.launchApp(this.data);
+        },
+        launchApp: function (data) {
+            var me = this;
+            if (!window.AndroidJS) {
+                if (this.on) this.quit();
+                if (GO.direct && GO.obj) { GO.on = true; GO.fail('play'); } else { try { Lampa.Noty.show(L('\u0412\u0438\u0434\u0435\u043e \u043d\u0435 \u0432\u043e\u0441\u043f\u0440\u043e\u0438\u0437\u0432\u043e\u0434\u0438\u0442\u0441\u044f', 'This video can\u2019t be played')); } catch (e) {} GO.done(); }
+                return;
+            }
             GO.cover(true);
-            this.quit(function () { me.toApp = true; setTimeout(function () { Lampa.Player.play(data); }, 300); });
+            function go() { me.toApp = true; setTimeout(function () { Lampa.Player.play(data); }, 300); }
+            if (this.on) this.quit(go); else go();
         },
         // close the engine (it saves the position), stay where we are
         quit: function (then) {
@@ -5659,7 +5909,7 @@
             var c = v.currentTime, d = v.duration;
             if (this.mode === 'ctl' || force) this.bar(this.q('.n-pl__bot'), c, d);
             if (!this.played) return;
-            this.snap(c);
+            this.snap(c); this.frames();
             // the last seconds of an episode: the next one is offered
             if (!this.credits && !this.mode && isFinite(d) && d > 300 && d - c < 25 && d - c > 4 && this.canNext()) this.nextCard();
         },
@@ -5814,24 +6064,38 @@
             });
             return out;
         },
-        // the engine starts low when the TV's usual quality isn't offered: take the best up to 1080p.
-        // Three stops for loading within two minutes: one step down
-        bestLevel: function (down) {
-            var l = this.levels, best = -1, i, me = this;
-            if (!l || l.length < 2 || l[0].change_quality || (this.ownLevel && !down)) return;
-            function h(x) { return Math.max(x.height || 0, Math.round((x.width || 0) / 1.778)) || parseInt(x.title, 10) || 0; }
-            for (i = 0; i < l.length; i++) if (h(l[i]) <= (down ? me.levelH - 50 : 1130) && (best < 0 || h(l[i]) > h(l[best]))) best = i;
-            if (best < 0) return;
-            this.levelH = h(l[best]);
-            if (l[best].selected) return;
-            for (i = 0; i < l.length; i++) l[i].selected = false;
-            l[best].enabled = true; l[best].selected = true;
+        // the engine starts low when the TV's usual quality isn't offered: take the best the TV is set to
+        bestLevel: function () {
+            var l = this.qual(), cap = (parseInt(Lampa.Storage.field('video_quality_default'), 10) || 2160) + 50, best = null, me = this;
+            if (this.ownLevel || !this.levels || l.length < 2 || (this.data.quality && typeof this.data.quality === 'object')) return;
+            l.forEach(function (o) { var h = parseInt(o.name, 10) || 0; if (h && h <= cap && (!best || h > best.h)) best = { h: h, o: o }; });
+            if (best && !best.o.on) { this.ownLevel = true; setTimeout(function () { if (me.on) best.o.go(); }, 0); }
         },
+        // not smooth: one quality down (not below 720p), else another source
+        down: function (why) {
+            var l = this.qual(), cur = 0, best = null;
+            l.forEach(function (o) { if (o.on) cur = parseInt(o.name, 10) || 0; });
+            l.forEach(function (o) { var h = parseInt(o.name, 10) || 0; if (h >= 700 && h < cur && (!best || h > best.h)) best = { h: h, o: o }; });
+            LNT.play = LNT.play || {}; LNT.play.err = why + (best ? ' -> ' + best.h : '');
+            if (best) { this.ownLevel = true; best.o.go(); this.chips(); }
+            else if (GO.direct && SRC.more()) this.swap(why);
+        },
+        // three stops for loading within two minutes
         stall: function () {
             var now = Date.now();
             this.stalls = (this.stalls || []).filter(function (t) { return now - t < 120000; });
             this.stalls.push(now);
-            if (this.stalls.length >= 3) { this.stalls = []; this.bestLevel(true); this.chips(); }
+            if (this.stalls.length >= 3) { this.stalls = []; this.down('stops'); }
+        },
+        // the TV can't keep up: more than a quarter of the pictures left out, twice in a row
+        frames: function () {
+            var v = this.vid, q = v && v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : null, f = this.df, now = Date.now();
+            if (!q || v.paused || v.seeking) { this.df = null; return; }
+            if (!f) { this.df = { t: now, a: q.totalVideoFrames, d: q.droppedVideoFrames, n: 0 }; return; }
+            if (now - f.t < 8000) return;
+            var all = q.totalVideoFrames - f.a, lost = q.droppedVideoFrames - f.d, n = all > 100 && lost / all > .25 ? f.n + 1 : 0;
+            this.df = { t: now, a: q.totalVideoFrames, d: q.droppedVideoFrames, n: n };
+            if (n >= 2) { this.df = null; this.down('jerky'); }
         },
         wait: function () { this.played = false; this.ring(true); },
         chips: function () {
@@ -6266,7 +6530,6 @@
     tmdbGuard();
     setInterval(tmdbGuard, 3000);
     function imp(el, props) { for (var k in props) { try { el.style.setProperty(k, props[k], 'important'); } catch (x) {} } }
-    /*DIAG*/ setInterval(function () { try { var l = document.querySelectorAll('.selectbox-item'); if (l.length > 8 && document.body.classList.contains('selectbox--open') && !LNT.ds) LNT.ds = l[2].outerHTML.replace(/\s+/g, ' ').replace(/ d="[^"]*"/g, '').slice(0, 900); } catch (e) {} }, 700); /*DIAG*/
     var MODS = {
         obj: null, timer: null,
         on: function (obj) {
