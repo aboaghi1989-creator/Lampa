@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.55
+ * Lampa N v2.56
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.55';
+    var VERSION = '2.56';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2796,12 +2796,18 @@
         return false;
     }
 
+    function onPlay() {
+        var f = NAPP.focusEl, m = f && overOn() && f.closest('.n-dp');
+        return !!m && m.querySelector('.n-dp__menu .n-mi') === f;
+    }
+
     function key(dir) {
         NAPP.keyTok = (NAPP.keyTok || 0) + 1;
         var wasSaver = NAPP.saverOn;
         wakeSaver();
         if (wasSaver) return; // the first press only wakes the screen
-        if (detWake()) return;
+        // the trailer plays clean: arrows bring the text back; Back, and OK on Play, work at once
+        if (detWake() && dir !== 'back' && !(dir === 'enter' && onPlay())) return;
         if (dir === 'enter') { if (NAPP.focusEl) $(NAPP.focusEl).trigger('n:enter'); return; }
         if (dir === 'back') return back();
         move(dir);
@@ -3113,17 +3119,12 @@
     function keepRemote() {
         try {
             var a = document.activeElement;
-            if (a && a.tagName === 'IFRAME' && /ln-yt|youtube/.test(a.src || '')) { klog('TAKE'); a.blur(); window.focus(); document.body.focus && document.body.focus(); }
+            if (a && a.tagName === 'IFRAME' && /ln-yt|youtube/.test(a.src || '')) { a.blur(); window.focus(); document.body.focus && document.body.focus(); }
         } catch (e) {}
     }
     setInterval(keepRemote, 300);
     // the moment the focus leaves the app for a frame, not up to 0.3 s later
-    window.addEventListener('blur', function () { klog('blur'); keepRemote(); setTimeout(keepRemote, 0); setTimeout(keepRemote, 60); });
-    /*KLOG*/ var KL = [], KL0 = Date.now();
-    function klog(x) { KL.push(((Date.now() - KL0) / 1000).toFixed(1) + x); if (KL.length > 90) KL.shift(); }
-    window.addEventListener('focus', function () { klog('focus'); });
-    ['keydown', 'keyup'].forEach(function (t) { window.addEventListener(t, function (e) { klog((keySynth ? 'f' : 'd') + (t === 'keydown' ? '+' : '-') + e.keyCode); }, true); });
-    /*KLOG*/
+    window.addEventListener('blur', function () { keepRemote(); setTimeout(keepRemote, 0); setTimeout(keepRemote, 60); });
     OwnPlayer.prototype.post = function (type, data) {
         try { this.frame.contentWindow.postMessage({ lnb: this.id, type: type, data: data || {} }, '*'); } catch (e) {}
     };
@@ -4243,7 +4244,6 @@
                     (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('\u0422\u0440\u0435\u0439\u043b\u0435\u0440\u044b (\u043f\u043e\u0438\u0441\u043a / \u0432\u0438\u0434\u0435\u043e / \u043f\u043e\u043a\u0430\u0437)', 'Trailers (found / video / shown)')) + ': ' + LNT.tr.map(function (x) {
                         return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s' + (x.q ? ' ' + esc(String(x.q).replace('hd', '').replace('large', '480').replace('medium', '360')) : '');
                     }).join(' \u00b7 ') + '</p>' : '') +
-                    '<p class="n-set__tm">' + esc(KL.join(' ')) + '</p>' +
                     (LNT.play ? '<p class="n-set__tm">' + esc(L('\u041f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439 \u0444\u0438\u043b\u044c\u043c', 'Last film')) + ': ' + esc([LNT.play.src, LNT.play.how, LNT.play.fmt, LNT.play.ms ? (LNT.play.ms / 1000).toFixed(1) + ' s' : '', LNT.play.err].filter(Boolean).join(' \u00b7 ')) + '</p>' : '') +
                     '<p class="n-set__tm">' + esc(L('\u041a\u0430\u0440\u0442\u0438\u043d\u043a\u0438 \u043d\u0430 \u0422\u0412', 'Pictures kept on the TV')) + ': ' + esc(PIC.info()) + '</p>';
                 var all = $('<div class="n-btn n-f">' + esc(L('\u0412\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 Lampa', 'All Lampa settings')) + '</div>');
@@ -5187,6 +5187,17 @@
     function srcName() { var v = (LN_PARAMS.ln_play_src.values || {})[playSource()]; return v || playSource(); }
     function normName(s) { return String(s || '').toLowerCase().replace(/\u0451/g, '\u0435').replace(/[^a-z\u0430-\u044f0-9]+/g, ' ').trim(); }
 
+    // while a film is starting only Back works: other keys would move and press things on the source's hidden page
+    (function () {
+        var eaten = {};
+        function eat(e) { e.stopImmediatePropagation(); e.preventDefault(); }
+        window.addEventListener('keydown', function (e) {
+            if (GO.on && !NP.on && !/^(8|27|88|461|10009)$/.test(String(e.keyCode)) && !document.body.classList.contains('selectbox--open')) { eaten[e.keyCode] = 1; eat(e); }
+            else eaten[e.keyCode] = 0;
+        }, true);
+        window.addEventListener('keyup', function (e) { if (eaten[e.keyCode]) { eaten[e.keyCode] = 0; eat(e); } }, true);
+    })();
+
     var GO = {
         on: false, d: null, ctx: null, obj: null, voices: [],
         start: function (d, ctx) {
@@ -5334,12 +5345,14 @@
             this.home(function () {
                 var items = [];
                 if (Lampa.Parser && Lampa.Torrent) items.push({ title: L('\u0422\u043e\u0440\u0440\u0435\u043d\u0442\u044b', 'Torrents'), go: 't' });
+                if (why !== 'none') items.unshift({ title: L('\u041f\u043e\u043f\u0440\u043e\u0431\u043e\u0432\u0430\u0442\u044c \u0435\u0449\u0451 \u0440\u0430\u0437', 'Try again'), go: 'a' });
                 items.push({ title: L('\u041e\u0442\u043a\u0440\u044b\u0442\u044c ', 'Open ') + name, go: 'p' }, { title: L('\u041d\u0430\u0437\u0430\u0434', 'Back'), go: '' });
                 function back() { Lampa.Controller.toggle('content'); }
                 Lampa.Select.show({
-                    title: L('\u041d\u0435 \u043d\u0430\u0448\u043b\u043e\u0441\u044c \u0432 ', 'Not found in ') + name, items: items, onBack: back,
+                    title: why === 'none' ? L('\u041d\u0435 \u043d\u0430\u0448\u043b\u043e\u0441\u044c \u0432 ', 'Not found in ') + name : name + L(' \u043d\u0435 \u043e\u0442\u0432\u0435\u0447\u0430\u0435\u0442', ' isn\u2019t answering'), items: items, onBack: back,
                     onSelect: function (a) {
                         back();
+                        if (a.go === 'a') openFull(d, ctx);
                         if (a.go === 't') openFull(d, ctx, { src: 'torrents' });
                         if (a.go === 'p') { me.direct = false; openFull(d, ctx, { plain: true }); }
                     }

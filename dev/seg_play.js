@@ -6,6 +6,17 @@
     function srcName() { var v = (LN_PARAMS.ln_play_src.values || {})[playSource()]; return v || playSource(); }
     function normName(s) { return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ').trim(); }
 
+    // while a film is starting only Back works: other keys would move and press things on the source's hidden page
+    (function () {
+        var eaten = {};
+        function eat(e) { e.stopImmediatePropagation(); e.preventDefault(); }
+        window.addEventListener('keydown', function (e) {
+            if (GO.on && !NP.on && !/^(8|27|88|461|10009)$/.test(String(e.keyCode)) && !document.body.classList.contains('selectbox--open')) { eaten[e.keyCode] = 1; eat(e); }
+            else eaten[e.keyCode] = 0;
+        }, true);
+        window.addEventListener('keyup', function (e) { if (eaten[e.keyCode]) { eaten[e.keyCode] = 0; eat(e); } }, true);
+    })();
+
     var GO = {
         on: false, d: null, ctx: null, obj: null, voices: [],
         start: function (d, ctx) {
@@ -153,12 +164,14 @@
             this.home(function () {
                 var items = [];
                 if (Lampa.Parser && Lampa.Torrent) items.push({ title: L('Торренты', 'Torrents'), go: 't' });
+                if (why !== 'none') items.unshift({ title: L('Попробовать ещё раз', 'Try again'), go: 'a' });
                 items.push({ title: L('Открыть ', 'Open ') + name, go: 'p' }, { title: L('Назад', 'Back'), go: '' });
                 function back() { Lampa.Controller.toggle('content'); }
                 Lampa.Select.show({
-                    title: L('Не нашлось в ', 'Not found in ') + name, items: items, onBack: back,
+                    title: why === 'none' ? L('Не нашлось в ', 'Not found in ') + name : name + L(' не отвечает', ' isn’t answering'), items: items, onBack: back,
                     onSelect: function (a) {
                         back();
+                        if (a.go === 'a') openFull(d, ctx);
                         if (a.go === 't') openFull(d, ctx, { src: 'torrents' });
                         if (a.go === 'p') { me.direct = false; openFull(d, ctx, { plain: true }); }
                     }

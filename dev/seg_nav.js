@@ -319,12 +319,18 @@
         return false;
     }
 
+    function onPlay() {
+        var f = NAPP.focusEl, m = f && overOn() && f.closest('.n-dp');
+        return !!m && m.querySelector('.n-dp__menu .n-mi') === f;
+    }
+
     function key(dir) {
         NAPP.keyTok = (NAPP.keyTok || 0) + 1;
         var wasSaver = NAPP.saverOn;
         wakeSaver();
         if (wasSaver) return; // the first press only wakes the screen
-        if (detWake()) return;
+        // the trailer plays clean: arrows bring the text back; Back, and OK on Play, work at once
+        if (detWake() && dir !== 'back' && !(dir === 'enter' && onPlay())) return;
         if (dir === 'enter') { if (NAPP.focusEl) $(NAPP.focusEl).trigger('n:enter'); return; }
         if (dir === 'back') return back();
         move(dir);

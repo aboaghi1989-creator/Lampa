@@ -24,6 +24,7 @@ async def main():
         await shot('r_home'); t=pg.context
         await k('enter',1,200); await shot('r_cover')
         need(await J("document.querySelector('.n-load').classList.contains('on')&&document.querySelector('.n-load').classList.contains('is-film')"),'the film\'s picture is up at once')
+        await k('down',2,60); await k('enter',2,60); await k('down',1,60)  # impatient presses must not reach the source's hidden page
         need(await wait("/ on/.test("+plc+")&&!document.querySelector('.n-load').classList.contains('on')"),'the film started and the cover went')
         v=await J(vid); need(v and not v['p'] and v['n']==1,'one video, playing '+str(v)); need(await J("MX.last")=='Дубляж','the cinema recording was not chosen: '+str(await J("MX.last")))
         await pg.wait_for_timeout(1800); await shot('r_age')
