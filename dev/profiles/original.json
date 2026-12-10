@@ -133,5 +133,6 @@
  "episodesTop": "46px",
  "moreLeft": "400px",
  "moreRight": "40px",
- "navigationFocusedScale": "none"
+ "navigationFocusedScale": "none",
+ "seasonAlign": "normal"
 }

@@ -16,6 +16,8 @@
         NAPP.over = el.querySelector('.n-over');
         NAPP.saver = el.querySelector('.n-saver');
         document.body.appendChild(el);
+        // the tabs change width when the font arrives: put the pill back under its tab
+        try { document.fonts.addEventListener('loadingdone', navPill); } catch (e) {}
         // the trailer player (YouTube) is heavy for a TV: it starts once home is on screen
         document.documentElement.style.setProperty('--ln-watching', JSON.stringify(L('Вы смотрите', "You're watching")));
     }
