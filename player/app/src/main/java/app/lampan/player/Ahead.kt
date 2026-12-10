@@ -102,6 +102,7 @@ class Ahead(private val dir: File, http: OkHttpClient, val url: String, headers:
         if (head.total > 0 && p < head.total - tail.max) return null
         return tail.takeIf { it.known() && p >= it.start }
     }
+    fun about(): String { val b = ByteArray(8); val n = if (head.have >= 8) runCatching { head.read(0, b, 0, 8) }.getOrDefault(0) else 0; return "beginning ${head.have} of ${head.max}${if (head.failed) " failed" else ""} ${b.take(n).joinToString("") { "%02x".format(it) }}, index ${tail.have}${if (tail.failed) " failed" else ""}" }
     fun ready() = head.done && !head.failed && tail.done && !tail.failed
     fun close() { head.close(); tail.close() }
 }

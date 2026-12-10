@@ -400,7 +400,7 @@ class PlayerActivity : Activity() {
         override fun onPlayerError(e: PlaybackException) {
             val pl = p ?: return
             if (closed) return
-            Log.w(TAG, "error ${e.errorCodeName} (${e.cause?.javaClass?.simpleName})")
+            Log.w(TAG, "error ${e.errorCodeName} (${e.cause?.javaClass?.simpleName})" + (now?.let { " · ahead ${it.about()}" } ?: ""))
             val at = position()
             if (!usedReserve && film.reserve.startsWith("http") && film.reserve != url) { usedReserve = true; url = film.reserve; pl.source(url, at, pl.playWhenReady); return }
             // the line dropped in the middle of the film: wait for it; a source that never started: the next one
@@ -475,6 +475,8 @@ class PlayerActivity : Activity() {
         override fun run() {
             h.postDelayed(this, 200)
             val pl = p ?: return
+            // asked four times and not even the file's beginning came: it won't
+            if (!shown && !closed && !asleep && film.more && now?.let { it.head.total < 0 && SystemClock.elapsedRealtime() - opened > 22_000 } == true) { leave("fail", "no answer"); return }
             if (!shown || closed) return
             val at = pl.currentPosition; val d = duration()
             if (mode == "ctl") times(at, d)
