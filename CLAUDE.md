@@ -44,7 +44,15 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v2.65 + the native player, 10 Dec 2026) — read this first
+## State (v2.68 + the native player, 10 Dec 2026) — read this first
+
+**2.66–2.68 (evening of 10 Dec).** Tested with r1–r5; parts marked (TV?) were not yet seen working on the TV.
+- Dev mode: Settings → Watching → Dev mode (`ln_dev`). `DEV` in `dev/seg_src.js` keeps the engine's steps (names, never links); they show over the starting picture, go to the player as `dev`, and to logcat as `LampaNPlayer: dev …`. Use it first when a source question comes up.
+- What it showed: MODS's own source was tried and left as "slow" after 16 s, because its first picture takes longer (Dolby Vision file, one link, several sound tracks inside). It now gets 45 s (`wait`), goes first whenever nobody promises more (`top` in `SRC.read`), and is skipped for 12 hours only for a title it failed on (`ln_src_no`). (TV?)
+- Dubs. A film's dubs are the source's own list (`Lampa.Player.playlist`), each with links: they go along as `dubs` and the player changes by itself, back to the old one if the new one fails. A series' dubs are the `.modss-chip` buttons on MODS's page (`GO.readDubs`, `bestDub`): a change goes through the page. (TV?)
+- Next episode: the list holds the season with ready links; up to 12 go along as `queue` and the player goes on without leaving. It reports `moved`, `s`, `e`, `done[]`; `NV.end` saves each episode. An old link: the page asks for a fresh one (`GO.goTo`). (TV?)
+- `dev/test/r5.py`: what the independent check found, dubs and the queue.
+
 
 **Play = the film starts.** No source page is ever shown.
 - `dev/seg_src.js` (`SRC`): the source engine. Default provider first, best quality first (4K → 1080 → 720), MODS's order MODS's → ManGo → FXpro → rest, then the other providers. A source that is missing, refuses, doesn't start, stops or is jerky is left quietly; the next goes on from the same second. A message only when nothing works.
