@@ -130,3 +130,15 @@ already there when he arrives.
    trailers and text stay in the page). Build one test row, measure on the TCL against the normal row, then decide.
    Big change; not a whole new engine: Lampa N must stay inside Lampa (MODS's works only there).
 
+From Tony's "Netflix-inspired predictive surface cache" prompt (11 Dec), the parts that fit a page inside Lampa
+(Android bitmap / GPU / React parts do not apply):
+7. **Priority levels for pictures** (part of the surface cache): P0 focused tile (sharp), P1 tiles on screen, P2 the
+   row the focus will most likely reach next, P3 far rows. Higher always first; P3 never delays P0–P2.
+8. **Direction and speed.** From the last key presses: fast Down → prepare rows below first, pause work above; fast
+   Right → the next tiles in the row. Fast movement pauses P3 work (whenFree already waits for the remote to rest).
+9. **Settings from what the TV measures, not its name.** At start measure memory (`deviceMemory`, heap), frame time
+   and how long a picture takes to unpack; choose a profile (how far ahead, how many unpacked pictures, how many
+   unpacked at once). 2 GB TVs like the TCL get the tight limit; stronger TVs more or none. Per-device notes stay on top.
+10. **More measurements:** picture appear time (request → on screen), unpack time, renderer memory after a long run
+    (an hour of browsing, to catch slow growth), long fast up/down/left/right. Before and after, A/B per start.
+
