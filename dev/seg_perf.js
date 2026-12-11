@@ -12,6 +12,13 @@
         init: function () {
             PERF.on = bool(field('ln_dev'));
             if (!PERF.on || !window.performance || !performance.now) return;
+            PERF.t0 = performance.now();
+            PERF.startLong = [];
+            try {
+                new PerformanceObserver(function (l) {
+                    l.getEntries().forEach(function (x) { if (x.startTime < PERF.t0 + 15000) PERF.startLong.push(x.duration); });
+                }).observe({ type: 'longtask', buffered: true });
+            } catch (e) {}
             window.addEventListener('keydown', function (e) {
                 if (!NAPP.visible || [37, 38, 39, 40, 13].indexOf(e.keyCode) < 0) return;
                 var w = PERF.open('keys'), now = performance.now();
@@ -144,6 +151,21 @@
                     return '<div><b>' + esc(x.kind) + '</b> ' + x.secs + ' s · keys ' + x.keys + ' · key→frame ' + x.k2f + ' · waited ' + x.wait + '<br>frames ' + x.frames + ' · long ' + x.long + ' · heap ' + x.mem + ' MB<br>page ' + x.dom + ' el · ' + x.rows + ' rows · ' + x.imgs + ' pics · ' + x.tr + (x.who ? ' · long by ' + esc(x.who) : '') + '<br>' + esc(x.when) + '<br>' + esc(x.top.join(' · ')) + '</div>';
                 }).join('');
             }
+        },
+        // Dev mode, About: every Lampa extension with on/off, download time and size, and the page's long tasks
+        // since it started (before Lampa N was loaded too)
+        plugins: function () {
+            var list = [];
+            try { list = Lampa.Storage.get('plugins', []) || []; } catch (e) {}
+            if (typeof list === 'string') try { list = JSON.parse(list); } catch (e) { list = []; }
+            var res = performance.getEntriesByType ? performance.getEntriesByType('resource') : [];
+            var out = list.map(function (p) {
+                var u = String(p.url || p.link || p || ''), short = u.replace(/^https?:\/\//, '').replace(/\?.*$/, '');
+                var r = res.filter(function (x) { return x.name.indexOf(short) >= 0; })[0];
+                return (p.status === 0 || p.status === false ? 'OFF ' : '') + short + (r ? ' ' + Math.round(r.duration) + ' ms' + (r.transferSize ? ' ' + Math.round(r.transferSize / 1024) + ' KB' : '') : '');
+            });
+            var lt = PERF.startLong || [];
+            return 'Extensions (' + list.length + '): ' + out.join(' · ') + ' | start-up long tasks: ' + lt.length + ', ' + Math.round(lt.reduce(function (a, x) { return a + x; }, 0)) + ' ms (Lampa N loaded at ' + Math.round(PERF.t0 || 0) + ' ms)';
         },
         text: function () {
             return PERF.last.map(function (x) { return x.kind + ' ' + x.secs + 's keys ' + x.keys + ' k→f ' + x.k2f + ' wait ' + x.wait + ' frames ' + x.frames + ' long ' + x.long + ' | ' + x.top.join(', '); }).join('\n');

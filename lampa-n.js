@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.98
+ * Lampa N v2.99
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.98';
+    var VERSION = '2.99';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -4474,7 +4474,8 @@
                         return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s' + (x.q ? ' ' + esc(String(x.q).replace('hd', '').replace('large', '480').replace('medium', '360')) : '');
                     }).join(' \u00b7 ') + '</p>' : '') +
                     (LNT.play ? '<p class="n-set__tm">' + esc(L('\u041f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439 \u0444\u0438\u043b\u044c\u043c', 'Last film')) + ': ' + esc([LNT.play.src, LNT.play.how, LNT.play.fmt, LNT.play.ms ? (LNT.play.ms / 1000).toFixed(1) + ' s' : '', (LNT.play.t || []).join(' / '), (LNT.play.srcs || []).join(' \u2192 '), LNT.play.fa ? L('\u043f\u043e\u0442\u0435\u0440\u044f\u043d\u043e \u043a\u0430\u0434\u0440\u043e\u0432 ', 'pictures lost ') + (100 * LNT.play.fd / LNT.play.fa).toFixed(1) + '% / ' + LNT.play.fa : '', LNT.play.err].filter(Boolean).join(' \u00b7 ')) + '</p>' : '') +
-                    '<p class="n-set__tm">' + esc(L('\u041a\u0430\u0440\u0442\u0438\u043d\u043a\u0438 \u043d\u0430 \u0422\u0412', 'Pictures kept on the TV')) + ': ' + esc(PIC.info()) + '</p>';
+                    '<p class="n-set__tm">' + esc(L('\u041a\u0430\u0440\u0442\u0438\u043d\u043a\u0438 \u043d\u0430 \u0422\u0412', 'Pictures kept on the TV')) + ': ' + esc(PIC.info()) + '</p>' +
+                    (PERF.on ? '<p class="n-set__tm">' + esc(PERF.plugins()) + '</p>' : '');
                 var all = $('<div class="n-btn n-f">' + esc(L('\u0412\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 Lampa', 'All Lampa settings')) + '</div>');
                 all.on('n:enter', function () { try { Lampa.Controller.toggle('settings'); } catch (e) {} });
                 var cl = $('<div class="n-btn n-f">' + esc(L('\u041a\u043b\u0430\u0441\u0441\u0438\u0447\u0435\u0441\u043a\u0430\u044f Lampa', 'Classic Lampa')) + '</div>');
@@ -7870,6 +7871,13 @@
         init: function () {
             PERF.on = bool(field('ln_dev'));
             if (!PERF.on || !window.performance || !performance.now) return;
+            PERF.t0 = performance.now();
+            PERF.startLong = [];
+            try {
+                new PerformanceObserver(function (l) {
+                    l.getEntries().forEach(function (x) { if (x.startTime < PERF.t0 + 15000) PERF.startLong.push(x.duration); });
+                }).observe({ type: 'longtask', buffered: true });
+            } catch (e) {}
             window.addEventListener('keydown', function (e) {
                 if (!NAPP.visible || [37, 38, 39, 40, 13].indexOf(e.keyCode) < 0) return;
                 var w = PERF.open('keys'), now = performance.now();
@@ -8002,6 +8010,21 @@
                     return '<div><b>' + esc(x.kind) + '</b> ' + x.secs + ' s \u00b7 keys ' + x.keys + ' \u00b7 key\u2192frame ' + x.k2f + ' \u00b7 waited ' + x.wait + '<br>frames ' + x.frames + ' \u00b7 long ' + x.long + ' \u00b7 heap ' + x.mem + ' MB<br>page ' + x.dom + ' el \u00b7 ' + x.rows + ' rows \u00b7 ' + x.imgs + ' pics \u00b7 ' + x.tr + (x.who ? ' \u00b7 long by ' + esc(x.who) : '') + '<br>' + esc(x.when) + '<br>' + esc(x.top.join(' \u00b7 ')) + '</div>';
                 }).join('');
             }
+        },
+        // Dev mode, About: every Lampa extension with on/off, download time and size, and the page's long tasks
+        // since it started (before Lampa N was loaded too)
+        plugins: function () {
+            var list = [];
+            try { list = Lampa.Storage.get('plugins', []) || []; } catch (e) {}
+            if (typeof list === 'string') try { list = JSON.parse(list); } catch (e) { list = []; }
+            var res = performance.getEntriesByType ? performance.getEntriesByType('resource') : [];
+            var out = list.map(function (p) {
+                var u = String(p.url || p.link || p || ''), short = u.replace(/^https?:\/\//, '').replace(/\?.*$/, '');
+                var r = res.filter(function (x) { return x.name.indexOf(short) >= 0; })[0];
+                return (p.status === 0 || p.status === false ? 'OFF ' : '') + short + (r ? ' ' + Math.round(r.duration) + ' ms' + (r.transferSize ? ' ' + Math.round(r.transferSize / 1024) + ' KB' : '') : '');
+            });
+            var lt = PERF.startLong || [];
+            return 'Extensions (' + list.length + '): ' + out.join(' \u00b7 ') + ' | start-up long tasks: ' + lt.length + ', ' + Math.round(lt.reduce(function (a, x) { return a + x; }, 0)) + ' ms (Lampa N loaded at ' + Math.round(PERF.t0 || 0) + ' ms)';
         },
         text: function () {
             return PERF.last.map(function (x) { return x.kind + ' ' + x.secs + 's keys ' + x.keys + ' k\u2192f ' + x.k2f + ' wait ' + x.wait + ' frames ' + x.frames + ' long ' + x.long + ' | ' + x.top.join(', '); }).join('\n');
