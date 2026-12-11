@@ -91,6 +91,17 @@ Start-up, same steps (restart, 60 s, About): before 3 runs — home 14.9 / 13.4 
 13.9 s; after 2 runs — home 11.7 / 12.1 s, long tasks 12.1 / 12.4 s. About 1 s better on average, within this
 TV's noise: **not a proven gain**. The extensions are not what makes start-up slow.
 
-What is: the trailer player. YouTube's player page starts ~13 s and is ready ~22–27 s; the first hero trailer
-shows at 26–31 s. That load runs in the same thread as Lampa N. Next candidate: load YouTube's player only when a
-trailer actually needs it and the remote rests (Digital Digest plain videos need none).
+Then (3.00–3.03):
+- **YouTube's player loaded only when needed** (3.00, `ln-yt.html` `yl=1` + `'yt'` message): A/B on 4 starts —
+  long tasks in the first 25 s 18.2 / 18.8 s (at start) vs 18.4 / 17.8 s (lazy), trailer frame ~0 either way.
+  **No gain: reverted in 3.01** (the page still understands `yl=1`, unused).
+- Recorder: the first page after start is recorded for 25 s. Home on the TCL: blocked 20 s of 25, 76 frames,
+  394 pictures, Lampa N's own code ~2 s; the rest is drawing the page (and Lampa / its extensions).
+- **Pictures by priority** (3.02 A/B, 3.03 for all): rows more than 3 below / 2 above the focus are built without
+  pictures (`picAttr` → `data-lsrc`, `picsFar`) and get them one row per frame when the focus comes near
+  (`picsNear` in `focusPaint`). 4 paired starts: frames in the first 25 s 124/163/209/176 → 160/416/233/311
+  (avg 168 → 280), typical frame 113/54/36/55 → 46/16/19/27 ms, renderer 173–179 → 156–170 MB; total blocked time
+  the same (16.0 vs 15.4 s). Pictures at start 372–394 → 53.
+
+Still left: ~15 s of the first 25 s is still blocked on this TV (page drawing, Lampa itself); YouTube's frame
+during browsing.
