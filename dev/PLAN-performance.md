@@ -173,9 +173,17 @@ track choice, HDR brightness fix (Hdr.kt), size fit, MODS's retry, end report. P
    Dolby Vision decoders (dvhe.dtr / dvhe.st / dvhe.stn, dvav.se), hardware AC3 / E-AC3 sound decoders.
 5. **Reliability tests:** a whole long film, opening/closing many times, internet dropping mid-film (recovery).
 
+7. **Format labels exactly as Netflix shows them** (Tony, 11 Dec: wanted, but one-to-one with Netflix — place, size,
+   look). Netflix (design-research/netflix-reference/Playback/06-paused-details.jpg and Movie-Details/01): in the meta
+   line after "year · genre · length / Mini-series": an outlined **4K** box, then the **Dolby Vision · Atmos** mark,
+   same height as the text; nothing else on the line. In our player that is the details over the stopped film. Only
+   what really plays (from the decoder and sound track: 4K / HD, HDR10 / Dolby Vision, Atmos / 5.1). Before building:
+   measure the labels in Netflix's frames (position, height, gap, stroke), and check which labels Netflix shows for
+   HDR10 / 5.1 / HD titles (only 4K + Dolby Vision·Atmos seen so far). Lettering: Lampa N's own font at Netflix's size
+   (Netflix Sans and Dolby's logo artwork are theirs: draw the mark in the same shape and size, not copied).
 Not doing (Tony, 11 Dec): learnt skip intro / credits (the current ones work perfectly on series), changes to
-skipping forward/back, advert skipping, format badges in the player. **The player's look and controls stay exactly as
-built (Netflix); only Dev-mode info may grow.**
+skipping forward/back, advert skipping. **The player's look and controls stay exactly as built (Netflix); only
+Dev-mode info and the labels above (Netflix's own) may be added.**
 6. **Picture filter inside the current player** (instead of a second player, Tony 11 Dec): Media3 video effects
    (`setVideoEffects`, a GL shader effect) — trial one filter, band smoothing (debanding), on a strong TV only.
    Keep it if it looks better and drops no frames; HDR films must keep their HDR picture. Off on weak TVs like the TCL
