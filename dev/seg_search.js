@@ -16,7 +16,7 @@
     // Netflix: a small 6-column keyboard with space and delete on top, genres under it, tall posters on the right
     SCREENS.search = function () {
         NAPP.view.classList.add('n-page', 'n-search');
-        var lang = Lampa.Storage.get('language', 'ru') === 'en' ? 'en' : 'ru';
+        var lang = LANG.code();
         var q = '', ask = 0, timer;
         var wrap = document.createElement('div');
         wrap.className = 'n-sw';

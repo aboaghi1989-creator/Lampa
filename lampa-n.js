@@ -202,6 +202,12 @@
             ln_player_d: { ru: '\u041f\u043b\u0435\u0435\u0440 Lampa N (\u043f\u043e\u043b\u043d\u043e\u0435 \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u043e, \u0432\u0441\u0435 \u0444\u043e\u0440\u043c\u0430\u0442\u044b) \u0438\u043b\u0438 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435, \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u0435 \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445 Lampa. \u0422\u043e\u0440\u0440\u0435\u043d\u0442\u044b \u0432\u0441\u0435\u0433\u0434\u0430 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435.', en: 'The Lampa N player (full quality, all formats), or the app chosen in Lampa settings. Torrents always use the app.' },
             ln_dev: { ru: '\u0420\u0435\u0436\u0438\u043c \u0440\u0430\u0437\u0440\u0430\u0431\u043e\u0442\u0447\u0438\u043a\u0430', en: 'Dev mode' },
             ln_dev_d: { ru: '\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442, \u043a\u0430\u043a\u043e\u0439 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0432\u044b\u0431\u0440\u0430\u043d \u0438 \u043f\u043e\u0447\u0435\u043c\u0443: \u043f\u043e\u043a\u0430 \u0444\u0438\u043b\u044c\u043c \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f, \u0432 \u043d\u0430\u0447\u0430\u043b\u0435 \u0444\u0438\u043b\u044c\u043c\u0430 \u0438 \u0432\u043c\u0435\u0441\u0442\u0435 \u0441 \u043a\u043d\u043e\u043f\u043a\u0430\u043c\u0438 \u043f\u043b\u0435\u0435\u0440\u0430.', en: 'Shows which source was chosen and why: while a film opens, when it starts and together with the player\u2019s buttons.' },
+            ln_lang: { ru: '\u042f\u0437\u044b\u043a / Language', en: 'Language / \u042f\u0437\u044b\u043a' },
+            ln_lang_d: { ru: '\u0418\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441, \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u044f \u0438 \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u044f \u0444\u0438\u043b\u044c\u043c\u043e\u0432, \u0442\u0440\u0435\u0439\u043b\u0435\u0440\u044b, \u0437\u0432\u0443\u043a \u0438 \u0441\u0443\u0431\u0442\u0438\u0442\u0440\u044b. \u041c\u0435\u043d\u044f\u0435\u0442\u0441\u044f \u0441\u0440\u0430\u0437\u0443.', en: 'Interface, film titles and descriptions, trailers, sound and subtitles. Changes at once.' },
+            ln_audio: { ru: '\u042f\u0437\u044b\u043a \u0437\u0432\u0443\u043a\u0430', en: 'Sound language' },
+            ln_audio_d: { ru: '\u041a\u0430\u043a\u0443\u044e \u0434\u043e\u0440\u043e\u0436\u043a\u0443 \u043f\u043b\u0435\u0435\u0440 \u0438\u0449\u0435\u0442 \u043f\u0435\u0440\u0432\u043e\u0439. \u041d\u0435\u0442 \u0442\u0430\u043a\u043e\u0439: \u0437\u0432\u0443\u043a \u0444\u0438\u043b\u044c\u043c\u0430 \u0432 \u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b\u0435, \u043f\u043e\u0442\u043e\u043c \u043e\u0441\u0442\u0430\u043b\u044c\u043d\u044b\u0435. \u0412 \u043f\u043b\u0435\u0435\u0440\u0435 \u0432\u0441\u0435\u0433\u0434\u0430 \u043c\u043e\u0436\u043d\u043e \u0432\u044b\u0431\u0440\u0430\u0442\u044c \u0434\u0440\u0443\u0433\u0443\u044e, \u043e\u043d\u0430 \u0437\u0430\u043f\u043e\u043c\u0438\u043d\u0430\u0435\u0442\u0441\u044f \u0434\u043b\u044f \u044d\u0442\u043e\u0433\u043e \u0444\u0438\u043b\u044c\u043c\u0430.', en: 'The track the player looks for first. None in that language: the film\u2019s original sound, then the others. You can always pick another in the player; it is remembered for that film.' },
+            ln_audio_same: { ru: '\u041a\u0430\u043a \u044f\u0437\u044b\u043a \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f', en: 'Same as Language' },
+            ln_audio_orig: { ru: '\u041e\u0440\u0438\u0433\u0438\u043d\u0430\u043b', en: 'Original' },
             ln_first: { ru: '\u041f\u0435\u0440\u0432\u044b\u0439 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a', en: 'First source' },
             ln_first_d: { ru: 'MODS\'s: \u043b\u0443\u0447\u0448\u0435\u0435 \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u043e, \u043d\u043e \u0437\u0430\u043f\u0443\u0441\u043a \u0434\u043e\u043b\u044c\u0448\u0435. \u0411\u044b\u0441\u0442\u0440\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a: \u0441\u0440\u0430\u0437\u0443 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u0439 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a, MODS\'s \u0442\u043e\u043b\u044c\u043a\u043e \u0435\u0441\u043b\u0438 \u0431\u043e\u043b\u044c\u0448\u0435 \u043d\u0438\u0447\u0435\u0433\u043e \u043d\u0435\u0442.', en: 'MODS\'s: best quality, slower to start. Fast start: straight to the next source, MODS\'s only when nothing else plays.' },
             ln_first_mods: { ru: 'MODS\'s', en: 'MODS\'s' },
@@ -400,7 +406,7 @@
     function wantedLang() {
         var pref = field('ln_trailer_lang');
         if (pref && pref !== 'auto') return pref;
-        return Lampa.Storage.get('language', '') || field('tmdb_lang') || 'ru';
+        return LANG.code();
     }
 
     function hasLang(videos, lang) {
@@ -1267,7 +1273,36 @@
 
     /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 3.1: card extras (logo, poster colours, ends at, new episode) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
-    function L(ru, en) { return (Lampa.Storage.get('language', 'ru') === 'en') ? en : ru; }
+    /* \u2500\u2500 the language: one place for the whole app (interface, film data, trailers, sound, subtitles) \u2500\u2500
+       Lampa keeps it in its own 'language' setting (its own Settings \u2192 Interface sets it too), so Lampa,
+       MODS's and Lampa N always agree and it survives restarts and updates.
+       Another language: add it to LANG.list and give LANG.dict[code] the texts, keyed by the English text;
+       a text missing there shows in English. */
+    var LANG = {
+        list: [{ code: 'en', name: 'English' }, { code: 'ru', name: '\u0420\u0443\u0441\u0441\u043a\u0438\u0439' }],
+        dict: {},
+        has: function (c) { for (var i = 0; i < LANG.list.length; i++) if (LANG.list[i].code === c) return true; return false; },
+        // Lampa's other languages (uk, be\u2026) were shown in Russian before: kept so
+        code: function () { var c = Lampa.Storage.get('language', 'ru'); return LANG.has(c) ? c : 'ru'; },
+        // the sound the player should look for first
+        audio: function () { var a = String(field('ln_audio') || 'same'); return a === 'same' ? LANG.code() : a; },
+        names: function () { var o = {}; LANG.list.forEach(function (l) { o[l.code] = l.name; }); return o; },
+        // a new language: Lampa's own setting, then everything that was built or kept in the old one
+        set: function (code) {
+            if (!LANG.has(code) || code === LANG.code()) return;
+            Lampa.Storage.set('language', code);
+            Lampa.Storage.set('tmdb_lang', code);
+            LANG.redo.forEach(function (f) { try { f(code); } catch (e) {} });
+        },
+        redo: []
+    };
+    function L(ru, en) {
+        var c = LANG.code();
+        if (c === 'ru') return ru;
+        if (c === 'en') return en;
+        var d = LANG.dict[c];
+        return (d && d[en]) || en;
+    }
 
     function imgUrl(size, path) {
         try { if (Lampa.TMDB && Lampa.TMDB.image) return Lampa.TMDB.image('t/p/' + size + path); } catch (e) {}
@@ -1583,7 +1618,7 @@
             call: function () {
                 if (!bool(field(setting))) return;
                 return function (call) {
-                    var lang = Lampa.Storage.get('tmdb_lang', '') || Lampa.Storage.get('language', 'ru') || 'ru';
+                    var lang = LANG.code();
                     var key = (Lampa.TMDB && Lampa.TMDB.key) ? Lampa.TMDB.key() : TMDB_KEY;
                     var path = pathFn() + (pathFn().indexOf('?') >= 0 ? '&' : '?') + 'api_key=' + key + '&language=' + lang;
                     var direct = 'https://api.themoviedb.org/3/' + path;
@@ -1629,7 +1664,7 @@
                 call: function () {
                     if (!bool(field('ln_moods'))) return;
                     return function (call) {
-                        var lang = Lampa.Storage.get('tmdb_lang', '') || Lampa.Storage.get('language', 'ru') || 'ru';
+                        var lang = LANG.code();
                         var key = (Lampa.TMDB && Lampa.TMDB.key) ? Lampa.TMDB.key() : TMDB_KEY;
                         var page = 1 + Math.floor(Math.random() * 3);
                         var path = 'discover/movie?api_key=' + key + '&language=' + lang + '&sort_by=popularity.desc&page=' + page + '&' + m.q;
@@ -1696,7 +1731,7 @@
             if (Date.now() - this.loaded < 6 * 3600000) return;
             this.loaded = Date.now();
             var self = this;
-            var lang = Lampa.Storage.get('language', 'ru') || 'ru';
+            var lang = LANG.code();
             var key = (Lampa.TMDB && Lampa.TMDB.key) ? Lampa.TMDB.key() : TMDB_KEY;
             var path = 'trending/all/day?api_key=' + key + '&language=' + lang;
             var direct = 'https://api.themoviedb.org/3/' + path;
@@ -2154,7 +2189,7 @@
     }
 
     function tmdb(path, cb) {
-        var lang = Lampa.Storage.get('tmdb_lang', '') || Lampa.Storage.get('language', 'ru') || 'ru';
+        var lang = LANG.code();
         var key = (Lampa.TMDB && Lampa.TMDB.key) ? Lampa.TMDB.key() : TMDB_KEY;
         var full = path + (path.indexOf('?') >= 0 ? '&' : '?') + 'api_key=' + key + (path.indexOf('language=') >= 0 ? '' : '&language=' + lang);
         var ck = full;
@@ -2162,6 +2197,10 @@
         var direct = 'https://api.themoviedb.org/3/' + full;
         var relay = (Lampa.TMDB && Lampa.TMDB.api) ? Lampa.TMDB.api(full) : direct;
         function ok(j) {
+            if (lang !== 'en' && path.indexOf('language=') < 0 && enGaps(j)) return tmdb(path + (path.indexOf('?') >= 0 ? '&' : '?') + 'language=en', function (en) { enFill(j, en); keep(j); });
+            keep(j);
+        }
+        function keep(j) {
             NAPP.cache[ck] = { t: Date.now(), d: j };
             var ks = Object.keys(NAPP.cache);
             if (ks.length > 300) ks.sort(function (a, b) { return NAPP.cache[a].t - NAPP.cache[b].t; }).slice(0, 100).forEach(function (k) { delete NAPP.cache[k]; });
@@ -2172,6 +2211,25 @@
             else if (relay !== direct) getJSON(direct, ok, function () { cb(null); });
             else cb(null);
         }, function () { if (relay !== direct) getJSON(direct, ok, function () { cb(null); }); else cb(null); });
+    }
+
+    // TMDB has no text in this language for some titles: the description is then empty and the title stays in
+    // its own alphabet (Korean, Japanese\u2026). Those are filled from English, one more request for the page
+    function enList(j) { return !j ? [] : j.results || j.episodes || (j.id && ('overview' in j) ? [j] : []); }
+    function enOdd(x) {
+        var t = x.title || x.name, o = x.original_title || x.original_name, ol = x.original_language;
+        return !!(t && o && t === o && ol && ol !== LANG.code() && ol !== 'en');
+    }
+    function enGaps(j) { return enList(j).some(function (x) { return x && x.media_type !== 'person' && (('overview' in x && !x.overview) || enOdd(x)); }); }
+    function enFill(j, en) {
+        var by = {};
+        enList(en).forEach(function (x) { if (x && x.id != null) by[x.id] = x; });
+        enList(j).forEach(function (x) {
+            var e = x && by[x.id];
+            if (!e) return;
+            if ('overview' in x && !x.overview && e.overview) x.overview = e.overview;
+            if (enOdd(x)) { if (x.title && e.title) x.title = e.title; if (x.name && e.name) x.name = e.name; }
+        });
     }
 
     function backdrop(d, size) { return d && d.backdrop_path ? imgUrl(size || 'w780', d.backdrop_path) : (d && d.poster_path ? imgUrl('w500', d.poster_path) : ''); }
@@ -3872,6 +3930,28 @@
         startTile(el, d);
     }
 
+    // saved lists (Continue watching, My list) keep a title in the language it was saved in: such a tile
+    // asks TMDB in the language now chosen and takes its title and description from there
+    function relang(track) {
+        var c = LANG.code(), cy = /[\u0400-\u04ff]/;
+        if (c !== 'ru' && c !== 'en') return;
+        Array.prototype.forEach.call(track.children, function (el) {
+            var d = el.n_data, t = d && titleOf(d);
+            if (!t || !d.id || cy.test(t) === (c === 'ru')) return;
+            tmdb((isTv(d) ? 'tv/' : 'movie/') + d.id, function (j) {
+                var nt = titleOf(j);
+                if (!nt || nt === t || el.n_data !== d) return;
+                // a copy: Lampa's own saved card stays as it is
+                var n2 = Object.assign({}, d);
+                if (d.name && !d.title) n2.name = nt; else n2.title = nt;
+                if (j.overview) n2.overview = j.overview;
+                el.n_data = n2;
+                var n = el.querySelector('.n-tile__name, .n-pt__name');
+                if (n) n.textContent = nt;
+            });
+        });
+    }
+
     function makeRow(title, items, opt) {
         opt = opt || {};
         var sec = document.createElement('section');
@@ -3883,6 +3963,7 @@
             track.appendChild(opt.rank ? makeRank(d, i + 1) : makeTile(d, opt.progress ? { progress: opt.progress(d) } : null));
         });
         setTimeout(nearPosters, 60);
+        relang(track);
         // keep this row's pictures on the TV (and so load the posters ahead)
         setTimeout(function () { items.forEach(function (d) { if (d) { PIC.keep(backdrop(d, 'w300')); PIC.keep(poster(d)); } }); }, 1500);
         return sec;
@@ -4265,8 +4346,8 @@
     /* \u2500\u2500 Lampa N's own settings screen \u2500\u2500 */
 
     var SET_GROUPS = [
-        ['look', '\u0412\u0438\u0434 \u0438 \u0446\u0432\u0435\u0442', 'Look & colour', '\u041a\u0430\u043a \u0432\u044b\u0433\u043b\u044f\u0434\u0438\u0442 Lampa N \u0438 \u043e\u0431\u044b\u0447\u043d\u0430\u044f Lampa.', 'How Lampa N and classic Lampa look.',
-            ['ln_ntheme', 'ln_accent', 'ln_logo', 'ln_rating_colors', 'ln_top_badge', 'ln_list_badge', 'ln_new_badge']],
+        ['look', '\u042f\u0437\u044b\u043a \u0438 \u0432\u0438\u0434', 'Language & look', '\u042f\u0437\u044b\u043a \u0438 \u043a\u0430\u043a \u0432\u044b\u0433\u043b\u044f\u0434\u0438\u0442 Lampa N \u0438 \u043e\u0431\u044b\u0447\u043d\u0430\u044f Lampa.', 'The language, and how Lampa N and classic Lampa look.',
+            ['ln_lang', 'ln_ntheme', 'ln_accent', 'ln_logo', 'ln_rating_colors', 'ln_top_badge', 'ln_list_badge', 'ln_new_badge']],
         ['size', '\u041f\u0440\u043e\u043f\u043e\u0440\u0446\u0438\u0438 \u0438\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430', 'Interface proportions', '\u0420\u0430\u0437\u043c\u0435\u0440\u044b \u043c\u0435\u043d\u044e, \u043f\u043b\u0438\u0442\u043e\u043a \u0438 \u0442\u0435\u043a\u0441\u0442\u0430. \u041c\u0435\u043d\u044f\u044e\u0442\u0441\u044f \u0441\u0440\u0430\u0437\u0443; \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a\u0438 \u0438 \u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440 \u043e\u0441\u0442\u0430\u044e\u0442\u0441\u044f \u043f\u0440\u0435\u0436\u043d\u0438\u043c\u0438.', 'Sizes of the menu, tiles and text. Changes at once; sources and playback stay the same.', ['ln_prop']],
         ['trailers', '\u0422\u0440\u0435\u0439\u043b\u0435\u0440\u044b', 'Trailers', '\u041a\u0430\u043a \u0438\u0433\u0440\u0430\u044e\u0442 \u0442\u0440\u0435\u0439\u043b\u0435\u0440\u044b \u043d\u0430 \u0433\u043b\u0430\u0432\u043d\u043e\u0439, \u0432 \u043f\u043b\u0438\u0442\u043a\u0430\u0445 \u0438 \u0432 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0435.', 'How trailers play on the home screen, on tiles and on the details screen.',
             ['ln_bg_trailer', 'ln_expand_trailer', 'ln_tr_next', 'ln_tr_sound', 'ln_trailer_lang', 'ln_dd', 'ln_yt_search']],
@@ -4275,7 +4356,7 @@
         ['details', '\u041a\u0430\u0440\u0442\u043e\u0447\u043a\u0430', 'Details screen', '\u0427\u0442\u043e \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u0432 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0435 \u0444\u0438\u043b\u044c\u043c\u0430 \u0438\u043b\u0438 \u0441\u0435\u0440\u0438\u0430\u043b\u0430.', 'What the details screen shows.',
             ['ln_ends_at', 'ln_new_episode']],
         ['watch', '\u041f\u0440\u043e\u0441\u043c\u043e\u0442\u0440', 'Watching', '\u041a\u0443\u0434\u0430 \u0432\u0435\u0434\u0451\u0442 \u043a\u043d\u043e\u043f\u043a\u0430 \u00ab\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c\u00bb \u0438 \u0441\u0435\u0440\u0438\u044f \u0432 \u0441\u043f\u0438\u0441\u043a\u0435 \u044d\u043f\u0438\u0437\u043e\u0434\u043e\u0432.', 'Where Play and an episode in the episode list take you.',
-            ['ln_play_src', 'ln_first', 'ln_second', 'ln_third', 'ln_size', 'ln_hdr', 'ln_player', 'ln_nv_app', 'ln_dev']],
+            ['ln_play_src', 'ln_audio', 'ln_first', 'ln_second', 'ln_third', 'ln_size', 'ln_hdr', 'ln_player', 'ln_nv_app', 'ln_dev']],
         ['remote', '\u041a\u043d\u043e\u043f\u043a\u0438 \u043f\u0443\u043b\u044c\u0442\u0430', 'Remote buttons', '\u0426\u0432\u0435\u0442\u043d\u044b\u0435 \u043a\u043d\u043e\u043f\u043a\u0438 \u043f\u0443\u043b\u044c\u0442\u0430.', 'The coloured remote buttons.',
             ['ln_color_keys']],
         ['about', '\u041e Lampa N', 'About', '', '', []]
@@ -4283,7 +4364,7 @@
 
     function setValue(p) {
         if (p.type === 'button') { var ver = Lampa.Storage.get('ln_nv_ver', ''); return { text: ver ? '1.' + ver + ' \u00b7 ' + L('\u041e\u0431\u043d\u043e\u0432\u0438\u0442\u044c', 'Update') : L('\u0423\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u044c', 'Install'), cls: '' }; }
-        var v = Lampa.Storage.get(p.name, p.def);
+        var v = p.get ? p.get() : Lampa.Storage.get(p.name, p.def);
         if (p.type === 'trigger') { var on = v === true || v === 'true'; return { text: on ? L('\u0412\u043a\u043b', 'On') : L('\u0412\u044b\u043a\u043b', 'Off'), cls: on ? 'is-on' : 'is-off' }; }
         var vals = p.values || {};
         return { text: vals[v] != null ? vals[v] : String(v), cls: '' };
@@ -4291,13 +4372,14 @@
 
     function setNext(p) {
         if (p.type === 'button') { try { p.onChange(); } catch (e) {} return; }
-        var v = Lampa.Storage.get(p.name, p.def);
+        var v = p.get ? p.get() : Lampa.Storage.get(p.name, p.def);
         if (p.type === 'trigger') v = !(v === true || v === 'true');
         else {
             var keys = Object.keys(p.values || {});
             var i = keys.indexOf(String(v));
             v = keys[(i + 1) % keys.length];
         }
+        if (p.set) return p.set(v);
         Lampa.Storage.set(p.name, v);
         try { if (p.onChange) p.onChange(v); } catch (e) {}
     }
@@ -4387,6 +4469,8 @@
             groupsBox.appendChild(it[0]);
             if (i === 0) { it[0].classList.add('is-on'); show(g); }
         });
+        // made again after a new language: the focus goes back to the Language row
+        if (NAPP.langBack) { NAPP.langBack = false; var lr = list.querySelector('.n-f'); if (lr) { NAPP.wantFocus = false; setFocus(lr); } }
     };
 
     /* \u2500\u2500 catalogue: many more rows, rows that never end to the right, pages that never end downwards \u2500\u2500
@@ -4972,7 +5056,7 @@
     // Netflix: a small 6-column keyboard with space and delete on top, genres under it, tall posters on the right
     SCREENS.search = function () {
         NAPP.view.classList.add('n-page', 'n-search');
-        var lang = Lampa.Storage.get('language', 'ru') === 'en' ? 'en' : 'ru';
+        var lang = LANG.code();
         var q = '', ask = 0, timer;
         var wrap = document.createElement('div');
         wrap.className = 'n-sw';
@@ -5192,11 +5276,14 @@
             if (tv) page.n_play = play;
             playLabel(page);
 
+            var orig = full.original_title || full.original_name || '';
             var cast = ((full.credits && full.credits.cast) || []).slice(0, 4).map(function (c) { return esc(c.name); }).join(', ');
             var crew = ((full.credits && full.credits.crew) || []).filter(function (c) { return c.job === 'Director' || c.job === 'Creator'; }).slice(0, 2).map(function (c) { return esc(c.name); }).join(', ');
             if (tv && full.created_by && full.created_by.length) crew = full.created_by.slice(0, 2).map(function (c) { return esc(c.name); }).join(', ');
             page.querySelector('.n-dp__cast').innerHTML = (cast ? '<div><i>' + esc(L('\u0412 \u0440\u043e\u043b\u044f\u0445: ', 'Cast: ')) + '</i>' + cast + '</div>' : '') +
-                (crew ? '<div><i>' + esc(tv ? L('\u0421\u043e\u0437\u0434\u0430\u0442\u0435\u043b\u0438: ', 'Creators: ') : L('\u0420\u0435\u0436\u0438\u0441\u0441\u0451\u0440: ', 'Director: ')) + '</i>' + crew + '</div>' : '');
+                (crew ? '<div><i>' + esc(tv ? L('\u0421\u043e\u0437\u0434\u0430\u0442\u0435\u043b\u0438: ', 'Creators: ') : L('\u0420\u0435\u0436\u0438\u0441\u0441\u0451\u0440: ', 'Director: ')) + '</i>' + crew + '</div>' : '') +
+                // the title in its own language beside the translated one
+                (orig && orig !== titleOf(full) ? '<div><i>' + esc(L('\u041e\u0440\u0438\u0433\u0438\u043d\u0430\u043b\u044c\u043d\u043e\u0435 \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u0435: ', 'Original title: ')) + '</i>' + esc(orig) + '</div>' : '');
             moreFor(d, function () {}); // ready before More like this is opened
         });
     }
@@ -5990,6 +6077,23 @@
        The page chooses the source and hands the film over in an intent link. The app's window is see-through until its first
        picture, so the film's starting picture stays up; how it ended is asked at http://127.0.0.1:47811/r/<token>.
        The page's timers stand still while the app is in front. LN_NV: the tests' stand-in. */
+    // the sound tracks the player looks for, in order: Settings \u2192 Sound language (Same as Language by default),
+    // then the film's own language, then the other one. Only tracks that are really in the file can be chosen
+    function soundLangs(voice, d) {
+        var want = LANG.audio(), orig = (d && d.original_language) || '', out = [];
+        if (want === 'orig') want = orig || 'en';
+        // a voice-over named "Original" / "ENG" is the film's own sound: that language first
+        var l = /\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original|\beng\b/i.test(voice) ? [orig || 'en', want, 'en', 'ru'] : [want, orig, want === 'ru' ? 'en' : 'ru'];
+        l.forEach(function (x) { if (x && out.indexOf(x) < 0) out.push(x); });
+        return out;
+    }
+    // subtitles as Lampa's own player settings say: off stays off; on looks for its language (auto = Language)
+    function subsWanted() {
+        var on = false, lang = '';
+        try { on = bool(Lampa.Storage.field('subtitles_start')); lang = String(Lampa.Storage.field('subtitles_lang') || 'auto'); } catch (e) {}
+        return { on: on, lang: !lang || lang === 'auto' ? LANG.code() : lang };
+    }
+
     var NV = {
         on: false, data: null,
         // Settings \u2192 Watching \u2192 Lampa N player: the player updates itself from GitHub. Not on this TV: Downloader opens with the
@@ -6076,8 +6180,8 @@
                 t: this.t, id: d.id ? (tv ? 't' : 'm') + d.id : '', title: titleOf(d) || this.clean(data.title), logo: logo || '', line: '', heading: '', tag: '',
                 meta: bits(metaHtml(full || d) + (full ? lengthBits(full, tv).filter(function (x) { return x.indexOf('n-age') < 0; }).join('') : '')), age: /^\d+$/.test(age) ? age + '+' : age, ageWhy: full && age ? ageWhy(full, tv) : '', text: d.overview || '',
                 pos: GO.at != null && GO.direct ? GO.at : NP.resume || 0, max: this.max(0), hdr: String(field('ln_hdr') || 'std'), voices: voices, voice: voice, dubs: dubs, queue: queue,
-                lang: /\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original|\beng\b/i.test(voice) ? ['en', 'ru'] : ['ru', 'en'], episodes: !!(ep && mine), moreLike: mine,
-                more: !!(GO.direct && SRC.more()), wait: GO.direct && SRC.first() ? 45 : 0, min: GO.direct ? SRC.floor() : 0, short: !GO.direct || !!(full && full.runtime && full.runtime < 5), ru: L('ru', 'en') === 'ru'
+                lang: soundLangs(voice, full || d), subsOn: subsWanted().on, subLang: subsWanted().lang, episodes: !!(ep && mine), moreLike: mine,
+                more: !!(GO.direct && SRC.more()), wait: GO.direct && SRC.first() ? 45 : 0, min: GO.direct ? SRC.floor() : 0, short: !GO.direct || !!(full && full.runtime && full.runtime < 5), ru: L('ru', 'en') === 'ru', ui: LANG.code()
             }, this.part(data), ep ? this.epInfo(ep) : {});
             // is there anything after the source's list: the next season
             if (ep && GO.direct) { n = NP.ep; NP.ep = { s: ep.s, e: ep.e + queue.length }; o.tail = !!NP.after(); NP.ep = n; }
@@ -6391,7 +6495,8 @@
             var s = 0;
             if (/\u0434\u0443\u0431\u043b|dub|\u043f\u0438\u0444\u0430\u0433\u043e\u0440|\u043d\u0435\u0432\u0430\u0444\u0438\u043b\u044c\u043c|\u043c\u043e\u0441\u0444\u0438\u043b\u044c\u043c|\u043f\u0440\u043e\u0434\u0443\u0431\u043b\u044f\u0436|red head|\brhs\b|iyuno|sdi media|netflix|\u043d\u0435\u0442\u0444\u043b\u0438\u043a\u0441/i.test(n)) s += 60;
             if (/lostfilm|newstudio|tvshows|hdrezka|rezka|\u043a\u0443\u0431\u0438\u043a|\u043a\u0443\u0440\u0430\u0436|coldfilm|jask|alexfilm|\u0430\u043c\u0435\u0434\u0438\u0430|amedia|baibako/i.test(n)) s += 30;
-            if (/\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original|\beng\b/i.test(n)) s -= 80;
+            // Russian sound: original voice-overs go down; English or original sound: they come first
+            if (/\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original|\beng\b/i.test(n)) s += LANG.audio() === 'ru' ? -80 : 400;
             if (/\u0443\u043a\u0440\u0430|ukr|\bua\b/i.test(n)) s -= 150;
             return s;
         },
@@ -6439,7 +6544,7 @@
                 if (/(^|[^a-z])(ts|cam|camrip|telesync)([^a-z]|$)/i.test(w)) s -= 600;
                 if (/\u0434\u0443\u0431\u043b|dub/.test(l)) s += 40;
                 if (/\u0434\u0443\u0431\u043b|dub/.test(n)) s += 20;
-                if (/\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original/.test(n)) s -= 80;
+                if (/\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original|\beng\b/.test(n)) s += LANG.audio() === 'ru' ? -80 : 400;
                 // Ukrainian only; "+UKR" is the dub with a Ukrainian track besides: more languages
                 if (/\u0443\u043a\u0440\u0430|ukr/.test(n) && !/\+\s*(ukr|\u0443\u043a\u0440)/i.test(me.label(t) + ' ' + w)) s -= 150;
                 // sound the web view can't decode by itself; at equal quality the AAC one is safer
@@ -7259,6 +7364,24 @@
         document.documentElement.style.setProperty('--ln-watching', JSON.stringify(L('\u0412\u044b \u0441\u043c\u043e\u0442\u0440\u0438\u0442\u0435', "You're watching")));
     }
 
+    // a new language (Settings \u2192 Language): what was fetched or drawn in the old one goes, the top bar
+    // and the screen in front are made again at once; no restart
+    LANG.redo.push(function () {
+        NAPP.cache = {}; NAPP.tr = {}; NAPP.heroPick = null;
+        try { localStorage.removeItem('ln_hero_cache'); } catch (e) {}
+        try { TOP.loaded = 0; } catch (e) {}
+        document.documentElement.style.setProperty('--ln-watching', JSON.stringify(L('\u0412\u044b \u0441\u043c\u043e\u0442\u0440\u0438\u0442\u0435', "You're watching")));
+        if (!NAPP.el) return;
+        var nav = buildNav();
+        NAPP.el.replaceChild(nav, NAPP.nav);
+        NAPP.nav = nav;
+        NAPP.langBack = NAPP.screen === 'settings';
+        if (NAPP.visible) go(NAPP.screen || 'home');
+    });
+
+    // for other extensions and the tests: the language and Lampa N's TMDB reader (cache, English filling)
+    window.lampaN = { lang: LANG, tmdb: tmdb };
+
     function hideSplash() {
         if (!NAPP.splash || NAPP.splash.classList.contains('off')) return;
         mark('hero');
@@ -7279,7 +7402,7 @@
     function heroCacheGet() {
         try {
             var c = JSON.parse(localStorage.getItem('ln_hero_cache') || 'null');
-            if (c && c.list && Date.now() - c.t < 24 * 3600000) return c.list;
+            if (c && c.list && Date.now() - c.t < 24 * 3600000 && (c.lang || 'ru') === LANG.code()) return c.list;
         } catch (e) {}
         return [];
     }
@@ -7287,7 +7410,7 @@
         try {
             var keep = ['id', 'media_type', 'title', 'name', 'original_title', 'original_name', 'overview', 'backdrop_path', 'poster_path', 'vote_average', 'release_date', 'first_air_date', 'genre_ids'];
             var out = (list || []).slice(0, 8).map(function (d) { var o = {}; keep.forEach(function (k) { if (d[k] != null) o[k] = d[k]; }); return o; });
-            if (out.length) localStorage.setItem('ln_hero_cache', JSON.stringify({ t: Date.now(), list: out }));
+            if (out.length) localStorage.setItem('ln_hero_cache', JSON.stringify({ t: Date.now(), lang: LANG.code(), list: out }));
         } catch (e) {}
     }
 
@@ -7764,9 +7887,10 @@
         '<path d="M22 4l4.6 10.4L37 19l-10.4 4.6L22 34l-4.6-10.4L7 19l10.4-4.6L22 4z" stroke="white" stroke-width="3" stroke-linejoin="round"/>' +
         '<circle cx="35" cy="35" r="3.5" fill="white"/></svg>';
 
-    var LN_PARAMS = {};
+    var LN_PARAMS = {}, PARAM_REDO = false;
     function param(name, type, def, label, descr, values, onChange) {
         LN_PARAMS[name] = { name: name, type: type, def: def, label: label, descr: descr, values: values, onChange: onChange };
+        if (PARAM_REDO) return; // a new language: only the choices' names are made again
         var p = { name: name, type: type, default: def };
         if (values) p.values = values;
         Lampa.SettingsApi.addParam({
@@ -7778,7 +7902,10 @@
     }
 
     function addSettings() {
-        Lampa.SettingsApi.addComponent({ component: COMPONENT, name: t('ln_title') + ' ' + VERSION, icon: ICON, before: 'interface' });
+        if (!PARAM_REDO) Lampa.SettingsApi.addComponent({ component: COMPONENT, name: t('ln_title') + ' ' + VERSION, icon: ICON, before: 'interface' });
+        // the language is Lampa's own setting: Lampa N's Settings shows and changes it in place (LANG)
+        LN_PARAMS.ln_lang = { name: 'ln_lang', type: 'select', label: 'ln_lang', descr: 'ln_lang_d', values: LANG.names(), get: LANG.code, set: LANG.set };
+        param('ln_audio', 'select', 'same', 'ln_audio', 'ln_audio_d', { same: t('ln_audio_same'), ru: '\u0420\u0443\u0441\u0441\u043a\u0438\u0439', en: 'English', orig: t('ln_audio_orig') });
 
         param('ln_app', 'trigger', true, 'ln_app', 'ln_app_d');
         param('ln_prop', 'select', 'original', 'ln_prop', 'ln_prop_d', { original: 'LampaN Original', netflix: 'Netflix Reference' }, applyProp);
@@ -7868,6 +7995,7 @@
         addLang();
         injectStyles();
         addSettings();
+        LANG.redo.push(function () { PARAM_REDO = true; try { addSettings(); } finally { PARAM_REDO = false; } });
         applyTheme();
 
         Lampa.Listener.follow('full', onFull);

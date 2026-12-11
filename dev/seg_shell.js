@@ -22,6 +22,24 @@
         document.documentElement.style.setProperty('--ln-watching', JSON.stringify(L('Вы смотрите', "You're watching")));
     }
 
+    // a new language (Settings → Language): what was fetched or drawn in the old one goes, the top bar
+    // and the screen in front are made again at once; no restart
+    LANG.redo.push(function () {
+        NAPP.cache = {}; NAPP.tr = {}; NAPP.heroPick = null;
+        try { localStorage.removeItem('ln_hero_cache'); } catch (e) {}
+        try { TOP.loaded = 0; } catch (e) {}
+        document.documentElement.style.setProperty('--ln-watching', JSON.stringify(L('Вы смотрите', "You're watching")));
+        if (!NAPP.el) return;
+        var nav = buildNav();
+        NAPP.el.replaceChild(nav, NAPP.nav);
+        NAPP.nav = nav;
+        NAPP.langBack = NAPP.screen === 'settings';
+        if (NAPP.visible) go(NAPP.screen || 'home');
+    });
+
+    // for other extensions and the tests: the language and Lampa N's TMDB reader (cache, English filling)
+    window.lampaN = { lang: LANG, tmdb: tmdb };
+
     function hideSplash() {
         if (!NAPP.splash || NAPP.splash.classList.contains('off')) return;
         mark('hero');
@@ -42,7 +60,7 @@
     function heroCacheGet() {
         try {
             var c = JSON.parse(localStorage.getItem('ln_hero_cache') || 'null');
-            if (c && c.list && Date.now() - c.t < 24 * 3600000) return c.list;
+            if (c && c.list && Date.now() - c.t < 24 * 3600000 && (c.lang || 'ru') === LANG.code()) return c.list;
         } catch (e) {}
         return [];
     }
@@ -50,7 +68,7 @@
         try {
             var keep = ['id', 'media_type', 'title', 'name', 'original_title', 'original_name', 'overview', 'backdrop_path', 'poster_path', 'vote_average', 'release_date', 'first_air_date', 'genre_ids'];
             var out = (list || []).slice(0, 8).map(function (d) { var o = {}; keep.forEach(function (k) { if (d[k] != null) o[k] = d[k]; }); return o; });
-            if (out.length) localStorage.setItem('ln_hero_cache', JSON.stringify({ t: Date.now(), list: out }));
+            if (out.length) localStorage.setItem('ln_hero_cache', JSON.stringify({ t: Date.now(), lang: LANG.code(), list: out }));
         } catch (e) {}
     }
 

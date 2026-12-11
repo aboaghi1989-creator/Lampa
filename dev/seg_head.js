@@ -13,7 +13,7 @@
     }
 
     function tmdb(path, cb) {
-        var lang = Lampa.Storage.get('tmdb_lang', '') || Lampa.Storage.get('language', 'ru') || 'ru';
+        var lang = LANG.code();
         var key = (Lampa.TMDB && Lampa.TMDB.key) ? Lampa.TMDB.key() : TMDB_KEY;
         var full = path + (path.indexOf('?') >= 0 ? '&' : '?') + 'api_key=' + key + (path.indexOf('language=') >= 0 ? '' : '&language=' + lang);
         var ck = full;
@@ -21,6 +21,10 @@
         var direct = 'https://api.themoviedb.org/3/' + full;
         var relay = (Lampa.TMDB && Lampa.TMDB.api) ? Lampa.TMDB.api(full) : direct;
         function ok(j) {
+            if (lang !== 'en' && path.indexOf('language=') < 0 && enGaps(j)) return tmdb(path + (path.indexOf('?') >= 0 ? '&' : '?') + 'language=en', function (en) { enFill(j, en); keep(j); });
+            keep(j);
+        }
+        function keep(j) {
             NAPP.cache[ck] = { t: Date.now(), d: j };
             var ks = Object.keys(NAPP.cache);
             if (ks.length > 300) ks.sort(function (a, b) { return NAPP.cache[a].t - NAPP.cache[b].t; }).slice(0, 100).forEach(function (k) { delete NAPP.cache[k]; });
@@ -31,6 +35,25 @@
             else if (relay !== direct) getJSON(direct, ok, function () { cb(null); });
             else cb(null);
         }, function () { if (relay !== direct) getJSON(direct, ok, function () { cb(null); }); else cb(null); });
+    }
+
+    // TMDB has no text in this language for some titles: the description is then empty and the title stays in
+    // its own alphabet (Korean, Japanese…). Those are filled from English, one more request for the page
+    function enList(j) { return !j ? [] : j.results || j.episodes || (j.id && ('overview' in j) ? [j] : []); }
+    function enOdd(x) {
+        var t = x.title || x.name, o = x.original_title || x.original_name, ol = x.original_language;
+        return !!(t && o && t === o && ol && ol !== LANG.code() && ol !== 'en');
+    }
+    function enGaps(j) { return enList(j).some(function (x) { return x && x.media_type !== 'person' && (('overview' in x && !x.overview) || enOdd(x)); }); }
+    function enFill(j, en) {
+        var by = {};
+        enList(en).forEach(function (x) { if (x && x.id != null) by[x.id] = x; });
+        enList(j).forEach(function (x) {
+            var e = x && by[x.id];
+            if (!e) return;
+            if ('overview' in x && !x.overview && e.overview) x.overview = e.overview;
+            if (enOdd(x)) { if (x.title && e.title) x.title = e.title; if (x.name && e.name) x.name = e.name; }
+        });
     }
 
     function backdrop(d, size) { return d && d.backdrop_path ? imgUrl(size || 'w780', d.backdrop_path) : (d && d.poster_path ? imgUrl('w500', d.poster_path) : ''); }

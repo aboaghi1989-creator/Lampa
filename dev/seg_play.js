@@ -159,7 +159,8 @@
             var s = 0;
             if (/дубл|dub|пифагор|невафильм|мосфильм|продубляж|red head|\brhs\b|iyuno|sdi media|netflix|нетфликс/i.test(n)) s += 60;
             if (/lostfilm|newstudio|tvshows|hdrezka|rezka|кубик|кураж|coldfilm|jask|alexfilm|амедиа|amedia|baibako/i.test(n)) s += 30;
-            if (/оригинал|original|\beng\b/i.test(n)) s -= 80;
+            // Russian sound: original voice-overs go down; English or original sound: they come first
+            if (/оригинал|original|\beng\b/i.test(n)) s += LANG.audio() === 'ru' ? -80 : 400;
             if (/укра|ukr|\bua\b/i.test(n)) s -= 150;
             return s;
         },
@@ -207,7 +208,7 @@
                 if (/(^|[^a-z])(ts|cam|camrip|telesync)([^a-z]|$)/i.test(w)) s -= 600;
                 if (/дубл|dub/.test(l)) s += 40;
                 if (/дубл|dub/.test(n)) s += 20;
-                if (/оригинал|original/.test(n)) s -= 80;
+                if (/оригинал|original|\beng\b/.test(n)) s += LANG.audio() === 'ru' ? -80 : 400;
                 // Ukrainian only; "+UKR" is the dub with a Ukrainian track besides: more languages
                 if (/укра|ukr/.test(n) && !/\+\s*(ukr|укр)/i.test(me.label(t) + ' ' + w)) s -= 150;
                 // sound the web view can't decode by itself; at equal quality the AAC one is safer

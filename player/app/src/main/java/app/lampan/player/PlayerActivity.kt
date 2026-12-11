@@ -739,7 +739,16 @@ class PlayerActivity : Activity() {
         if (recalled || film.key.isEmpty() || tracks(C.TRACK_TYPE_AUDIO).isEmpty()) return
         recalled = true
         mem.getString(film.key + ":a", null)?.let { n -> audio().firstOrNull { it.name == n && !it.on }?.go?.invoke() }
-        mem.getString(film.key + ":s", null)?.takeIf { it != "-" }?.let { n -> subs().firstOrNull { it.name == n && !it.on }?.go?.invoke() }
+        val keptSub = mem.getString(film.key + ":s", null)
+        keptSub?.takeIf { it != "-" }?.let { n -> subs().firstOrNull { it.name == n && !it.on }?.go?.invoke() }
+        // nothing chosen for this film yet and Lampa's subtitles are on: the ones in the wanted language, if the film has them
+        if (keptSub == null && film.subsOn) subs().let { s -> if (s.size > 1) s.drop(1).firstOrNull { subIs(it.name, film.subLang) && !Regex("forced|форс", RegexOption.IGNORE_CASE).containsMatchIn(it.name) }?.go?.invoke() }
+    }
+    /** Does a subtitle's name say it is in this language ("English", "Английский", "eng", "Русские"…)? */
+    private fun subIs(name: String, lang: String): Boolean {
+        val n = name.lowercase()
+        val words = when (lang) { "ru" -> "rus|рус"; "en" -> "eng|англ"; else -> Regex.escape(lang) + "|" + Regex.escape(Locale.forLanguageTag(lang).getDisplayLanguage(Locale.ENGLISH).take(4).lowercase()) }
+        return Regex("(^|[^a-zа-я])($words)").containsMatchIn(n) || Regex("^$lang([^a-z]|$)").containsMatchIn(n)
     }
 
     private fun quality(): List<Choice> {
@@ -767,8 +776,7 @@ class PlayerActivity : Activity() {
     }
     private fun bestSub(s: List<Choice>): Choice {
         val full = s.drop(1).filter { !Regex("forced|форс", RegexOption.IGNORE_CASE).containsMatchIn(it.name) }.ifEmpty { s.drop(1) }
-        val re = Regex(if (film.ru) "rus|рус|^ru" else "eng|англ|^en", RegexOption.IGNORE_CASE)
-        return full.firstOrNull { re.containsMatchIn(it.name) } ?: full.first()
+        return full.firstOrNull { subIs(it.name, film.subLang) } ?: full.first()
     }
 
     private fun side(from: String, all: Boolean = false) {

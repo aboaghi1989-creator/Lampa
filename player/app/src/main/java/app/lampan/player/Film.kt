@@ -74,6 +74,9 @@ class Film(private val o: JSONObject) {
     /** Dev mode: source, promise, dub, then every step of the page's engine. */
     val dev: List<String> = strings("dev")
     val ru: Boolean = o.optBoolean("ru")
+    /** Lampa's subtitle setting: on at the start, in this language (Lampa N's Language when Lampa says "auto"). */
+    val subsOn: Boolean = o.optBoolean("subsOn")
+    val subLang: String = o.optString("subLang").ifEmpty { if (ru) "ru" else "en" }
     val ads: List<Segment> = segments("ad")
     val skips: List<Segment> = segments("skip")
 

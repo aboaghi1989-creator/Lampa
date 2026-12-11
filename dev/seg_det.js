@@ -122,11 +122,14 @@
             if (tv) page.n_play = play;
             playLabel(page);
 
+            var orig = full.original_title || full.original_name || '';
             var cast = ((full.credits && full.credits.cast) || []).slice(0, 4).map(function (c) { return esc(c.name); }).join(', ');
             var crew = ((full.credits && full.credits.crew) || []).filter(function (c) { return c.job === 'Director' || c.job === 'Creator'; }).slice(0, 2).map(function (c) { return esc(c.name); }).join(', ');
             if (tv && full.created_by && full.created_by.length) crew = full.created_by.slice(0, 2).map(function (c) { return esc(c.name); }).join(', ');
             page.querySelector('.n-dp__cast').innerHTML = (cast ? '<div><i>' + esc(L('В ролях: ', 'Cast: ')) + '</i>' + cast + '</div>' : '') +
-                (crew ? '<div><i>' + esc(tv ? L('Создатели: ', 'Creators: ') : L('Режиссёр: ', 'Director: ')) + '</i>' + crew + '</div>' : '');
+                (crew ? '<div><i>' + esc(tv ? L('Создатели: ', 'Creators: ') : L('Режиссёр: ', 'Director: ')) + '</i>' + crew + '</div>' : '') +
+                // the title in its own language beside the translated one
+                (orig && orig !== titleOf(full) ? '<div><i>' + esc(L('Оригинальное название: ', 'Original title: ')) + '</i>' + esc(orig) + '</div>' : '');
             moreFor(d, function () {}); // ready before More like this is opened
         });
     }

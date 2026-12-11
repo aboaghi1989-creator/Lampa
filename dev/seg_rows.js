@@ -362,6 +362,28 @@
         startTile(el, d);
     }
 
+    // saved lists (Continue watching, My list) keep a title in the language it was saved in: such a tile
+    // asks TMDB in the language now chosen and takes its title and description from there
+    function relang(track) {
+        var c = LANG.code(), cy = /[\u0400-\u04ff]/;
+        if (c !== 'ru' && c !== 'en') return;
+        Array.prototype.forEach.call(track.children, function (el) {
+            var d = el.n_data, t = d && titleOf(d);
+            if (!t || !d.id || cy.test(t) === (c === 'ru')) return;
+            tmdb((isTv(d) ? 'tv/' : 'movie/') + d.id, function (j) {
+                var nt = titleOf(j);
+                if (!nt || nt === t || el.n_data !== d) return;
+                // a copy: Lampa's own saved card stays as it is
+                var n2 = Object.assign({}, d);
+                if (d.name && !d.title) n2.name = nt; else n2.title = nt;
+                if (j.overview) n2.overview = j.overview;
+                el.n_data = n2;
+                var n = el.querySelector('.n-tile__name, .n-pt__name');
+                if (n) n.textContent = nt;
+            });
+        });
+    }
+
     function makeRow(title, items, opt) {
         opt = opt || {};
         var sec = document.createElement('section');
@@ -373,6 +395,7 @@
             track.appendChild(opt.rank ? makeRank(d, i + 1) : makeTile(d, opt.progress ? { progress: opt.progress(d) } : null));
         });
         setTimeout(nearPosters, 60);
+        relang(track);
         // keep this row's pictures on the TV (and so load the posters ahead)
         setTimeout(function () { items.forEach(function (d) { if (d) { PIC.keep(backdrop(d, 'w300')); PIC.keep(poster(d)); } }); }, 1500);
         return sec;
@@ -755,8 +778,8 @@
     /* ── Lampa N's own settings screen ── */
 
     var SET_GROUPS = [
-        ['look', 'Вид и цвет', 'Look & colour', 'Как выглядит Lampa N и обычная Lampa.', 'How Lampa N and classic Lampa look.',
-            ['ln_ntheme', 'ln_accent', 'ln_logo', 'ln_rating_colors', 'ln_top_badge', 'ln_list_badge', 'ln_new_badge']],
+        ['look', 'Язык и вид', 'Language & look', 'Язык и как выглядит Lampa N и обычная Lampa.', 'The language, and how Lampa N and classic Lampa look.',
+            ['ln_lang', 'ln_ntheme', 'ln_accent', 'ln_logo', 'ln_rating_colors', 'ln_top_badge', 'ln_list_badge', 'ln_new_badge']],
         ['size', 'Пропорции интерфейса', 'Interface proportions', 'Размеры меню, плиток и текста. Меняются сразу; источники и просмотр остаются прежними.', 'Sizes of the menu, tiles and text. Changes at once; sources and playback stay the same.', ['ln_prop']],
         ['trailers', 'Трейлеры', 'Trailers', 'Как играют трейлеры на главной, в плитках и в карточке.', 'How trailers play on the home screen, on tiles and on the details screen.',
             ['ln_bg_trailer', 'ln_expand_trailer', 'ln_tr_next', 'ln_tr_sound', 'ln_trailer_lang', 'ln_dd', 'ln_yt_search']],
@@ -765,7 +788,7 @@
         ['details', 'Карточка', 'Details screen', 'Что показывать в карточке фильма или сериала.', 'What the details screen shows.',
             ['ln_ends_at', 'ln_new_episode']],
         ['watch', 'Просмотр', 'Watching', 'Куда ведёт кнопка «Смотреть» и серия в списке эпизодов.', 'Where Play and an episode in the episode list take you.',
-            ['ln_play_src', 'ln_first', 'ln_second', 'ln_third', 'ln_size', 'ln_hdr', 'ln_player', 'ln_nv_app', 'ln_dev']],
+            ['ln_play_src', 'ln_audio', 'ln_first', 'ln_second', 'ln_third', 'ln_size', 'ln_hdr', 'ln_player', 'ln_nv_app', 'ln_dev']],
         ['remote', 'Кнопки пульта', 'Remote buttons', 'Цветные кнопки пульта.', 'The coloured remote buttons.',
             ['ln_color_keys']],
         ['about', 'О Lampa N', 'About', '', '', []]
@@ -773,7 +796,7 @@
 
     function setValue(p) {
         if (p.type === 'button') { var ver = Lampa.Storage.get('ln_nv_ver', ''); return { text: ver ? '1.' + ver + ' · ' + L('Обновить', 'Update') : L('Установить', 'Install'), cls: '' }; }
-        var v = Lampa.Storage.get(p.name, p.def);
+        var v = p.get ? p.get() : Lampa.Storage.get(p.name, p.def);
         if (p.type === 'trigger') { var on = v === true || v === 'true'; return { text: on ? L('Вкл', 'On') : L('Выкл', 'Off'), cls: on ? 'is-on' : 'is-off' }; }
         var vals = p.values || {};
         return { text: vals[v] != null ? vals[v] : String(v), cls: '' };
@@ -781,13 +804,14 @@
 
     function setNext(p) {
         if (p.type === 'button') { try { p.onChange(); } catch (e) {} return; }
-        var v = Lampa.Storage.get(p.name, p.def);
+        var v = p.get ? p.get() : Lampa.Storage.get(p.name, p.def);
         if (p.type === 'trigger') v = !(v === true || v === 'true');
         else {
             var keys = Object.keys(p.values || {});
             var i = keys.indexOf(String(v));
             v = keys[(i + 1) % keys.length];
         }
+        if (p.set) return p.set(v);
         Lampa.Storage.set(p.name, v);
         try { if (p.onChange) p.onChange(v); } catch (e) {}
     }
@@ -877,4 +901,6 @@
             groupsBox.appendChild(it[0]);
             if (i === 0) { it[0].classList.add('is-on'); show(g); }
         });
+        // made again after a new language: the focus goes back to the Language row
+        if (NAPP.langBack) { NAPP.langBack = false; var lr = list.querySelector('.n-f'); if (lr) { NAPP.wantFocus = false; setFocus(lr); } }
     };

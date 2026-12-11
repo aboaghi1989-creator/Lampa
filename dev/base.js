@@ -202,6 +202,12 @@
             ln_player_d: { ru: '\u041f\u043b\u0435\u0435\u0440 Lampa N (\u043f\u043e\u043b\u043d\u043e\u0435 \u043a\u0430\u0447\u0435\u0441\u0442\u0432\u043e, \u0432\u0441\u0435 \u0444\u043e\u0440\u043c\u0430\u0442\u044b) \u0438\u043b\u0438 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435, \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u0435 \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445 Lampa. \u0422\u043e\u0440\u0440\u0435\u043d\u0442\u044b \u0432\u0441\u0435\u0433\u0434\u0430 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435.', en: 'The Lampa N player (full quality, all formats), or the app chosen in Lampa settings. Torrents always use the app.' },
             ln_dev: { ru: '\u0420\u0435\u0436\u0438\u043c \u0440\u0430\u0437\u0440\u0430\u0431\u043e\u0442\u0447\u0438\u043a\u0430', en: 'Dev mode' },
             ln_dev_d: { ru: '\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442, \u043a\u0430\u043a\u043e\u0439 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a \u0432\u044b\u0431\u0440\u0430\u043d \u0438 \u043f\u043e\u0447\u0435\u043c\u0443: \u043f\u043e\u043a\u0430 \u0444\u0438\u043b\u044c\u043c \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442\u0441\u044f, \u0432 \u043d\u0430\u0447\u0430\u043b\u0435 \u0444\u0438\u043b\u044c\u043c\u0430 \u0438 \u0432\u043c\u0435\u0441\u0442\u0435 \u0441 \u043a\u043d\u043e\u043f\u043a\u0430\u043c\u0438 \u043f\u043b\u0435\u0435\u0440\u0430.', en: 'Shows which source was chosen and why: while a film opens, when it starts and together with the player\u2019s buttons.' },
+            ln_lang: { ru: 'Язык / Language', en: 'Language / Язык' },
+            ln_lang_d: { ru: 'Интерфейс, названия и описания фильмов, трейлеры, звук и субтитры. Меняется сразу.', en: 'Interface, film titles and descriptions, trailers, sound and subtitles. Changes at once.' },
+            ln_audio: { ru: 'Язык звука', en: 'Sound language' },
+            ln_audio_d: { ru: 'Какую дорожку плеер ищет первой. Нет такой: звук фильма в оригинале, потом остальные. В плеере всегда можно выбрать другую, она запоминается для этого фильма.', en: 'The track the player looks for first. None in that language: the film\u2019s original sound, then the others. You can always pick another in the player; it is remembered for that film.' },
+            ln_audio_same: { ru: 'Как язык приложения', en: 'Same as Language' },
+            ln_audio_orig: { ru: 'Оригинал', en: 'Original' },
             ln_first: { ru: 'Первый источник', en: 'First source' },
             ln_first_d: { ru: 'MODS\'s: лучшее качество, но запуск дольше. Быстрый запуск: сразу следующий источник, MODS\'s только если больше ничего нет.', en: 'MODS\'s: best quality, slower to start. Fast start: straight to the next source, MODS\'s only when nothing else plays.' },
             ln_first_mods: { ru: 'MODS\'s', en: 'MODS\'s' },
@@ -400,7 +406,7 @@
     function wantedLang() {
         var pref = field('ln_trailer_lang');
         if (pref && pref !== 'auto') return pref;
-        return Lampa.Storage.get('language', '') || field('tmdb_lang') || 'ru';
+        return LANG.code();
     }
 
     function hasLang(videos, lang) {
@@ -1267,7 +1273,36 @@
 
     /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 3.1: card extras (logo, poster colours, ends at, new episode) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
-    function L(ru, en) { return (Lampa.Storage.get('language', 'ru') === 'en') ? en : ru; }
+    /* ── the language: one place for the whole app (interface, film data, trailers, sound, subtitles) ──
+       Lampa keeps it in its own 'language' setting (its own Settings → Interface sets it too), so Lampa,
+       MODS's and Lampa N always agree and it survives restarts and updates.
+       Another language: add it to LANG.list and give LANG.dict[code] the texts, keyed by the English text;
+       a text missing there shows in English. */
+    var LANG = {
+        list: [{ code: 'en', name: 'English' }, { code: 'ru', name: '\u0420\u0443\u0441\u0441\u043a\u0438\u0439' }],
+        dict: {},
+        has: function (c) { for (var i = 0; i < LANG.list.length; i++) if (LANG.list[i].code === c) return true; return false; },
+        // Lampa's other languages (uk, be…) were shown in Russian before: kept so
+        code: function () { var c = Lampa.Storage.get('language', 'ru'); return LANG.has(c) ? c : 'ru'; },
+        // the sound the player should look for first
+        audio: function () { var a = String(field('ln_audio') || 'same'); return a === 'same' ? LANG.code() : a; },
+        names: function () { var o = {}; LANG.list.forEach(function (l) { o[l.code] = l.name; }); return o; },
+        // a new language: Lampa's own setting, then everything that was built or kept in the old one
+        set: function (code) {
+            if (!LANG.has(code) || code === LANG.code()) return;
+            Lampa.Storage.set('language', code);
+            Lampa.Storage.set('tmdb_lang', code);
+            LANG.redo.forEach(function (f) { try { f(code); } catch (e) {} });
+        },
+        redo: []
+    };
+    function L(ru, en) {
+        var c = LANG.code();
+        if (c === 'ru') return ru;
+        if (c === 'en') return en;
+        var d = LANG.dict[c];
+        return (d && d[en]) || en;
+    }
 
     function imgUrl(size, path) {
         try { if (Lampa.TMDB && Lampa.TMDB.image) return Lampa.TMDB.image('t/p/' + size + path); } catch (e) {}
@@ -1583,7 +1618,7 @@
             call: function () {
                 if (!bool(field(setting))) return;
                 return function (call) {
-                    var lang = Lampa.Storage.get('tmdb_lang', '') || Lampa.Storage.get('language', 'ru') || 'ru';
+                    var lang = LANG.code();
                     var key = (Lampa.TMDB && Lampa.TMDB.key) ? Lampa.TMDB.key() : TMDB_KEY;
                     var path = pathFn() + (pathFn().indexOf('?') >= 0 ? '&' : '?') + 'api_key=' + key + '&language=' + lang;
                     var direct = 'https://api.themoviedb.org/3/' + path;
@@ -1629,7 +1664,7 @@
                 call: function () {
                     if (!bool(field('ln_moods'))) return;
                     return function (call) {
-                        var lang = Lampa.Storage.get('tmdb_lang', '') || Lampa.Storage.get('language', 'ru') || 'ru';
+                        var lang = LANG.code();
                         var key = (Lampa.TMDB && Lampa.TMDB.key) ? Lampa.TMDB.key() : TMDB_KEY;
                         var page = 1 + Math.floor(Math.random() * 3);
                         var path = 'discover/movie?api_key=' + key + '&language=' + lang + '&sort_by=popularity.desc&page=' + page + '&' + m.q;
@@ -1696,7 +1731,7 @@
             if (Date.now() - this.loaded < 6 * 3600000) return;
             this.loaded = Date.now();
             var self = this;
-            var lang = Lampa.Storage.get('language', 'ru') || 'ru';
+            var lang = LANG.code();
             var key = (Lampa.TMDB && Lampa.TMDB.key) ? Lampa.TMDB.key() : TMDB_KEY;
             var path = 'trending/all/day?api_key=' + key + '&language=' + lang;
             var direct = 'https://api.themoviedb.org/3/' + path;
@@ -2153,7 +2188,7 @@
     }
 
     function tmdb(path, cb) {
-        var lang = Lampa.Storage.get('tmdb_lang', '') || Lampa.Storage.get('language', 'ru') || 'ru';
+        var lang = LANG.code();
         var key = (Lampa.TMDB && Lampa.TMDB.key) ? Lampa.TMDB.key() : TMDB_KEY;
         var full = path + (path.indexOf('?') >= 0 ? '&' : '?') + 'api_key=' + key + (path.indexOf('language=') >= 0 ? '' : '&language=' + lang);
         var ck = full;
@@ -2862,7 +2897,7 @@
 
     SCREENS.search = function () {
         NAPP.view.classList.add('n-page', 'n-search');
-        var lang = Lampa.Storage.get('language', 'ru') === 'en' ? 'en' : 'ru';
+        var lang = LANG.code();
         var q = '';
         var wrap = document.createElement('div');
         wrap.className = 'n-sw';
@@ -3326,9 +3361,10 @@
         '<path d="M22 4l4.6 10.4L37 19l-10.4 4.6L22 34l-4.6-10.4L7 19l10.4-4.6L22 4z" stroke="white" stroke-width="3" stroke-linejoin="round"/>' +
         '<circle cx="35" cy="35" r="3.5" fill="white"/></svg>';
 
-    var LN_PARAMS = {};
+    var LN_PARAMS = {}, PARAM_REDO = false;
     function param(name, type, def, label, descr, values, onChange) {
         LN_PARAMS[name] = { name: name, type: type, def: def, label: label, descr: descr, values: values, onChange: onChange };
+        if (PARAM_REDO) return; // a new language: only the choices' names are made again
         var p = { name: name, type: type, default: def };
         if (values) p.values = values;
         Lampa.SettingsApi.addParam({
@@ -3340,7 +3376,10 @@
     }
 
     function addSettings() {
-        Lampa.SettingsApi.addComponent({ component: COMPONENT, name: t('ln_title') + ' ' + VERSION, icon: ICON, before: 'interface' });
+        if (!PARAM_REDO) Lampa.SettingsApi.addComponent({ component: COMPONENT, name: t('ln_title') + ' ' + VERSION, icon: ICON, before: 'interface' });
+        // the language is Lampa's own setting: Lampa N's Settings shows and changes it in place (LANG)
+        LN_PARAMS.ln_lang = { name: 'ln_lang', type: 'select', label: 'ln_lang', descr: 'ln_lang_d', values: LANG.names(), get: LANG.code, set: LANG.set };
+        param('ln_audio', 'select', 'same', 'ln_audio', 'ln_audio_d', { same: t('ln_audio_same'), ru: '\u0420\u0443\u0441\u0441\u043a\u0438\u0439', en: 'English', orig: t('ln_audio_orig') });
 
         param('ln_app', 'trigger', true, 'ln_app', 'ln_app_d');
         param('ln_prop', 'select', 'original', 'ln_prop', 'ln_prop_d', { original: 'LampaN Original', netflix: 'Netflix Reference' }, applyProp);
@@ -3430,6 +3469,7 @@
         addLang();
         injectStyles();
         addSettings();
+        LANG.redo.push(function () { PARAM_REDO = true; try { addSettings(); } finally { PARAM_REDO = false; } });
         applyTheme();
 
         Lampa.Listener.follow('full', onFull);

@@ -2,6 +2,23 @@
        The page chooses the source and hands the film over in an intent link. The app's window is see-through until its first
        picture, so the film's starting picture stays up; how it ended is asked at http://127.0.0.1:47811/r/<token>.
        The page's timers stand still while the app is in front. LN_NV: the tests' stand-in. */
+    // the sound tracks the player looks for, in order: Settings → Sound language (Same as Language by default),
+    // then the film's own language, then the other one. Only tracks that are really in the file can be chosen
+    function soundLangs(voice, d) {
+        var want = LANG.audio(), orig = (d && d.original_language) || '', out = [];
+        if (want === 'orig') want = orig || 'en';
+        // a voice-over named "Original" / "ENG" is the film's own sound: that language first
+        var l = /оригинал|original|\beng\b/i.test(voice) ? [orig || 'en', want, 'en', 'ru'] : [want, orig, want === 'ru' ? 'en' : 'ru'];
+        l.forEach(function (x) { if (x && out.indexOf(x) < 0) out.push(x); });
+        return out;
+    }
+    // subtitles as Lampa's own player settings say: off stays off; on looks for its language (auto = Language)
+    function subsWanted() {
+        var on = false, lang = '';
+        try { on = bool(Lampa.Storage.field('subtitles_start')); lang = String(Lampa.Storage.field('subtitles_lang') || 'auto'); } catch (e) {}
+        return { on: on, lang: !lang || lang === 'auto' ? LANG.code() : lang };
+    }
+
     var NV = {
         on: false, data: null,
         // Settings → Watching → Lampa N player: the player updates itself from GitHub. Not on this TV: Downloader opens with the
@@ -88,8 +105,8 @@
                 t: this.t, id: d.id ? (tv ? 't' : 'm') + d.id : '', title: titleOf(d) || this.clean(data.title), logo: logo || '', line: '', heading: '', tag: '',
                 meta: bits(metaHtml(full || d) + (full ? lengthBits(full, tv).filter(function (x) { return x.indexOf('n-age') < 0; }).join('') : '')), age: /^\d+$/.test(age) ? age + '+' : age, ageWhy: full && age ? ageWhy(full, tv) : '', text: d.overview || '',
                 pos: GO.at != null && GO.direct ? GO.at : NP.resume || 0, max: this.max(0), hdr: String(field('ln_hdr') || 'std'), voices: voices, voice: voice, dubs: dubs, queue: queue,
-                lang: /оригинал|original|\beng\b/i.test(voice) ? ['en', 'ru'] : ['ru', 'en'], episodes: !!(ep && mine), moreLike: mine,
-                more: !!(GO.direct && SRC.more()), wait: GO.direct && SRC.first() ? 45 : 0, min: GO.direct ? SRC.floor() : 0, short: !GO.direct || !!(full && full.runtime && full.runtime < 5), ru: L('ru', 'en') === 'ru'
+                lang: soundLangs(voice, full || d), subsOn: subsWanted().on, subLang: subsWanted().lang, episodes: !!(ep && mine), moreLike: mine,
+                more: !!(GO.direct && SRC.more()), wait: GO.direct && SRC.first() ? 45 : 0, min: GO.direct ? SRC.floor() : 0, short: !GO.direct || !!(full && full.runtime && full.runtime < 5), ru: L('ru', 'en') === 'ru', ui: LANG.code()
             }, this.part(data), ep ? this.epInfo(ep) : {});
             // is there anything after the source's list: the next season
             if (ep && GO.direct) { n = NP.ep; NP.ep = { s: ep.s, e: ep.e + queue.length }; o.tail = !!NP.after(); NP.ep = n; }
