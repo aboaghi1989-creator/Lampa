@@ -105,3 +105,16 @@ Then (3.00–3.03):
 
 Still left: ~15 s of the first 25 s is still blocked on this TV (page drawing, Lampa itself); YouTube's frame
 during browsing.
+
+## To do — "smooth as butter, never see loading" (Tony, 11 Dec; not started, wait for his go)
+
+Tony's rule: no loading may ever be seen: no black big picture, no picture appearing, no row appearing. Everything is
+already there when he arrives.
+1. **Big picture of Films / Series (and other tabs) ready in advance.** Now: switching tab asks TMDB, picks a title,
+   then downloads its picture, so the top stays black for a moment. Plan: while Home is idle, choose each tab's hero
+   and download + decode its picture; the tab then opens with it at once (as Home already does at start-up).
+2. **Row pictures always ahead of the focus.** 3.03 gives far rows their pictures only when the focus is 3 rows away;
+   fast Down could catch a tile without its picture. Load further ahead, decoded, before a row can come on screen.
+3. **Fewer rows at first** (start-up is ~15 s busy of the first 25 s): build the visible rows plus a few, the rest one
+   by one while the remote rests or ahead of the focus. Only if a row is never seen appearing. Measure A/B per start.
+4. Check every screen against the rule (details, episodes, search, New & popular, My list, category pages).
