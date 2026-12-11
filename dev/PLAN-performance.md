@@ -209,3 +209,25 @@ How (my advice): a **separate small service for Lampa N** on the same Cloudflare
 and web-page (CORS) answers, so EMBER and the clients' TVs are never touched. Catches: Lampa N's code is public, so
 its address is readable — per-address limits and a daily cap protect the quota. Tony signs in to Cloudflare on the Mac
 (`npx wrangler login`) and puts the keys himself (`wrangler secret put`); I never see or handle a key.
+
+## Big idea — native Lampa N app, Lampa finds the films out of sight (Tony loves it, 11 Dec; research first, wait for his go)
+
+Browsing as a real Android app (like EMBER: native drawing, never loading, smooth on 2 GB); on Play it asks Lampa,
+out of sight, to find the film through MODS's and plays it in our player. MODS's stays inside Lampa (its code and VIP
+login are Lampa's; we never copy how it talks to its servers). Fixes the "one shared thread" limit for good.
+Research before anything is built:
+1. **Can another app drive Lampa?** Lampa for Android (`top.rootu.lampa`) — does it accept an intent / deep link
+   (`start_deep_link` exists) with a title and "play"? Lampa N inside Lampa could act as the agent: read the request,
+   open the card, press MODS's (as `openFull` / `GO` / `SRC` already do) and hand the link to the player (as now).
+2. **Lampa only works in front:** its timers stand still while another app is in front (seen with our player). So on
+   Play Lampa comes forward under a cover (the film's picture, as Lampa N does now) for the 3–20 s MODS's needs, then
+   our player takes over. Measure how long and whether it is ever seen.
+3. **Which app:** grow the Lampa N Player (`app.lampan.player`, already installed, updates itself from GitHub) into
+   the browsing app, or a new one. Same look as Lampa N (LampaN Original / Netflix Reference proportions).
+4. **Memory on the 2 GB TCL:** a native app + Lampa's web view in the background + the player. Measure.
+5. **Data shared with Lampa:** My list, Continue watching, watched marks, positions (Lampa keeps them; CUB sync) —
+   how both sides stay the same.
+6. **Settings and sources:** Lampa N's Settings (sources order MODS's → FXpro → ManGo, file size, language, sound) must
+   reach Lampa's side.
+7. Reuse EMBER's ways (never-black big picture, tabs kept built, unpacked-picture cache by device power, kept-ready
+   trailer player) and the key service (Russian trailers, Kinopoisk, ratings).
