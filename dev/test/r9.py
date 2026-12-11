@@ -87,11 +87,15 @@ async def main():
         await J("()=>lampaN.lang.set('en')"); await pg.wait_for_timeout(2000)
         need(await J("()=>document.querySelector('.n-nav__tab[data-go=home]').textContent")=='Home','switched back to English')
         L=await play(); print('   English:',L.get('voice'),L.get('lang'),L.get('subsOn'),L.get('subLang'),L.get('ui'))
-        need(L.get('lang',[''])[0]=='en' and L.get('voice')=='Оригинал' and L.get('subLang')=='en' and L.get('ui')=='en','English: original version, English sound first, English subtitles, English player')
+        ll=L.get('lang',[]); need('en' in ll and 'ru' in ll and ll.index('en')<ll.index('ru') and L.get('voice')=='Оригинал' and L.get('subLang')=='en' and L.get('ui')=='en','English: original version, English sound first, English subtitles, English player')
         await J("Lampa.Storage.set('ln_voice',{});Lampa.Storage.set('ln_audio','ru');Lampa.Storage.set('subtitles_start',false)")
         L=await play(); print('   English, sound Russian, subtitles off:',L.get('voice'),L.get('lang'),L.get('subsOn'))
         need(L.get('lang',[''])[0]=='ru' and L.get('voice')=='Дубляж' and not L.get('subsOn'),'Sound language Russian with an English interface; subtitles off stay off')
         errs=[e for e in pg.errs if 'video id' not in e]; need(not errs,'no page errors %s'%errs[:3])
         await b.close()
+        # a TV that had Lampa N before keeps Russian sound; a new TV follows the Language
+        for had,want in ((True,'ru'),(False,None)):
+            b,pg=await setup(p,init="if(!sessionStorage.x){sessionStorage.x=1;['ln_audio','ln_audio_m','ln_voice','ln_hero_cache','ln_tr_store','ln_art','ln_src_best','ln_prop','ln_where2'].forEach(k=>localStorage.removeItem(k));%s}"%("localStorage.setItem('ln_tr_store','{}');" if had else ""))
+            v=await pg.evaluate("()=>localStorage.getItem('ln_audio')"); need(v==want,'%s: Sound language %s'%('a TV that had Lampa N' if had else 'a new TV',v)); await b.close()
         print('PASS' if not bad else 'FAIL %d'%len(bad))
 asyncio.run(main())

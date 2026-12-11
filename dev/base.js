@@ -1296,6 +1296,17 @@
         },
         redo: []
     };
+    // TVs that had Lampa N before the language system keep the Russian sound they had (Tony, 11 Dec 2026);
+    // a new TV follows the Language. Once, before anything of Lampa N's is written on a first start
+    (function () {
+        try {
+            if (localStorage.getItem('ln_audio_m')) return;
+            localStorage.setItem('ln_audio_m', '1');
+            var before = ['ln_voice', 'ln_hero_cache', 'ln_tr_store', 'ln_art', 'ln_src_best', 'ln_prop', 'ln_where2'].some(function (k) { return localStorage.getItem(k) != null; });
+            if (before && localStorage.getItem('ln_audio') == null) localStorage.setItem('ln_audio', 'ru');
+        } catch (e) {}
+    })();
+
     function L(ru, en) {
         var c = LANG.code();
         if (c === 'ru') return ru;

@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.87
+ * Lampa N v2.88
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.87';
+    var VERSION = '2.88';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -1296,6 +1296,17 @@
         },
         redo: []
     };
+    // TVs that had Lampa N before the language system keep the Russian sound they had (Tony, 11 Dec 2026);
+    // a new TV follows the Language. Once, before anything of Lampa N's is written on a first start
+    (function () {
+        try {
+            if (localStorage.getItem('ln_audio_m')) return;
+            localStorage.setItem('ln_audio_m', '1');
+            var before = ['ln_voice', 'ln_hero_cache', 'ln_tr_store', 'ln_art', 'ln_src_best', 'ln_prop', 'ln_where2'].some(function (k) { return localStorage.getItem(k) != null; });
+            if (before && localStorage.getItem('ln_audio') == null) localStorage.setItem('ln_audio', 'ru');
+        } catch (e) {}
+    })();
+
     function L(ru, en) {
         var c = LANG.code();
         if (c === 'ru') return ru;
