@@ -741,3 +741,6 @@ body.ln-pl-up .player-video__subtitles{transform:translateY(-140px)}
 .n-perf{position:fixed;right:8px;bottom:8px;z-index:99999;max-width:640px;padding:6px 8px;background:rgba(0,0,0,.82);color:#a7f3a0;font:11px/1.35 monospace;pointer-events:none;border-radius:4px}
 .n-perf>div+div{margin-top:5px;padding-top:5px;border-top:1px solid #333}
 .n-perf:empty{display:none}
+
+/* rows off screen skip layout and drawing; size kept inline (cvRow) */
+.n-row.n-cv{content-visibility:auto}

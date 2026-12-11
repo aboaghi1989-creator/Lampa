@@ -479,6 +479,7 @@
                 holder.parentNode.replaceChild(row, holder);
                 if (opt.after) opt.after(first);
                 catAfter(scroll);
+                whenFree(function () { cvRow(row); });
             }); });
         });
     }

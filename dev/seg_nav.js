@@ -92,6 +92,7 @@
             if (acts[i] === row) continue;
             acts[i].classList.remove('is-act');
             placeTrack(acts[i]);
+            if (CV_OK && !acts[i].classList.contains('n-cv')) whenFree(cvRow.bind(null, acts[i]));
         }
         if (row && !row.classList.contains('is-act')) {
             // switch sizes without animation, then measure
@@ -118,6 +119,7 @@
         var rows = app.querySelectorAll('.n-row');
         for (var i = 0; i < rows.length; i++) { rows[i].n_unit = 0; placeTrack(rows[i]); }
         if (NAPP.focusEl && app.contains(NAPP.focusEl)) bringIntoView(NAPP.focusEl);
+        cvAgain(app);
         navPill();
         setTimeout(function () { app.classList.remove('n-snap'); }, 60);
     }
@@ -275,9 +277,32 @@
         for (var i = 0; i < all.length; i++) {
             if (!visible(all[i])) continue;
             if (root === NAPP.el && NAPP.over.contains(all[i])) continue;
-            if (focusables(all[i]).length) out.push(all[i]);
+            // a row's tiles are shown whenever the row is: no need to lay out rows far off screen to check them
+            if (all[i].classList.contains('n-cv') ? all[i].querySelector('.n-f') : focusables(all[i]).length) out.push(all[i]);
         }
         return out;
+    }
+
+    /* Rows off screen skip style, layout and drawing (content-visibility); each keeps its measured size, so
+       the page's positions never change. Measured on the TCL: one layout of a 2,000-4,000 element page cost
+       50-250 ms on every key press. */
+    // (Lampa replaces window.CSS, so ask the style object)
+    var CV_OK = 'contentVisibility' in document.documentElement.style && !localStorage.getItem('ln_nocv');
+    function cvRow(row) {
+        // measured closed (an open row is on screen anyway; it is measured when it closes)
+        if (!CV_OK || !row || !row.parentNode || row.classList.contains('n-cv') || row.classList.contains('is-act') || row.closest('.n-dp, .n-eps')) return;
+        var h = row.offsetHeight, w = row.offsetWidth;
+        if (!h || !w) return;
+        row.style.containIntrinsicSize = w + 'px ' + h + 'px';
+        row.style.containIntrinsicSize = 'auto ' + w + 'px auto ' + h + 'px';
+        row.classList.add('n-cv');
+    }
+    // sizes change with the proportions: measure every row again
+    function cvAgain(scope) {
+        if (!CV_OK || !scope) return;
+        var rows = scope.querySelectorAll('.n-row.n-cv');
+        for (var i = 0; i < rows.length; i++) { rows[i].classList.remove('n-cv'); rows[i].style.containIntrinsicSize = ''; }
+        for (var k = 0; k < rows.length; k++) whenFree(cvRow.bind(null, rows[k]));
     }
 
     function enterSection(sec, from) {

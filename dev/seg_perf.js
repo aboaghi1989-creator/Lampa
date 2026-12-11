@@ -138,3 +138,4 @@
         }
     };
     safe('perf', PERF.init)();
+    window.lampaNPerf = PERF;
