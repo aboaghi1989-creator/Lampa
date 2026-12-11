@@ -188,7 +188,7 @@ Done and on the TV up to 2.7 (2.8 and 2.9 built, need pushing): Netflix home wit
 
 ## Open work (in this order)
 
-**Next, when Tony says go (11 Dec): "smooth as butter, never see loading"** — list in `dev/PLAN-performance.md` (end): tab big pictures ready in advance (Films/Series now black for a moment), row pictures always ahead of the focus, fewer rows at first only if never seen appearing, check every screen.
+**Next, when Tony says go (11 Dec): "smooth as butter, never see loading"** — list in `dev/PLAN-performance.md` (end): tab big pictures ready in advance (Films/Series now black for a moment), surface cache (nearby pictures unpacked ahead, fixed memory), fewer rows at first only if never seen appearing, check every screen, lighter tiles (~3 elements), canvas rows (one test row first).
 
 Asked by Tony on 9 Dec 2026 for the next session (do these first):
 - **Make every screen and movement match Netflix TV: see `dev/NETFLIX_TV.md`** (studied frame by frame from Tony's recording of the real Netflix app; every row marked todo). Tony: "check every detail, logos, every detail, don't leave anything out".

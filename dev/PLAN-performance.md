@@ -113,8 +113,19 @@ already there when he arrives.
 1. **Big picture of Films / Series (and other tabs) ready in advance.** Now: switching tab asks TMDB, picks a title,
    then downloads its picture, so the top stays black for a moment. Plan: while Home is idle, choose each tab's hero
    and download + decode its picture; the tab then opens with it at once (as Home already does at start-up).
-2. **Row pictures always ahead of the focus.** 3.03 gives far rows their pictures only when the focus is 3 rows away;
-   fast Down could catch a tile without its picture. Load further ahead, decoded, before a row can come on screen.
+2. **Surface cache (Netflix idea, replaces "row pictures ahead").** Pictures are kept on the TV (IndexedDB `PIC`,
+   ~300 MB) but only downloaded, not unpacked. Unpack (`Image.decode()`) the pictures of the rows near the focus and
+   the other tabs' big pictures before they can come on screen; keep a fixed-size set of unpacked pictures sized for a
+   2 GB TV, dropping the furthest. Scrolling then only slides ready pictures in. (3.03 loads far rows' pictures only
+   3 rows away: fast Down could catch a tile without its picture.)
 3. **Fewer rows at first** (start-up is ~15 s busy of the first 25 s): build the visible rows plus a few, the rest one
    by one while the remote rests or ahead of the focus. Only if a row is never seen appearing. Measure A/B per start.
 4. Check every screen against the rule (details, episodes, search, New & popular, My list, category pages).
+5. **Lighter tiles (from Netflix's Gibbon: few properties per element).** A tile is now ~10 page elements (picture,
+   poster, video box, shade, name, badges, strip, TOP mark, tick, progress); make it ~3 with fixed sizes, so each key
+   press gives the TV less to recalculate (measured 100–300 ms per press of layout on the TCL). Look must stay the same
+   (`measure.py` SAME, t49 motion).
+6. **Canvas rows (Gibbon's "game-like drawing"), trial first.** Draw one row on a canvas at fixed coordinates (menus,
+   trailers and text stay in the page). Build one test row, measure on the TCL against the normal row, then decide.
+   Big change; not a whole new engine: Lampa N must stay inside Lampa (MODS's works only there).
+
