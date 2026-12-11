@@ -155,6 +155,11 @@ track choice, HDR brightness fix (Hdr.kt), size fit, MODS's retry, end report. P
 3. **Honest info in Dev mode:** decoder in use (hardware/software, name), HDR in / out, dropped frames, sound format
    and whether passed through.
 4. **Dolby Vision check:** play a DV film on the TCL; record what really happens (profile, decoder, output).
+   **TCL checked (read only, 11 Dec):** screen offers one mode only, 1920×1080 60 Hz → refresh-rate matching is not
+   possible on the TCL (keep item 1 for other TVs). HDR types 1–4 = Dolby Vision, HDR10, HLG, HDR10+; peak 500 nits.
+   Sound formats the TV accepts: AC3, E-AC3, E-AC3 JOC (Atmos), DTS, DTS-HD, AC4, PCM 16/32; outputs speaker, HDMI,
+   HDMI ARC, Bluetooth, USB (which one is used depends on what is plugged in). Chip Realtek: hardware AV1, HEVC,
+   Dolby Vision decoders (dvhe.dtr / dvhe.st / dvhe.stn, dvav.se), hardware AC3 / E-AC3 sound decoders.
 5. **Reliability tests:** a whole long film, opening/closing many times, internet dropping mid-film (recovery).
 
 6. **Picture filter inside the current player** (instead of a second player, Tony 11 Dec): Media3 video effects
