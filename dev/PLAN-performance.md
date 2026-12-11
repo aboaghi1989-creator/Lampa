@@ -181,6 +181,10 @@ track choice, HDR brightness fix (Hdr.kt), size fit, MODS's retry, end report. P
    measure the labels in Netflix's frames (position, height, gap, stroke), and check which labels Netflix shows for
    HDR10 / 5.1 / HD titles (only 4K + Dolby Vision·Atmos seen so far). Lettering: Lampa N's own font at Netflix's size
    (Netflix Sans and Dolby's logo artwork are theirs: draw the mark in the same shape and size, not copied).
+   **Plus a TS label** (Tony, 11 Dec): when the version playing is a cinema recording (TS / telesync, TC, CAM,
+   CAMRip, HDTS in the source line's name), an outlined **TS** box in the same style and place as the 4K box, so it is
+   clear the picture is a cinema copy. Netflix has no such label: same look as its 4K box. The source engine already
+   marks such lines down (seg_play.js, −600) so a proper version plays first when there is one.
 Not doing (Tony, 11 Dec): learnt skip intro / credits (the current ones work perfectly on series), changes to
 skipping forward/back, advert skipping. **The player's look and controls stay exactly as built (Netflix); only
 Dev-mode info and the labels above (Netflix's own) may be added.**
