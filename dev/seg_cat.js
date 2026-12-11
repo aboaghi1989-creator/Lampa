@@ -5,7 +5,8 @@
     var CAT = {
         region: 'IE',
         near: 12,     // the next page is asked for this many titles before the end of a row
-        ahead: 6,     // rows kept ready below the focus; more are added when fewer are left
+        ahead: 12,    // rows kept ready below the focus; more are added when fewer are left (fast presses down outrun the network)
+        batch: 6,     // rows added at a time
         band: 6,      // rows further than this from the focus give their pictures back
         keepL: 20, keepR: 30,   // the focused row keeps this many tiles before / after the focus drawn
         restL: 3, restR: 12     // the other rows near the focus keep this many
@@ -140,6 +141,8 @@
     function catFeed(scroll, screen) {
         if (!catOn()) return;
         scroll.n_feed = { list: catList(screen), at: 0, screen: screen };
+        // the first new rows start loading once the page has settled (start-up stays as fast as before)
+        setTimeout(function () { if (NAPP.view && NAPP.view.contains(scroll) && scroll.n_feed.at === 0) catAddRows(scroll, CAT.batch); }, 5000);
     }
 
     function catAddRows(scroll, n) {
@@ -283,7 +286,7 @@
             else if (!far && (k.n_far || k.n_far === undefined)) { k.n_far = 0; catWindow(k); }
         }
         // the page goes on: more rows when few are left below
-        if (scroll.n_feed && at >= 0 && kids.length - 1 - at < CAT.ahead) catAddRows(scroll, 4);
+        if (scroll.n_feed && at >= 0 && kids.length - 1 - at < CAT.ahead) catAddRows(scroll, CAT.batch);
     }
 
     // a row arrived or was dropped: the page may need more below the focus
@@ -291,5 +294,5 @@
         if (!scroll.n_feed || !NAPP.focusEl || !scroll.contains(NAPP.focusEl)) return;
         var sec = NAPP.focusEl.closest('.n-sec'), kids = scroll.children, at = -1;
         for (var i = 0; i < kids.length; i++) if (kids[i] === sec) at = i;
-        if (at >= 0 && kids.length - 1 - at < CAT.ahead) catAddRows(scroll, 4);
+        if (at >= 0 && kids.length - 1 - at < CAT.ahead) catAddRows(scroll, CAT.batch);
     }

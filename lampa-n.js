@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.84
+ * Lampa N v2.85
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.84';
+    var VERSION = '2.85';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2410,7 +2410,19 @@
             } catch (e) { cb && cb(); }
         },
         ok: function (url) { return url && /^https?:\/\/.*\/t\/p\/(w\d+|original)\//.test(url); },
-        src: function (url) { return (url && PIC.mem[url]) || url; },
+        src: function (url) { if (url && PIC.mem[url]) { PIC.memT[url] = Date.now(); return PIC.mem[url]; } return url; },
+        // pictures read back from storage stay in memory only while they are in use: at most ~300, those not
+        // used for a minute go first (endless rows would otherwise keep every picture ever shown)
+        memT: {}, memN: 0,
+        memTrim: function () {
+            if (PIC.memN <= 350) return;
+            var now = Date.now(), ks = Object.keys(PIC.mem).filter(function (u) { return now - (PIC.memT[u] || 0) > 60000; });
+            ks.sort(function (a, b) { return (PIC.memT[a] || 0) - (PIC.memT[b] || 0); });
+            ks.slice(0, PIC.memN - 250).forEach(function (u) {
+                try { URL.revokeObjectURL(PIC.mem[u]); } catch (e) {}
+                delete PIC.mem[u]; delete PIC.memT[u]; PIC.memN--;
+            });
+        },
         // read stored pictures into memory before a row is drawn; cb runs when done or after `wait` ms
         warm: function (urls, cb, wait) {
             var need = (urls || []).filter(function (u) { return u && PIC.keys[u] && !PIC.mem[u]; }), done = false;
@@ -2421,15 +2433,15 @@
                 var st = PIC.db.transaction('p').objectStore('p');
                 need.forEach(function (u) {
                     var g = st.get(u);
-                    g.onsuccess = function () { if (g.result && g.result.b && !PIC.mem[u]) PIC.mem[u] = URL.createObjectURL(g.result.b); };
+                    g.onsuccess = function () { if (g.result && g.result.b && !PIC.mem[u]) { PIC.mem[u] = URL.createObjectURL(g.result.b); PIC.memT[u] = Date.now(); PIC.memN++; } };
                 });
-                st.transaction.oncomplete = fin;
+                st.transaction.oncomplete = function () { fin(); PIC.memTrim(); };
                 st.transaction.onerror = fin;
             } catch (e) { fin(); }
         },
         get: function (url, cb) {
             if (!url) return cb(url);
-            if (PIC.mem[url]) return cb(PIC.mem[url]);
+            if (PIC.mem[url]) { PIC.memT[url] = Date.now(); return cb(PIC.mem[url]); }
             if (PIC.keys[url] && PIC.db) return PIC.warm([url], function () { cb(PIC.mem[url] || url); }, 400);
             cb(url);
             PIC.keep(url);
@@ -2488,7 +2500,7 @@
                     if (!c || PIC.total <= goal) return;
                     PIC.total -= (c.value.s || 0);
                     delete PIC.keys[c.value.u];
-                    if (PIC.mem[c.value.u]) { try { URL.revokeObjectURL(PIC.mem[c.value.u]); } catch (e) {} delete PIC.mem[c.value.u]; }
+                    if (PIC.mem[c.value.u]) { try { URL.revokeObjectURL(PIC.mem[c.value.u]); } catch (e) {} delete PIC.mem[c.value.u]; PIC.memN--; }
                     c['delete']();
                     c['continue']();
                 };
@@ -4362,7 +4374,8 @@
     var CAT = {
         region: 'IE',
         near: 12,     // the next page is asked for this many titles before the end of a row
-        ahead: 6,     // rows kept ready below the focus; more are added when fewer are left
+        ahead: 12,    // rows kept ready below the focus; more are added when fewer are left (fast presses down outrun the network)
+        batch: 6,     // rows added at a time
         band: 6,      // rows further than this from the focus give their pictures back
         keepL: 20, keepR: 30,   // the focused row keeps this many tiles before / after the focus drawn
         restL: 3, restR: 12     // the other rows near the focus keep this many
@@ -4497,6 +4510,8 @@
     function catFeed(scroll, screen) {
         if (!catOn()) return;
         scroll.n_feed = { list: catList(screen), at: 0, screen: screen };
+        // the first new rows start loading once the page has settled (start-up stays as fast as before)
+        setTimeout(function () { if (NAPP.view && NAPP.view.contains(scroll) && scroll.n_feed.at === 0) catAddRows(scroll, CAT.batch); }, 5000);
     }
 
     function catAddRows(scroll, n) {
@@ -4640,7 +4655,7 @@
             else if (!far && (k.n_far || k.n_far === undefined)) { k.n_far = 0; catWindow(k); }
         }
         // the page goes on: more rows when few are left below
-        if (scroll.n_feed && at >= 0 && kids.length - 1 - at < CAT.ahead) catAddRows(scroll, 4);
+        if (scroll.n_feed && at >= 0 && kids.length - 1 - at < CAT.ahead) catAddRows(scroll, CAT.batch);
     }
 
     // a row arrived or was dropped: the page may need more below the focus
@@ -4648,7 +4663,7 @@
         if (!scroll.n_feed || !NAPP.focusEl || !scroll.contains(NAPP.focusEl)) return;
         var sec = NAPP.focusEl.closest('.n-sec'), kids = scroll.children, at = -1;
         for (var i = 0; i < kids.length; i++) if (kids[i] === sec) at = i;
-        if (at >= 0 && kids.length - 1 - at < CAT.ahead) catAddRows(scroll, 4);
+        if (at >= 0 && kids.length - 1 - at < CAT.ahead) catAddRows(scroll, CAT.batch);
     }
     /* New & popular */
     SCREENS['new'] = function () {
