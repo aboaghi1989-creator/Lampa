@@ -44,7 +44,15 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v2.90 + the native player 1.6, 11 Dec 2026) — read this first
+## State (v2.98 + the native player 1.6, 11 Dec 2026) — read this first
+
+**2.91–2.98 (11 Dec): smoother remote** (Tony's "MASTER SMOOTH PERFORMANCE ENGINE"). Audit, numbers and what is left: `dev/PLAN-performance.md`.
+- Dev mode has a **performance recorder** (`dev/seg_perf.js`, `PERF`): box bottom right with key→frame, waiting, frames, long tasks (ours / trailer frame), page size, time per function, layout time. Nothing leaves the TV. Dev mode was switched on on the TCL for this (Tony had it off).
+- `setFocus` draws through `focusPaint` once per frame during arrows (fast presses no longer queue); Enter/Back draw first. `whenFree` runs rows arriving and far-row tiles one per frame once the remote rests 250 ms. Moving off a trailer only pauses it; YouTube unloads it 2.5 s later.
+- Measured on the TCL (Original): 10 × Down waited 1.5–2.7 s → ~0.3 s, frames 4 in 7 s → 9–23 in 3 s; renderer 226 → 192–201 MB. Netflix Reference behaves the same. content-visibility was tried and removed (no gain in 6 paired runs).
+- Left: YouTube's frame (0.6–1.2 s of the shared thread per burst), 100–300 ms per frame of layout on this TV, start-up (Lampa + other extensions). Next: Tony's idea, switch off unused Lampa extensions/background work (measure each; keep MODS's, FXpro, ManGo).
+- Lampa's own app now asks on every start to update 1.13.7 → 1.14.0 (UpdateActivity): Tony's decision; I pressed Back.
+
 
 **2.89–2.90:** on the TCL a language change announced through Lampa.Storage made Lampa's Android app restart itself (~20 s, back on Home). `LANG.set` now writes `language`/`tmdb_lang` quietly (`Storage.set(…, true)`, as Lampa's own menu does): the switch happens in place on the TV (seen both ways). Should Lampa restart anyway, `ln_lang_back` reopens Settings on the Language row. The Settings choices' names are remade before the screen (`LANG.redo.unshift`). Seen on the TCL: English ↔ Русский in place, all values translated, Sound language kept at Русский there.
 
