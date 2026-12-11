@@ -50,5 +50,8 @@ files (Digital Digest) that need no YouTube at all. EMBER extras:
 5. **Adverts stitched into a stream jumped over** (short blocks from another server).
 6. **Scrubbing:** ←/→ move a target, one seek 0.6 s after the last press; holding speeds up to 30 s / 60 s steps.
 
+Tony (11 Dec): items 3 (badges), 4, 5 and 6 are not wanted — Lampa N's skip intro/credits and skipping already work
+perfectly, and the player's look stays as built.
+
 Lampa N player has that EMBER's hasn't: pictures while skipping, MODS's file fetched ahead (and the next episode's),
 the next source when this TV can't keep up, the file size chosen in Settings, the HDR brightness fix.

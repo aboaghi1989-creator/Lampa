@@ -173,12 +173,9 @@ track choice, HDR brightness fix (Hdr.kt), size fit, MODS's retry, end report. P
    Dolby Vision decoders (dvhe.dtr / dvhe.st / dvhe.stn, dvav.se), hardware AC3 / E-AC3 sound decoders.
 5. **Reliability tests:** a whole long film, opening/closing many times, internet dropping mid-film (recovery).
 
-7. **Skip intro / credits learnt from the viewer** per series when the source gives none (EMBER `PlayerMemory.kt`).
-8. **Scrubbing:** check ours first; EMBER moves a target with ←/→ and seeks once 0.6 s after the last press, holding
-   speeds up to 30 s / 60 s steps.
-9. **Adverts stitched into a stream jumped over** (EMBER: short blocks from another server) — only if seen in FXpro /
-   ManGo streams.
-10. Format badges (4K, HDR10, HEVC, 5.1, CC) in the Info panel, with item 3.
+Not doing (Tony, 11 Dec): learnt skip intro / credits (the current ones work perfectly on series), changes to
+skipping forward/back, advert skipping, format badges in the player. **The player's look and controls stay exactly as
+built (Netflix); only Dev-mode info may grow.**
 6. **Picture filter inside the current player** (instead of a second player, Tony 11 Dec): Media3 video effects
    (`setVideoEffects`, a GL shader effect) — trial one filter, band smoothing (debanding), on a strong TV only.
    Keep it if it looks better and drops no frames; HDR films must keep their HDR picture. Off on weak TVs like the TCL
