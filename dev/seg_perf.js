@@ -7,7 +7,16 @@
          · long tasks: page work over 50 ms that held everything up;
          · where the time went: Lampa N's own functions, inclusive times.
        The result shows in a small box (bottom right) and in Settings → About. Nothing leaves the TV. */
+    // Dev mode A/B: every other start of Lampa loads every row's pictures at once as before (box and About show which)
     var PERF_AB = '';
+    try {
+        if (bool(field('ln_dev'))) {
+            var abN = (+localStorage.getItem('ln_ab') || 0) + 1;
+            localStorage.setItem('ln_ab', abN);
+            PERF_AB = abN % 2 ? 'all pics' : 'pics near';
+        }
+    } catch (e) {}
+    PICS.on = PERF_AB !== 'all pics';
     var PERF = {
         on: false, w: null, last: [], obs: null,
         init: function () {

@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.01
+ * Lampa N v3.02
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.01';
+    var VERSION = '3.02';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2654,7 +2654,38 @@
         NAPP.el.classList.toggle('n-low', !!(e.closest && e.closest('.n-row')));
         activateRow(e, prev);
         bringIntoView(e, prev);
+        picsNear(e);
         if (p.loud) $(e).trigger('n:focus');
+    }
+
+    /* Pictures by priority (measured on the TCL: Home kept 394 pictures and the TV was blocked 20 s of its first
+       25): rows more than PICS.near below the focus are built without pictures; they get them, one row per frame,
+       once the focus comes near. Tiles keep their size, so nothing moves. */
+    var PICS = { near: 3, back: 2 };
+    function picAttr() { return NAPP.picLater ? 'data-lsrc' : 'src'; }
+    function picsAt(scroll) {
+        var e = NAPP.focusEl && scroll.contains(NAPP.focusEl) ? NAPP.focusEl : (NAPP.lastContent && scroll.contains(NAPP.lastContent) ? NAPP.lastContent : null);
+        var kids = scroll.children, sec = e ? e.closest('.n-sec') : null;
+        for (var i = 0; i < kids.length; i++) if (kids[i] === sec) return i;
+        return 0;
+    }
+    function picsFar(el) {
+        if (!PICS.on || !el || !el.parentNode || !el.parentNode.classList.contains('n-scroll') || el.closest('.n-dp, .n-eps')) return false;
+        var scroll = el.parentNode, kids = scroll.children, i = Array.prototype.indexOf.call(kids, el), at = picsAt(scroll);
+        return i - at > PICS.near || at - i > PICS.back;
+    }
+    function picsNow(row) {
+        if (!row.n_lazy) return;
+        row.n_lazy = 0;
+        var imgs = row.querySelectorAll('img[data-lsrc]');
+        // a picture already set meanwhile (the focused tile's sharp one) stays
+        for (var i = 0; i < imgs.length; i++) { if (!imgs[i].getAttribute('src')) imgs[i].src = imgs[i].getAttribute('data-lsrc'); imgs[i].removeAttribute('data-lsrc'); }
+    }
+    function picsNear(e) {
+        var scroll = e && e.closest && e.closest('.n-scroll');
+        if (!PICS.on || !scroll || scroll.closest('.n-dp, .n-eps')) return;
+        var kids = scroll.children, at = picsAt(scroll);
+        for (var i = Math.max(0, at - PICS.back); i <= at + PICS.near && i < kids.length; i++) if (kids[i].n_lazy) whenFree(picsNow.bind(null, kids[i]));
     }
 
     // work that can wait (rows arriving, tiles far from the focus): done while the remote rests, one piece
@@ -3922,7 +3953,7 @@
         var top = TOP.info(d);
         var b = badges(d)[0];
         return '<div class="n-tile__media' + (b && (b[0] === 'new' || b[0] === 'soon') ? ' has-strip' : '') + '">' +
-            '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
+            '<img class="n-tile__bd" ' + picAttr() + '="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
             (poster(d) ? '<img class="n-tile__po" data-src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('\u0421\u0415\u0420\u0418\u0410\u041b', 'SERIES') : L('\u0424\u0418\u041b\u042c\u041c', 'FILM')) + '">' + esc(titleOf(d)) + '</div>' +
@@ -3965,8 +3996,8 @@
         el.className = 'n-rank n-f';
         el.innerHTML = '<span class="n-rank__num">' + rank + '</span>' +
             '<div class="n-rank__box"><div class="n-tile__media">' +
-            '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
-            (poster(d) ? '<img class="n-tile__po" src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
+            '<img class="n-tile__bd" ' + picAttr() + '="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
+            (poster(d) ? '<img class="n-tile__po" ' + picAttr() + '="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('\u0421\u0415\u0420\u0418\u0410\u041b', 'SERIES') : L('\u0424\u0418\u041b\u042c\u041c', 'FILM')) + '">' + esc(titleOf(d)) + '</div><div class="n-tile__bdgs">' + badgesHtml(d, 1) + '</div>' +
             badges(d).filter(function (b) { return b[0] === 'new' || b[0] === 'soon'; }).slice(0, 1).map(function (b) { return '<div class="n-strip n-strip--' + b[0] + '">' + esc(b[0] === 'soon' ? L('\u0421\u043a\u043e\u0440\u043e', 'Coming') : L('\u041d\u043e\u0432\u0438\u043d\u043a\u0430', 'New')) + '</div>'; }).join('') + '</div></div>';
@@ -4112,7 +4143,11 @@
             first.forEach(function (d) { urls.push(backdrop(d, 'w300'), poster(d)); });
             PIC.warm(urls, function () { whenFree(function () {
                 if (!holder.parentNode || (NAPP.view && !NAPP.view.contains(holder))) return;
-                var row = makeRow(title, first, opt);
+                // a row far below the focus gets its pictures when the focus comes near (picsNear)
+                NAPP.picLater = picsFar(holder);
+                var row;
+                try { row = makeRow(title, first, opt); } finally { NAPP.picLater = false; }
+                row.n_lazy = picsFar(holder) ? 1 : 0;
                 if (paged) {
                     // the rest of page 1 stays for the next step; it is shown before page 2 is asked for
                     var s2 = {};
@@ -7881,7 +7916,16 @@
          \u00b7 long tasks: page work over 50 ms that held everything up;
          \u00b7 where the time went: Lampa N's own functions, inclusive times.
        The result shows in a small box (bottom right) and in Settings \u2192 About. Nothing leaves the TV. */
+    // Dev mode A/B: every other start of Lampa loads every row's pictures at once as before (box and About show which)
     var PERF_AB = '';
+    try {
+        if (bool(field('ln_dev'))) {
+            var abN = (+localStorage.getItem('ln_ab') || 0) + 1;
+            localStorage.setItem('ln_ab', abN);
+            PERF_AB = abN % 2 ? 'all pics' : 'pics near';
+        }
+    } catch (e) {}
+    PICS.on = PERF_AB !== 'all pics';
     var PERF = {
         on: false, w: null, last: [], obs: null,
         init: function () {

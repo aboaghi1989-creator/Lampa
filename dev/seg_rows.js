@@ -279,7 +279,7 @@
         var top = TOP.info(d);
         var b = badges(d)[0];
         return '<div class="n-tile__media' + (b && (b[0] === 'new' || b[0] === 'soon') ? ' has-strip' : '') + '">' +
-            '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
+            '<img class="n-tile__bd" ' + picAttr() + '="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
             (poster(d) ? '<img class="n-tile__po" data-src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '">' + esc(titleOf(d)) + '</div>' +
@@ -322,8 +322,8 @@
         el.className = 'n-rank n-f';
         el.innerHTML = '<span class="n-rank__num">' + rank + '</span>' +
             '<div class="n-rank__box"><div class="n-tile__media">' +
-            '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
-            (poster(d) ? '<img class="n-tile__po" src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
+            '<img class="n-tile__bd" ' + picAttr() + '="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
+            (poster(d) ? '<img class="n-tile__po" ' + picAttr() + '="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '">' + esc(titleOf(d)) + '</div><div class="n-tile__bdgs">' + badgesHtml(d, 1) + '</div>' +
             badges(d).filter(function (b) { return b[0] === 'new' || b[0] === 'soon'; }).slice(0, 1).map(function (b) { return '<div class="n-strip n-strip--' + b[0] + '">' + esc(b[0] === 'soon' ? L('Скоро', 'Coming') : L('Новинка', 'New')) + '</div>'; }).join('') + '</div></div>';
@@ -469,7 +469,11 @@
             first.forEach(function (d) { urls.push(backdrop(d, 'w300'), poster(d)); });
             PIC.warm(urls, function () { whenFree(function () {
                 if (!holder.parentNode || (NAPP.view && !NAPP.view.contains(holder))) return;
-                var row = makeRow(title, first, opt);
+                // a row far below the focus gets its pictures when the focus comes near (picsNear)
+                NAPP.picLater = picsFar(holder);
+                var row;
+                try { row = makeRow(title, first, opt); } finally { NAPP.picLater = false; }
+                row.n_lazy = picsFar(holder) ? 1 : 0;
                 if (paged) {
                     // the rest of page 1 stays for the next step; it is shown before page 2 is asked for
                     var s2 = {};
