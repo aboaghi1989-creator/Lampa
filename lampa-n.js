@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.88
+ * Lampa N v2.89
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.88';
+    var VERSION = '2.89';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -1290,8 +1290,11 @@
         // a new language: Lampa's own setting, then everything that was built or kept in the old one
         set: function (code) {
             if (!LANG.has(code) || code === LANG.code()) return;
-            Lampa.Storage.set('language', code);
-            Lampa.Storage.set('tmdb_lang', code);
+            // written quietly, as Lampa's own language menu does: announced, Lampa's Android app restarts itself (seen on the TCL)
+            Lampa.Storage.set('language', code, true);
+            Lampa.Storage.set('tmdb_lang', code, true);
+            // should Lampa restart anyway, Lampa N opens again on the Language row
+            try { localStorage.setItem('ln_lang_back', String(Date.now())); } catch (e) {}
             LANG.redo.forEach(function (f) { try { f(code); } catch (e) {} });
         },
         redo: []
@@ -7388,6 +7391,7 @@
         NAPP.nav = nav;
         NAPP.langBack = NAPP.screen === 'settings';
         if (NAPP.visible) go(NAPP.screen || 'home');
+        setTimeout(function () { try { localStorage.removeItem('ln_lang_back'); } catch (e) {} }, 3000);
     });
 
     // for other extensions and the tests: the language and Lampa N's TMDB reader (cache, English filling)
@@ -7461,7 +7465,12 @@
         NAPP.el.classList.add('on');
         mark('app');
         bootDrop(); // our own splash is up now: the start-up cover can go
-        if (!NAPP.screen) go('home');
+        if (!NAPP.screen) {
+            // a language change made Lampa start again: back to the Language row in Settings
+            var lb = +localStorage.getItem('ln_lang_back') || 0;
+            try { localStorage.removeItem('ln_lang_back'); } catch (e) {}
+            if (Date.now() - lb < 90000) { NAPP.langBack = true; go('settings'); } else go('home');
+        }
         else if (NAPP.focusEl) setFocus(NAPP.focusEl, true);
         // back from watching: the details page's Play now names the next episode
         try { if (NAPP.over && NAPP.over.classList.contains('on')) { playLabel(NAPP.over.querySelector('.n-dp')); epsMarks(); } } catch (e) {}

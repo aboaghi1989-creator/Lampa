@@ -1290,8 +1290,11 @@
         // a new language: Lampa's own setting, then everything that was built or kept in the old one
         set: function (code) {
             if (!LANG.has(code) || code === LANG.code()) return;
-            Lampa.Storage.set('language', code);
-            Lampa.Storage.set('tmdb_lang', code);
+            // written quietly, as Lampa's own language menu does: announced, Lampa's Android app restarts itself (seen on the TCL)
+            Lampa.Storage.set('language', code, true);
+            Lampa.Storage.set('tmdb_lang', code, true);
+            // should Lampa restart anyway, Lampa N opens again on the Language row
+            try { localStorage.setItem('ln_lang_back', String(Date.now())); } catch (e) {}
             LANG.redo.forEach(function (f) { try { f(code); } catch (e) {} });
         },
         redo: []

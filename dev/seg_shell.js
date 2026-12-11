@@ -35,6 +35,7 @@
         NAPP.nav = nav;
         NAPP.langBack = NAPP.screen === 'settings';
         if (NAPP.visible) go(NAPP.screen || 'home');
+        setTimeout(function () { try { localStorage.removeItem('ln_lang_back'); } catch (e) {} }, 3000);
     });
 
     // for other extensions and the tests: the language and Lampa N's TMDB reader (cache, English filling)
@@ -108,7 +109,12 @@
         NAPP.el.classList.add('on');
         mark('app');
         bootDrop(); // our own splash is up now: the start-up cover can go
-        if (!NAPP.screen) go('home');
+        if (!NAPP.screen) {
+            // a language change made Lampa start again: back to the Language row in Settings
+            var lb = +localStorage.getItem('ln_lang_back') || 0;
+            try { localStorage.removeItem('ln_lang_back'); } catch (e) {}
+            if (Date.now() - lb < 90000) { NAPP.langBack = true; go('settings'); } else go('home');
+        }
         else if (NAPP.focusEl) setFocus(NAPP.focusEl, true);
         // back from watching: the details page's Play now names the next episode
         try { if (NAPP.over && NAPP.over.classList.contains('on')) { playLabel(NAPP.over.querySelector('.n-dp')); epsMarks(); } } catch (e) {}
