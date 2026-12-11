@@ -3483,7 +3483,8 @@
         addLang();
         injectStyles();
         addSettings();
-        LANG.redo.push(function () { PARAM_REDO = true; try { addSettings(); } finally { PARAM_REDO = false; } });
+        // first: the Settings choices' names, before the screen in front is made again
+        LANG.redo.unshift(function () { PARAM_REDO = true; try { addSettings(); } finally { PARAM_REDO = false; } });
         applyTheme();
 
         Lampa.Listener.follow('full', onFull);

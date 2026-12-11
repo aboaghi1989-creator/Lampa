@@ -57,6 +57,8 @@ async def main():
         need(row and 'Русский' in row and row.startswith('Язык / Language'),'OK: Русский at once, the focus stays on the row')
         need(await J("()=>[Lampa.Storage.get('language'),Lampa.Storage.get('tmdb_lang')].join()")=='ru,ru','Lampa\'s own language and TMDB language follow')
         need(await J("()=>document.querySelector('.n-nav__tab[data-go=home]').textContent")=='Главная','top bar in Russian without a restart')
+        vals=await J("()=>[...document.querySelectorAll('.n-set__row em')].map(e=>e.textContent)"); print('  ',vals)
+        need(vals and not any(re.search('[a-z]{3,}',v,re.I) and v not in ('English',) for v in vals[1:]),'Settings values in Russian at once')
         await shot('lang_switch')
         f=await sweep(False,'ru'); print('   Russian, English words seen:',f); need(not f,'Russian: no English words in the interface')
         await tab('home'); await pg.wait_for_timeout(2000)

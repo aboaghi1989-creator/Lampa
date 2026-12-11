@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.89
+ * Lampa N v2.90
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.89';
+    var VERSION = '2.90';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -8015,7 +8015,8 @@
         addLang();
         injectStyles();
         addSettings();
-        LANG.redo.push(function () { PARAM_REDO = true; try { addSettings(); } finally { PARAM_REDO = false; } });
+        // first: the Settings choices' names, before the screen in front is made again
+        LANG.redo.unshift(function () { PARAM_REDO = true; try { addSettings(); } finally { PARAM_REDO = false; } });
         applyTheme();
 
         Lampa.Listener.follow('full', onFull);
