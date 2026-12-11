@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.92
+ * Lampa N v2.93
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.92';
+    var VERSION = '2.93';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2622,22 +2622,56 @@
     function setFocus(e, quiet) {
         if (!e) return;
         var prev = NAPP.focusEl !== e ? NAPP.focusEl : null;
-        if (prev) {
-            prev.classList.remove('is-f');
-            $(prev).trigger('n:blur');
-        }
+        if (prev) prev.classList.remove('is-f');
         NAPP.focusEl = e;
         e.classList.add('is-f');
         var sec = e.closest('.n-sec');
         if (sec) sec.n_last = e;
         if (!inNav(e) && rootEl() === NAPP.el) NAPP.lastContent = e;
+        if (!NAPP.paintP) NAPP.paintP = { from: NAPP.shownEl, loud: false };
+        if (!quiet) NAPP.paintP.loud = true;
+        // an arrow from the remote: the page is drawn once per frame, for where the focus is by then.
+        // Fast presses only move the white frame; rows open, slide and scroll for the last one (measured on
+        // the TCL: one press cost 35-280 ms of layout, so presses queued up and the screen froze).
+        if (NAPP.inKey && window.requestAnimationFrame) {
+            if (!NAPP.paintRaf) NAPP.paintRaf = requestAnimationFrame(focusPaint);
+            return;
+        }
+        focusPaint();
+    }
+
+    function focusPaint() {
+        if (NAPP.paintRaf) { cancelAnimationFrame(NAPP.paintRaf); NAPP.paintRaf = 0; }
+        var p = NAPP.paintP, e = NAPP.focusEl;
+        NAPP.paintP = null;
+        if (!p || !e) return;
+        var prev = p.from && p.from !== e ? p.from : null;
+        NAPP.shownEl = e;
+        if (prev) $(prev).trigger('n:blur');
         catFocus(e);
         NAPP.el.classList.toggle('n-in-nav', inNav(e));
         // Netflix: the colour around the hero goes black once the rows have the focus
         NAPP.el.classList.toggle('n-low', !!(e.closest && e.closest('.n-row')));
         activateRow(e, prev);
         bringIntoView(e, prev);
-        if (!quiet) $(e).trigger('n:focus');
+        if (p.loud) $(e).trigger('n:focus');
+    }
+
+    // work that can wait (rows arriving, tiles far from the focus): done while the remote rests, one piece
+    // per frame, so a key press never waits behind it
+    var FREE = { q: [], t: 0 };
+    function freeRun(fn) { fn(); }
+    function whenFree(fn) { FREE.q.push(fn); freeNext(); }
+    function freeNext() {
+        if (FREE.t || !FREE.q.length) return;
+        var rest = NAPP.keyAt ? 250 - (Date.now() - NAPP.keyAt) : 0;
+        FREE.t = setTimeout(function () {
+            if (NAPP.keyAt && Date.now() - NAPP.keyAt < 250) { FREE.t = 0; return freeNext(); }
+            var fn = FREE.q.shift();
+            try { if (fn) freeRun(fn); } catch (err) {}
+            var go = function () { FREE.t = 0; freeNext(); };
+            if (window.requestAnimationFrame) requestAnimationFrame(function () { setTimeout(go, 0); }); else go();
+        }, Math.max(0, rest));
     }
 
     // The row holding the focus shows big tiles; every other row shows small ones
@@ -2915,14 +2949,16 @@
 
     function key(dir) {
         NAPP.keyTok = (NAPP.keyTok || 0) + 1;
+        NAPP.keyAt = Date.now();
         var wasSaver = NAPP.saverOn;
         wakeSaver();
         if (wasSaver) return; // the first press only wakes the screen
         // the trailer plays clean: arrows only bring the text back; OK and Back work at once
         if (detWake() && dir !== 'back' && dir !== 'enter') return;
-        if (dir === 'enter') { if (NAPP.focusEl) $(NAPP.focusEl).trigger('n:enter'); return; }
-        if (dir === 'back') return back();
-        move(dir);
+        if (dir === 'enter') { focusPaint(); if (NAPP.focusEl) $(NAPP.focusEl).trigger('n:enter'); return; }
+        if (dir === 'back') { focusPaint(); return back(); }
+        NAPP.inKey = true;
+        try { move(dir); } finally { NAPP.inKey = false; }
     }
 
     function back() {
@@ -4049,8 +4085,8 @@
             catNote(scroll, first);
             var urls = [];
             first.forEach(function (d) { urls.push(backdrop(d, 'w300'), poster(d)); });
-            PIC.warm(urls, function () {
-                if (!holder.parentNode) return;
+            PIC.warm(urls, function () { whenFree(function () {
+                if (!holder.parentNode || (NAPP.view && !NAPP.view.contains(holder))) return;
                 var row = makeRow(title, first, opt);
                 if (paged) {
                     // the rest of page 1 stays for the next step; it is shown before page 2 is asked for
@@ -4061,7 +4097,7 @@
                 holder.parentNode.replaceChild(row, holder);
                 if (opt.after) opt.after(first);
                 catAfter(scroll);
-            });
+            }); });
         });
     }
 
@@ -4764,15 +4800,21 @@
         }
         if (sec === NAPP.catSec) return;
         NAPP.catSec = sec;
-        // rows near the focus are drawn, those far away give their pictures back
+        // rows near the focus are drawn, those far away give their pictures back: once the remote rests
+        clearTimeout(NAPP.catBandT);
+        NAPP.catBandT = setTimeout(function () { whenFree(function () { if (NAPP.catSec === sec && scroll.contains(sec)) catBand(scroll, sec, row); }); }, 120);
+    }
+
+    function catBand(scroll, sec, row) {
         var kids = scroll.children, at = -1, i;
         for (i = 0; i < kids.length; i++) if (kids[i] === sec) at = i;
         for (i = 0; i < kids.length; i++) {
             var k = kids[i];
             if (!k.classList.contains('n-row') || k === row) continue;
             var far = at >= 0 && Math.abs(i - at) > CAT.band;
-            if (far && !k.n_far) { k.n_far = 1; catWindow(k, -1, -1); }
-            else if (!far && (k.n_far || k.n_far === undefined)) { k.n_far = 0; catWindow(k); }
+            // one row per frame
+            if (far && !k.n_far) { k.n_far = 1; whenFree(catWindow.bind(null, k, -1, -1)); }
+            else if (!far && (k.n_far || k.n_far === undefined)) { k.n_far = 0; whenFree(catWindow.bind(null, k, null, null)); }
         }
         // the page goes on: more rows when few are left below
         if (scroll.n_feed && at >= 0 && kids.length - 1 - at < CAT.ahead) catAddRows(scroll, CAT.batch);
@@ -7854,6 +7896,8 @@
             loadPosters = PERF.wrap('posters', loadPosters);
             prefetchAround = PERF.wrap('trailer prefetch', prefetchAround);
             move = PERF.wrap('move', move);
+            focusPaint = PERF.wrap('paint', focusPaint);
+            freeRun = PERF.wrap('later', freeRun);
             var get = getJSON;
             getJSON = function (url, ok, fail) {
                 return get(url, PERF.wrap('answers', ok), fail);

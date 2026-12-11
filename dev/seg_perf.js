@@ -49,6 +49,8 @@
             loadPosters = PERF.wrap('posters', loadPosters);
             prefetchAround = PERF.wrap('trailer prefetch', prefetchAround);
             move = PERF.wrap('move', move);
+            focusPaint = PERF.wrap('paint', focusPaint);
+            freeRun = PERF.wrap('later', freeRun);
             var get = getJSON;
             getJSON = function (url, ok, fail) {
                 return get(url, PERF.wrap('answers', ok), fail);

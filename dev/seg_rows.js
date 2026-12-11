@@ -467,8 +467,8 @@
             catNote(scroll, first);
             var urls = [];
             first.forEach(function (d) { urls.push(backdrop(d, 'w300'), poster(d)); });
-            PIC.warm(urls, function () {
-                if (!holder.parentNode) return;
+            PIC.warm(urls, function () { whenFree(function () {
+                if (!holder.parentNode || (NAPP.view && !NAPP.view.contains(holder))) return;
                 var row = makeRow(title, first, opt);
                 if (paged) {
                     // the rest of page 1 stays for the next step; it is shown before page 2 is asked for
@@ -479,7 +479,7 @@
                 holder.parentNode.replaceChild(row, holder);
                 if (opt.after) opt.after(first);
                 catAfter(scroll);
-            });
+            }); });
         });
     }
 
