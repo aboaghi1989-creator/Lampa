@@ -157,6 +157,7 @@ track choice, HDR brightness fix (Hdr.kt), size fit, MODS's retry, end report. P
 4. **Dolby Vision check:** play a DV film on the TCL; record what really happens (profile, decoder, output).
 5. **Reliability tests:** a whole long film, opening/closing many times, internet dropping mid-film (recovery).
 
-Later, only for the stronger TVs Tony will add, trial on one TV first: a second engine (mpv/libplacebo: GPU upscaling,
-debanding, tone mapping, shaders) and the picture-enhancement layer. Not on the 2 GB TCL: weak GPU, one video decoder,
-likely dropped frames; the TV does its own processing and its picture settings are Tony's.
+6. **Picture filter inside the current player** (instead of a second player, Tony 11 Dec): Media3 video effects
+   (`setVideoEffects`, a GL shader effect) — trial one filter, band smoothing (debanding), on a strong TV only.
+   Keep it if it looks better and drops no frames; HDR films must keep their HDR picture. Off on weak TVs like the TCL
+   (weak GPU, extra frame pass). Further filters one at a time, each tested. No second player (mpv).
