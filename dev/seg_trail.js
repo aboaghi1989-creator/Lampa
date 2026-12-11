@@ -174,7 +174,7 @@
     }
     OwnPlayer.prototype.url = function () {
         var base = Lampa.Storage.get('ln_yt_page', '') || 'https://aboaghi1989-creator.github.io/Lampa/ln-yt.html';
-        return base + '?v=13&id=' + encodeURIComponent(this.id) + (this.lazy ? '&yl=1' : this.ytDelay ? '&yd=' + this.ytDelay : '');
+        return base + '?v=12&id=' + encodeURIComponent(this.id) + (this.ytDelay ? '&yd=' + this.ytDelay : '');
     };
     OwnPlayer.prototype.mount = function (holder) {
         var f = document.createElement('iframe');
@@ -187,7 +187,7 @@
         this.frame = f;
         var me = this;
         clearTimeout(this.check);
-        this.check = setTimeout(function () { if (!me.ready && !me.dready) { me.ok = false; dbg('own trailer player unreachable'); } }, 10000 + (this.lazy ? 0 : this.ytDelay || 0));
+        this.check = setTimeout(function () { if (!me.ready && !me.dready) { me.ok = false; dbg('own trailer player unreachable'); } }, 10000 + (this.ytDelay || 0));
         OwnPlayer.all[this.id] = this;
     };
     OwnPlayer.all = {};
@@ -207,9 +207,7 @@
     // cb(true) when the picture moves, cb(false) when it stops or fails
     OwnPlayer.prototype.load = function (video, opt, cb) {
         opt = opt || {};
-        this.stop(true, true);
-        this.parked = false;
-        clearTimeout(this.parkT);
+        this.stop(true);
         this.key = video.key;
         this.vurl = video.url || '';
         if (this.frame) this.frame.classList.toggle('is-direct', !!this.vurl);
@@ -218,22 +216,9 @@
         this.cb = cb;
         this.playing = false;
         this.prepared = false;
-        if (!this.ready && !(this.vurl && this.dready)) { this.pending = true; if (!this.vurl) this.askYt(); return; }
+        if (!this.ready && !(this.vurl && this.dready)) { this.pending = true; return; }
         this.pending = false;
         this.send();
-    };
-    // YouTube's player (~10 s of work on the TCL, on the same thread as the app) starts only when a YouTube
-    // trailer is wanted and the remote has rested 1.5 s; plain-video trailers never need it
-    OwnPlayer.prototype.askYt = function () {
-        var me = this;
-        if (!this.lazy || this.ytAsked) return;
-        clearTimeout(this.ytT);
-        // ... and the page that just opened has built its rows
-        var now = Date.now(), rest = Math.max(NAPP.keyAt ? 1500 - (now - NAPP.keyAt) : 0, NAPP.openAt ? 6000 - (now - NAPP.openAt) : 0, FREE.q.length ? 500 : 0);
-        if (rest > 0) { this.ytT = setTimeout(function () { if (me.pending && me.key && !me.vurl) me.askYt(); }, rest + 50); return; }
-        this.ytAsked = true;
-        mark('yt');
-        this.post('yt');
     };
     // play a video that was prepared (loaded and paused)
     OwnPlayer.prototype.resume = function (opt, cb) {
@@ -253,23 +238,15 @@
     OwnPlayer.prototype.next = function (why) {
         dbg('trailer ' + this.key + ' ' + why);
         var alt = this.alts.shift();
-        if (alt && alt.key) { this.key = alt.key; this.vurl = alt.url || ''; if (!this.vurl && !this.ready) { this.pending = true; this.askYt(); return; } this.send(); return; }
+        if (alt && alt.key) { this.key = alt.key; this.vurl = alt.url || ''; if (!this.vurl && !this.ready) { this.pending = true; return; } this.send(); return; }
         var cb = this.cb;
         this.stop();
         if (cb) cb(false);
     };
-    // soft: only pause now and unload once the remote rests (measured on the TCL: YouTube's stop holds the
-    // whole page 1.2-3.4 s, so the presses after it froze). A film or another page always stops at once.
-    OwnPlayer.prototype.stop = function (quiet, soft) {
+    OwnPlayer.prototype.stop = function (quiet) {
         clearTimeout(this.wait);
         clearTimeout(this.reveal);
-        clearTimeout(this.parkT);
-        var me = this;
-        if (soft && this.key) {
-            this.post('pause');
-            this.parked = true;
-            this.parkT = setTimeout(function () { whenFree(function () { if (me.parked && !me.key) { me.parked = false; me.post('stop'); } }); }, 2500);
-        } else if (this.key || this.parked) { this.parked = false; this.post('stop'); }
+        if (this.key) this.post('stop');
         var cb = this.cb, was = this.playing;
         this.key = ''; this.cb = null; this.playing = false; this.pending = false; this.prepared = false;
         if (!quiet && cb && was) cb(false);
@@ -368,7 +345,6 @@
             this.p = new OwnPlayer('lnpv');
             // at start-up the TV is busy: plain videos can play at once, YouTube's heavy player (now only the fallback) loads a little later
             if (bool(field('ln_dd'))) this.p.ytDelay = 4000;
-            this.p.lazy = false; // measured on the TCL (3.00, A/B): no start-up gain, so YouTube's player loads as before
             this.p.mount(w.querySelector('.n-pv__in'));
         },
         usable: function () {
@@ -505,13 +481,13 @@
                 if (k !== last) { last = k; me.place(target); }
             }, 120);
         },
-        stop: function (soft) {
+        stop: function () {
             clearInterval(this.fol);
             if (this.owner) this.owner.classList.remove('is-play');
             if (NAPP.el) NAPP.el.classList.remove('n-over-play');
             this.owner = null;
             if (this.el) this.el.classList.remove('on');
-            if (this.p) this.p.stop(true, soft === true);
+            if (this.p) this.p.stop(true);
         }
     };
 

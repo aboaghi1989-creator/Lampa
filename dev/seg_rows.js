@@ -1,7 +1,7 @@
     function stopTile() {
         clearTimeout(NAPP.tileTimer);
         if (NAPP.tilePlayer) { stopPlayer(NAPP.tilePlayer, NAPP.tileEl); NAPP.tilePlayer = null; }
-        if (PV.owner && PV.owner === NAPP.tileEl) PV.stop(true);
+        if (PV.owner && PV.owner === NAPP.tileEl) PV.stop();
         NAPP.tileEl = null;
     }
 
@@ -279,7 +279,7 @@
         var top = TOP.info(d);
         var b = badges(d)[0];
         return '<div class="n-tile__media' + (b && (b[0] === 'new' || b[0] === 'soon') ? ' has-strip' : '') + '">' +
-            '<img class="n-tile__bd" ' + picAttr() + '="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
+            '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
             (poster(d) ? '<img class="n-tile__po" data-src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '">' + esc(titleOf(d)) + '</div>' +
@@ -322,8 +322,8 @@
         el.className = 'n-rank n-f';
         el.innerHTML = '<span class="n-rank__num">' + rank + '</span>' +
             '<div class="n-rank__box"><div class="n-tile__media">' +
-            '<img class="n-tile__bd" ' + picAttr() + '="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
-            (poster(d) ? '<img class="n-tile__po" ' + picAttr() + '="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
+            '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
+            (poster(d) ? '<img class="n-tile__po" src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '">' + esc(titleOf(d)) + '</div><div class="n-tile__bdgs">' + badgesHtml(d, 1) + '</div>' +
             badges(d).filter(function (b) { return b[0] === 'new' || b[0] === 'soon'; }).slice(0, 1).map(function (b) { return '<div class="n-strip n-strip--' + b[0] + '">' + esc(b[0] === 'soon' ? L('Скоро', 'Coming') : L('Новинка', 'New')) + '</div>'; }).join('') + '</div></div>';
@@ -467,13 +467,9 @@
             catNote(scroll, first);
             var urls = [];
             first.forEach(function (d) { urls.push(backdrop(d, 'w300'), poster(d)); });
-            PIC.warm(urls, function () { whenFree(function () {
-                if (!holder.parentNode || (NAPP.view && !NAPP.view.contains(holder))) return;
-                // a row far below the focus gets its pictures when the focus comes near (picsNear)
-                NAPP.picLater = picsFar(holder);
-                var row;
-                try { row = makeRow(title, first, opt); } finally { NAPP.picLater = false; }
-                row.n_lazy = picsFar(holder) ? 1 : 0;
+            PIC.warm(urls, function () {
+                if (!holder.parentNode) return;
+                var row = makeRow(title, first, opt);
                 if (paged) {
                     // the rest of page 1 stays for the next step; it is shown before page 2 is asked for
                     var s2 = {};
@@ -483,7 +479,7 @@
                 holder.parentNode.replaceChild(row, holder);
                 if (opt.after) opt.after(first);
                 catAfter(scroll);
-            }); });
+            });
         });
     }
 
@@ -591,7 +587,7 @@
         clearTimeout(NAPP.heroTimer);
         NAPP.heroTimer = null;
         if (NAPP.heroPlayer) { stopPlayer(NAPP.heroPlayer, NAPP.heroPlayer.owner); NAPP.heroPlayer = null; }
-        if (PV.owner && PV.owner.classList.contains('n-hero')) PV.stop(true);
+        if (PV.owner && PV.owner.classList.contains('n-hero')) PV.stop();
     }
 
     function startHero(hero, d) {
@@ -625,8 +621,6 @@
     }
 
     function go(screen) {
-        NAPP.openAt = Date.now();
-        PERF.page(screen);
         var fromNav = inNav(NAPP.focusEl);
         NAPP.screen = screen;
         markNav();
@@ -843,15 +837,14 @@
                 var about = document.createElement('section');
                 about.className = 'n-sec n-set__about';
                 about.innerHTML = '<div class="n-set__big">Lampa N ' + esc(VERSION) + '</div><p>' + esc(L('Netflix-оформление для Lampa. Фильмы смотрятся через MODS\'s и источники Lampa.', 'A Netflix-style look for Lampa. Films play through MODS\'s and Lampa\'s own sources.')) + '</p>' +
-                    '<p class="n-set__tm">' + esc(L('Запуск', 'Start-up')) + ': ' + [['loader', 'loader'], ['code', 'Lampa N'], ['ready', L('Lampa готова', 'Lampa ready')], ['prefetch', L('герой', 'hero data')], ['app', 'app'], ['home', L('главная', 'home')], ['pv', L('плеер', 'player')], ['yt', 'YouTube'], ['pvready', L('плеер готов', 'player ready')]].map(function (x) {
+                    '<p class="n-set__tm">' + esc(L('Запуск', 'Start-up')) + ': ' + [['loader', 'loader'], ['code', 'Lampa N'], ['ready', L('Lampa готова', 'Lampa ready')], ['prefetch', L('герой', 'hero data')], ['app', 'app'], ['home', L('главная', 'home')], ['pv', L('плеер', 'player')], ['pvready', L('плеер готов', 'player ready')]].map(function (x) {
                         return esc(x[1]) + ' ' + (LNT[x[0]] ? (LNT[x[0]] / 1000).toFixed(1) + ' s' : '–');
                     }).join(' · ') + '</p>' +
                     (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('Трейлеры (поиск / видео / показ)', 'Trailers (found / video / shown)')) + ': ' + LNT.tr.map(function (x) {
                         return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s' + (x.q ? ' ' + esc(String(x.q).replace('hd', '').replace('large', '480').replace('medium', '360')) : '');
                     }).join(' · ') + '</p>' : '') +
                     (LNT.play ? '<p class="n-set__tm">' + esc(L('Последний фильм', 'Last film')) + ': ' + esc([LNT.play.src, LNT.play.how, LNT.play.fmt, LNT.play.ms ? (LNT.play.ms / 1000).toFixed(1) + ' s' : '', (LNT.play.t || []).join(' / '), (LNT.play.srcs || []).join(' → '), LNT.play.fa ? L('потеряно кадров ', 'pictures lost ') + (100 * LNT.play.fd / LNT.play.fa).toFixed(1) + '% / ' + LNT.play.fa : '', LNT.play.err].filter(Boolean).join(' · ')) + '</p>' : '') +
-                    '<p class="n-set__tm">' + esc(L('Картинки на ТВ', 'Pictures kept on the TV')) + ': ' + esc(PIC.info()) + '</p>' +
-                    (PERF.on ? '<p class="n-set__tm">' + esc(PERF.plugins()) + '</p>' : '');
+                    '<p class="n-set__tm">' + esc(L('Картинки на ТВ', 'Pictures kept on the TV')) + ': ' + esc(PIC.info()) + '</p>';
                 var all = $('<div class="n-btn n-f">' + esc(L('Все настройки Lampa', 'All Lampa settings')) + '</div>');
                 all.on('n:enter', function () { try { Lampa.Controller.toggle('settings'); } catch (e) {} });
                 var cl = $('<div class="n-btn n-f">' + esc(L('Классическая Lampa', 'Classic Lampa')) + '</div>');

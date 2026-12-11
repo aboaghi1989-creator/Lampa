@@ -106,6 +106,19 @@ Then (3.00–3.03):
 Still left: ~15 s of the first 25 s is still blocked on this TV (page drawing, Lampa itself); YouTube's frame
 during browsing.
 
+## FIRST — learn from Lampa's own screens (Tony, 11 Dec; wait for his go)
+
+Tony: in Lampa's own interface posters are always just there — never loading, never late, on every page. Learn how
+before anything else on these lists. Lampa's code is public (github.com/yumata/lampa-source).
+1. Read how Lampa loads pictures: sizes it asks TMDB for, when a card gets its picture (visible only?), its image
+   proxy, what it keeps in memory, how many rows/cards it builds at once.
+2. **Our picture store (`PIC`, IndexedDB → object URLs, since 9 Dec) against the web view's own cache:** is it making
+   pictures slower (an extra read step on the shared thread) instead of faster? Measure both on the TCL: time from
+   asking for a picture to it on screen, going down fast.
+3. Compare page weight: elements per tile/card, layers, what runs while moving.
+4. Then change Lampa N the way Lampa does it where that is better — measured on the TCL and tried by Tony by hand
+   (moving down and right fast) before anything stays. Lesson from 2.91–3.03: numbers alone are not enough.
+
 ## To do — "smooth as butter, never see loading" (Tony, 11 Dec; not started, wait for his go)
 
 Tony's rule: no loading may ever be seen: no black big picture, no picture appearing, no row appearing. Everything is

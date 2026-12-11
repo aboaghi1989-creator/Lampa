@@ -7,7 +7,6 @@
     }
 
     function openDetails(d, opt) {
-        PERF.page('details');
         if (!d) return;
         clearTimeout(NAPP.backInT);
         if (NAPP.el) NAPP.el.classList.remove('n-back-in');

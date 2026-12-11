@@ -275,21 +275,15 @@
         }
         if (sec === NAPP.catSec) return;
         NAPP.catSec = sec;
-        // rows near the focus are drawn, those far away give their pictures back: once the remote rests
-        clearTimeout(NAPP.catBandT);
-        NAPP.catBandT = setTimeout(function () { whenFree(function () { if (NAPP.catSec === sec && scroll.contains(sec)) catBand(scroll, sec, row); }); }, 120);
-    }
-
-    function catBand(scroll, sec, row) {
+        // rows near the focus are drawn, those far away give their pictures back
         var kids = scroll.children, at = -1, i;
         for (i = 0; i < kids.length; i++) if (kids[i] === sec) at = i;
         for (i = 0; i < kids.length; i++) {
             var k = kids[i];
             if (!k.classList.contains('n-row') || k === row) continue;
             var far = at >= 0 && Math.abs(i - at) > CAT.band;
-            // one row per frame
-            if (far && !k.n_far) { k.n_far = 1; whenFree(catWindow.bind(null, k, -1, -1)); }
-            else if (!far && (k.n_far || k.n_far === undefined)) { k.n_far = 0; whenFree(catWindow.bind(null, k, null, null)); }
+            if (far && !k.n_far) { k.n_far = 1; catWindow(k, -1, -1); }
+            else if (!far && (k.n_far || k.n_far === undefined)) { k.n_far = 0; catWindow(k); }
         }
         // the page goes on: more rows when few are left below
         if (scroll.n_feed && at >= 0 && kids.length - 1 - at < CAT.ahead) catAddRows(scroll, CAT.batch);
