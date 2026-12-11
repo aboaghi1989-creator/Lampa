@@ -621,6 +621,7 @@
     }
 
     function go(screen) {
+        NAPP.openAt = Date.now();
         PERF.page(screen);
         var fromNav = inNav(NAPP.focusEl);
         NAPP.screen = screen;
@@ -838,7 +839,7 @@
                 var about = document.createElement('section');
                 about.className = 'n-sec n-set__about';
                 about.innerHTML = '<div class="n-set__big">Lampa N ' + esc(VERSION) + '</div><p>' + esc(L('Netflix-оформление для Lampa. Фильмы смотрятся через MODS\'s и источники Lampa.', 'A Netflix-style look for Lampa. Films play through MODS\'s and Lampa\'s own sources.')) + '</p>' +
-                    '<p class="n-set__tm">' + esc(L('Запуск', 'Start-up')) + ': ' + [['loader', 'loader'], ['code', 'Lampa N'], ['ready', L('Lampa готова', 'Lampa ready')], ['prefetch', L('герой', 'hero data')], ['app', 'app'], ['home', L('главная', 'home')], ['pv', L('плеер', 'player')], ['pvready', L('плеер готов', 'player ready')]].map(function (x) {
+                    '<p class="n-set__tm">' + esc(L('Запуск', 'Start-up')) + ': ' + [['loader', 'loader'], ['code', 'Lampa N'], ['ready', L('Lampa готова', 'Lampa ready')], ['prefetch', L('герой', 'hero data')], ['app', 'app'], ['home', L('главная', 'home')], ['pv', L('плеер', 'player')], ['yt', 'YouTube'], ['pvready', L('плеер готов', 'player ready')]].map(function (x) {
                         return esc(x[1]) + ' ' + (LNT[x[0]] ? (LNT[x[0]] / 1000).toFixed(1) + ' s' : '–');
                     }).join(' · ') + '</p>' +
                     (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('Трейлеры (поиск / видео / показ)', 'Trailers (found / video / shown)')) + ': ' + LNT.tr.map(function (x) {

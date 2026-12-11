@@ -7,6 +7,16 @@
          · long tasks: page work over 50 ms that held everything up;
          · where the time went: Lampa N's own functions, inclusive times.
        The result shows in a small box (bottom right) and in Settings → About. Nothing leaves the TV. */
+    // Dev mode A/B: every other start of Lampa loads YouTube's player at start as before, so the recorder can
+    // compare (shown in the box and in About)
+    var PERF_AB = '';
+    try {
+        if (bool(field('ln_dev'))) {
+            var abN = (+localStorage.getItem('ln_ab') || 0) + 1;
+            localStorage.setItem('ln_ab', abN);
+            PERF_AB = abN % 2 ? 'yt at start' : 'yt lazy';
+        }
+    } catch (e) {}
     var PERF = {
         on: false, w: null, last: [], obs: null,
         init: function () {
@@ -16,7 +26,10 @@
             PERF.startLong = [];
             try {
                 new PerformanceObserver(function (l) {
-                    l.getEntries().forEach(function (x) { if (x.startTime < PERF.t0 + 15000) PERF.startLong.push(x.duration); });
+                    l.getEntries().forEach(function (x) {
+                        var a = x.attribution && x.attribution[0];
+                        if (x.startTime < PERF.t0 + 25000) PERF.startLong.push({ d: x.duration, y: !!(a && a.containerSrc), t: x.startTime });
+                    });
                 }).observe({ type: 'longtask', buffered: true });
             } catch (e) {}
             window.addEventListener('keydown', function (e) {
@@ -134,7 +147,7 @@
             var top = Object.keys(w.fn).map(function (k) { return [k, w.fn[k]]; }).sort(function (a, b) { return b[1].ms - a[1].ms; }).slice(0, 6)
                 .map(function (x) { return x[0] + ' ' + r(x[1].ms) + '/' + x[1].n + (x[1].max > 30 ? ' max ' + r(x[1].max) : ''); });
             var s = {
-                kind: w.kind + (w.keysIn ? '+keys' : ''), secs: ((performance.now() - w.t) / 1000).toFixed(1), keys: w.keys,
+                kind: w.kind + (w.keysIn ? '+keys' : '') + (PERF_AB ? ' [' + PERF_AB + ']' : ''), secs: ((performance.now() - w.t) / 1000).toFixed(1), keys: w.keys,
                 k2f: w.k2f.length ? r(pc(w.k2f, .5)) + '/' + r(pc(w.k2f, .95)) + '/' + r(Math.max.apply(null, w.k2f)) : '-',
                 wait: w.wait.length ? r(pc(w.wait, .5)) + '/' + r(pc(w.wait, .95)) : '-',
                 frames: fr.length + ' · ' + r(pc(fr, .5)) + '/' + r(pc(fr, .95)) + '/' + r(pc(fr, .99)) + ' · slow ' + Math.round(100 * slow / Math.max(1, fr.length)) + '%',
@@ -165,7 +178,10 @@
                 return (p.status === 0 || p.status === false ? 'OFF ' : '') + short + (r ? ' ' + Math.round(r.duration) + ' ms' + (r.transferSize ? ' ' + Math.round(r.transferSize / 1024) + ' KB' : '') : '');
             });
             var lt = PERF.startLong || [];
-            return 'Extensions (' + list.length + '): ' + out.join(' · ') + ' | start-up long tasks: ' + lt.length + ', ' + Math.round(lt.reduce(function (a, x) { return a + x; }, 0)) + ' ms (Lampa N loaded at ' + Math.round(PERF.t0 || 0) + ' ms)';
+            function sum(f) { return Math.round(lt.filter(f).reduce(function (a, x) { return a + x.d; }, 0)); }
+            var end = PERF.t0 + 25000;
+            return (PERF_AB ? '[' + PERF_AB + '] ' : '') + 'Extensions (' + list.length + '): ' + out.join(' · ') + ' | long tasks up to 25 s after Lampa N: ' + lt.length + ', ' + sum(function () { return true; }) + ' ms, of them trailer frame ' + sum(function (x) { return x.y; }) +
+                ' ms; first 10 s ' + sum(function (x) { return x.t < PERF.t0 + 10000; }) + ', 10-25 s ' + sum(function (x) { return x.t >= PERF.t0 + 10000 && x.t < end; }) + ' ms (Lampa N loaded at ' + Math.round(PERF.t0 || 0) + ' ms)';
         },
         text: function () {
             return PERF.last.map(function (x) { return x.kind + ' ' + x.secs + 's keys ' + x.keys + ' k→f ' + x.k2f + ' wait ' + x.wait + ' frames ' + x.frames + ' long ' + x.long + ' | ' + x.top.join(', '); }).join('\n');

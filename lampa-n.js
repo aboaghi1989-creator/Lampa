@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.99
+ * Lampa N v3.00
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.99';
+    var VERSION = '3.00';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -3249,7 +3249,7 @@
     }
     OwnPlayer.prototype.url = function () {
         var base = Lampa.Storage.get('ln_yt_page', '') || 'https://aboaghi1989-creator.github.io/Lampa/ln-yt.html';
-        return base + '?v=12&id=' + encodeURIComponent(this.id) + (this.ytDelay ? '&yd=' + this.ytDelay : '');
+        return base + '?v=13&id=' + encodeURIComponent(this.id) + (this.lazy ? '&yl=1' : this.ytDelay ? '&yd=' + this.ytDelay : '');
     };
     OwnPlayer.prototype.mount = function (holder) {
         var f = document.createElement('iframe');
@@ -3262,7 +3262,7 @@
         this.frame = f;
         var me = this;
         clearTimeout(this.check);
-        this.check = setTimeout(function () { if (!me.ready && !me.dready) { me.ok = false; dbg('own trailer player unreachable'); } }, 10000 + (this.ytDelay || 0));
+        this.check = setTimeout(function () { if (!me.ready && !me.dready) { me.ok = false; dbg('own trailer player unreachable'); } }, 10000 + (this.lazy ? 0 : this.ytDelay || 0));
         OwnPlayer.all[this.id] = this;
     };
     OwnPlayer.all = {};
@@ -3293,9 +3293,22 @@
         this.cb = cb;
         this.playing = false;
         this.prepared = false;
-        if (!this.ready && !(this.vurl && this.dready)) { this.pending = true; return; }
+        if (!this.ready && !(this.vurl && this.dready)) { this.pending = true; if (!this.vurl) this.askYt(); return; }
         this.pending = false;
         this.send();
+    };
+    // YouTube's player (~10 s of work on the TCL, on the same thread as the app) starts only when a YouTube
+    // trailer is wanted and the remote has rested 1.5 s; plain-video trailers never need it
+    OwnPlayer.prototype.askYt = function () {
+        var me = this;
+        if (!this.lazy || this.ytAsked) return;
+        clearTimeout(this.ytT);
+        // ... and the page that just opened has built its rows
+        var now = Date.now(), rest = Math.max(NAPP.keyAt ? 1500 - (now - NAPP.keyAt) : 0, NAPP.openAt ? 6000 - (now - NAPP.openAt) : 0, FREE.q.length ? 500 : 0);
+        if (rest > 0) { this.ytT = setTimeout(function () { if (me.pending && me.key && !me.vurl) me.askYt(); }, rest + 50); return; }
+        this.ytAsked = true;
+        mark('yt');
+        this.post('yt');
     };
     // play a video that was prepared (loaded and paused)
     OwnPlayer.prototype.resume = function (opt, cb) {
@@ -3315,7 +3328,7 @@
     OwnPlayer.prototype.next = function (why) {
         dbg('trailer ' + this.key + ' ' + why);
         var alt = this.alts.shift();
-        if (alt && alt.key) { this.key = alt.key; this.vurl = alt.url || ''; if (!this.vurl && !this.ready) { this.pending = true; return; } this.send(); return; }
+        if (alt && alt.key) { this.key = alt.key; this.vurl = alt.url || ''; if (!this.vurl && !this.ready) { this.pending = true; this.askYt(); return; } this.send(); return; }
         var cb = this.cb;
         this.stop();
         if (cb) cb(false);
@@ -3430,6 +3443,7 @@
             this.p = new OwnPlayer('lnpv');
             // at start-up the TV is busy: plain videos can play at once, YouTube's heavy player (now only the fallback) loads a little later
             if (bool(field('ln_dd'))) this.p.ytDelay = 4000;
+            this.p.lazy = PERF_AB !== 'yt at start';
             this.p.mount(w.querySelector('.n-pv__in'));
         },
         usable: function () {
@@ -4250,6 +4264,7 @@
     }
 
     function go(screen) {
+        NAPP.openAt = Date.now();
         PERF.page(screen);
         var fromNav = inNav(NAPP.focusEl);
         NAPP.screen = screen;
@@ -4467,7 +4482,7 @@
                 var about = document.createElement('section');
                 about.className = 'n-sec n-set__about';
                 about.innerHTML = '<div class="n-set__big">Lampa N ' + esc(VERSION) + '</div><p>' + esc(L('Netflix-\u043e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u0434\u043b\u044f Lampa. \u0424\u0438\u043b\u044c\u043c\u044b \u0441\u043c\u043e\u0442\u0440\u044f\u0442\u0441\u044f \u0447\u0435\u0440\u0435\u0437 MODS\'s \u0438 \u0438\u0441\u0442\u043e\u0447\u043d\u0438\u043a\u0438 Lampa.', 'A Netflix-style look for Lampa. Films play through MODS\'s and Lampa\'s own sources.')) + '</p>' +
-                    '<p class="n-set__tm">' + esc(L('\u0417\u0430\u043f\u0443\u0441\u043a', 'Start-up')) + ': ' + [['loader', 'loader'], ['code', 'Lampa N'], ['ready', L('Lampa \u0433\u043e\u0442\u043e\u0432\u0430', 'Lampa ready')], ['prefetch', L('\u0433\u0435\u0440\u043e\u0439', 'hero data')], ['app', 'app'], ['home', L('\u0433\u043b\u0430\u0432\u043d\u0430\u044f', 'home')], ['pv', L('\u043f\u043b\u0435\u0435\u0440', 'player')], ['pvready', L('\u043f\u043b\u0435\u0435\u0440 \u0433\u043e\u0442\u043e\u0432', 'player ready')]].map(function (x) {
+                    '<p class="n-set__tm">' + esc(L('\u0417\u0430\u043f\u0443\u0441\u043a', 'Start-up')) + ': ' + [['loader', 'loader'], ['code', 'Lampa N'], ['ready', L('Lampa \u0433\u043e\u0442\u043e\u0432\u0430', 'Lampa ready')], ['prefetch', L('\u0433\u0435\u0440\u043e\u0439', 'hero data')], ['app', 'app'], ['home', L('\u0433\u043b\u0430\u0432\u043d\u0430\u044f', 'home')], ['pv', L('\u043f\u043b\u0435\u0435\u0440', 'player')], ['yt', 'YouTube'], ['pvready', L('\u043f\u043b\u0435\u0435\u0440 \u0433\u043e\u0442\u043e\u0432', 'player ready')]].map(function (x) {
                         return esc(x[1]) + ' ' + (LNT[x[0]] ? (LNT[x[0]] / 1000).toFixed(1) + ' s' : '\u2013');
                     }).join(' \u00b7 ') + '</p>' +
                     (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('\u0422\u0440\u0435\u0439\u043b\u0435\u0440\u044b (\u043f\u043e\u0438\u0441\u043a / \u0432\u0438\u0434\u0435\u043e / \u043f\u043e\u043a\u0430\u0437)', 'Trailers (found / video / shown)')) + ': ' + LNT.tr.map(function (x) {
@@ -7866,6 +7881,16 @@
          \u00b7 long tasks: page work over 50 ms that held everything up;
          \u00b7 where the time went: Lampa N's own functions, inclusive times.
        The result shows in a small box (bottom right) and in Settings \u2192 About. Nothing leaves the TV. */
+    // Dev mode A/B: every other start of Lampa loads YouTube's player at start as before, so the recorder can
+    // compare (shown in the box and in About)
+    var PERF_AB = '';
+    try {
+        if (bool(field('ln_dev'))) {
+            var abN = (+localStorage.getItem('ln_ab') || 0) + 1;
+            localStorage.setItem('ln_ab', abN);
+            PERF_AB = abN % 2 ? 'yt at start' : 'yt lazy';
+        }
+    } catch (e) {}
     var PERF = {
         on: false, w: null, last: [], obs: null,
         init: function () {
@@ -7875,7 +7900,10 @@
             PERF.startLong = [];
             try {
                 new PerformanceObserver(function (l) {
-                    l.getEntries().forEach(function (x) { if (x.startTime < PERF.t0 + 15000) PERF.startLong.push(x.duration); });
+                    l.getEntries().forEach(function (x) {
+                        var a = x.attribution && x.attribution[0];
+                        if (x.startTime < PERF.t0 + 25000) PERF.startLong.push({ d: x.duration, y: !!(a && a.containerSrc), t: x.startTime });
+                    });
                 }).observe({ type: 'longtask', buffered: true });
             } catch (e) {}
             window.addEventListener('keydown', function (e) {
@@ -7993,7 +8021,7 @@
             var top = Object.keys(w.fn).map(function (k) { return [k, w.fn[k]]; }).sort(function (a, b) { return b[1].ms - a[1].ms; }).slice(0, 6)
                 .map(function (x) { return x[0] + ' ' + r(x[1].ms) + '/' + x[1].n + (x[1].max > 30 ? ' max ' + r(x[1].max) : ''); });
             var s = {
-                kind: w.kind + (w.keysIn ? '+keys' : ''), secs: ((performance.now() - w.t) / 1000).toFixed(1), keys: w.keys,
+                kind: w.kind + (w.keysIn ? '+keys' : '') + (PERF_AB ? ' [' + PERF_AB + ']' : ''), secs: ((performance.now() - w.t) / 1000).toFixed(1), keys: w.keys,
                 k2f: w.k2f.length ? r(pc(w.k2f, .5)) + '/' + r(pc(w.k2f, .95)) + '/' + r(Math.max.apply(null, w.k2f)) : '-',
                 wait: w.wait.length ? r(pc(w.wait, .5)) + '/' + r(pc(w.wait, .95)) : '-',
                 frames: fr.length + ' \u00b7 ' + r(pc(fr, .5)) + '/' + r(pc(fr, .95)) + '/' + r(pc(fr, .99)) + ' \u00b7 slow ' + Math.round(100 * slow / Math.max(1, fr.length)) + '%',
@@ -8024,7 +8052,10 @@
                 return (p.status === 0 || p.status === false ? 'OFF ' : '') + short + (r ? ' ' + Math.round(r.duration) + ' ms' + (r.transferSize ? ' ' + Math.round(r.transferSize / 1024) + ' KB' : '') : '');
             });
             var lt = PERF.startLong || [];
-            return 'Extensions (' + list.length + '): ' + out.join(' \u00b7 ') + ' | start-up long tasks: ' + lt.length + ', ' + Math.round(lt.reduce(function (a, x) { return a + x; }, 0)) + ' ms (Lampa N loaded at ' + Math.round(PERF.t0 || 0) + ' ms)';
+            function sum(f) { return Math.round(lt.filter(f).reduce(function (a, x) { return a + x.d; }, 0)); }
+            var end = PERF.t0 + 25000;
+            return (PERF_AB ? '[' + PERF_AB + '] ' : '') + 'Extensions (' + list.length + '): ' + out.join(' \u00b7 ') + ' | long tasks up to 25 s after Lampa N: ' + lt.length + ', ' + sum(function () { return true; }) + ' ms, of them trailer frame ' + sum(function (x) { return x.y; }) +
+                ' ms; first 10 s ' + sum(function (x) { return x.t < PERF.t0 + 10000; }) + ', 10-25 s ' + sum(function (x) { return x.t >= PERF.t0 + 10000 && x.t < end; }) + ' ms (Lampa N loaded at ' + Math.round(PERF.t0 || 0) + ' ms)';
         },
         text: function () {
             return PERF.last.map(function (x) { return x.kind + ' ' + x.secs + 's keys ' + x.keys + ' k\u2192f ' + x.k2f + ' wait ' + x.wait + ' frames ' + x.frames + ' long ' + x.long + ' | ' + x.top.join(', '); }).join('\n');

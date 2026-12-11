@@ -174,7 +174,7 @@
     }
     OwnPlayer.prototype.url = function () {
         var base = Lampa.Storage.get('ln_yt_page', '') || 'https://aboaghi1989-creator.github.io/Lampa/ln-yt.html';
-        return base + '?v=12&id=' + encodeURIComponent(this.id) + (this.ytDelay ? '&yd=' + this.ytDelay : '');
+        return base + '?v=13&id=' + encodeURIComponent(this.id) + (this.lazy ? '&yl=1' : this.ytDelay ? '&yd=' + this.ytDelay : '');
     };
     OwnPlayer.prototype.mount = function (holder) {
         var f = document.createElement('iframe');
@@ -187,7 +187,7 @@
         this.frame = f;
         var me = this;
         clearTimeout(this.check);
-        this.check = setTimeout(function () { if (!me.ready && !me.dready) { me.ok = false; dbg('own trailer player unreachable'); } }, 10000 + (this.ytDelay || 0));
+        this.check = setTimeout(function () { if (!me.ready && !me.dready) { me.ok = false; dbg('own trailer player unreachable'); } }, 10000 + (this.lazy ? 0 : this.ytDelay || 0));
         OwnPlayer.all[this.id] = this;
     };
     OwnPlayer.all = {};
@@ -218,9 +218,22 @@
         this.cb = cb;
         this.playing = false;
         this.prepared = false;
-        if (!this.ready && !(this.vurl && this.dready)) { this.pending = true; return; }
+        if (!this.ready && !(this.vurl && this.dready)) { this.pending = true; if (!this.vurl) this.askYt(); return; }
         this.pending = false;
         this.send();
+    };
+    // YouTube's player (~10 s of work on the TCL, on the same thread as the app) starts only when a YouTube
+    // trailer is wanted and the remote has rested 1.5 s; plain-video trailers never need it
+    OwnPlayer.prototype.askYt = function () {
+        var me = this;
+        if (!this.lazy || this.ytAsked) return;
+        clearTimeout(this.ytT);
+        // ... and the page that just opened has built its rows
+        var now = Date.now(), rest = Math.max(NAPP.keyAt ? 1500 - (now - NAPP.keyAt) : 0, NAPP.openAt ? 6000 - (now - NAPP.openAt) : 0, FREE.q.length ? 500 : 0);
+        if (rest > 0) { this.ytT = setTimeout(function () { if (me.pending && me.key && !me.vurl) me.askYt(); }, rest + 50); return; }
+        this.ytAsked = true;
+        mark('yt');
+        this.post('yt');
     };
     // play a video that was prepared (loaded and paused)
     OwnPlayer.prototype.resume = function (opt, cb) {
@@ -240,7 +253,7 @@
     OwnPlayer.prototype.next = function (why) {
         dbg('trailer ' + this.key + ' ' + why);
         var alt = this.alts.shift();
-        if (alt && alt.key) { this.key = alt.key; this.vurl = alt.url || ''; if (!this.vurl && !this.ready) { this.pending = true; return; } this.send(); return; }
+        if (alt && alt.key) { this.key = alt.key; this.vurl = alt.url || ''; if (!this.vurl && !this.ready) { this.pending = true; this.askYt(); return; } this.send(); return; }
         var cb = this.cb;
         this.stop();
         if (cb) cb(false);
@@ -355,6 +368,7 @@
             this.p = new OwnPlayer('lnpv');
             // at start-up the TV is busy: plain videos can play at once, YouTube's heavy player (now only the fallback) loads a little later
             if (bool(field('ln_dd'))) this.p.ytDelay = 4000;
+            this.p.lazy = PERF_AB !== 'yt at start';
             this.p.mount(w.querySelector('.n-pv__in'));
         },
         usable: function () {
