@@ -190,3 +190,18 @@ Dev-mode info and the labels above (Netflix's own) may be added.**
    (weak GPU, extra frame pass). Further filters one at a time, each tested. No second player (mpv).
    **Start from EMBER Vision** (`vision/Vision.kt`, `SharpenEffect.kt`): already Media3 effects with colour +
    contrast-adaptive sharpening, device tiers, HDR untouched, off after 24 dropped frames. Never measured on the TCL.
+
+## To do — Russian trailers, Kinopoisk data and ratings through Tony's key service (11 Dec; wait for his go)
+
+Tony's own Cloudflare service (built for EMBER, "/Users/tony/Firestick UI/cloud", README there) keeps the keys as
+Cloudflare secrets: TMDB, OMDb, PoiskKino, kinopoiskapiunofficial, YouTube (`YT_KEY`). Tony: the keys are his, Lampa N
+may use them.
+1. **Russian trailers:** TMDB has a Russian trailer for ~1 Russian title in 3. The service's `trailer/{movie|tv}/{id}?lang=ru`
+   searches YouTube once, keeps the answer for good (KV `TRAILERS`) and gives every TV the same. Needs `YT_KEY` and the
+   KV store set by Tony (EMBER's notes: was "off" until then) — check first. 100 searches a day free (stops at 90).
+2. **Kinopoisk data:** Russian descriptions / titles where TMDB has none; Kinopoisk rating.
+3. **IMDb / Rotten Tomatoes ratings** (OMDb), for details — only where Netflix's look has room (check against Netflix).
+How (my advice): a **separate small service for Lampa N** on the same Cloudflare account, same keys, its own limits
+and web-page (CORS) answers, so EMBER and the clients' TVs are never touched. Catches: Lampa N's code is public, so
+its address is readable — per-address limits and a daily cap protect the quota. Tony signs in to Cloudflare on the Mac
+(`npx wrangler login`) and puts the keys himself (`wrangler secret put`); I never see or handle a key.
