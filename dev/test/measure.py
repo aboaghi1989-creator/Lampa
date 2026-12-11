@@ -12,7 +12,7 @@ async def main():
         b=await p.chromium.launch()
         pg=await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-        await pg.route('http://lampa.test/h.html', lambda r: r.fulfill(path=HERE+'/h4.html',content_type='text/html; charset=utf-8'))
+        await pg.route('http://lampa.test/h.html', lambda r: r.fulfill(body=open(HERE+'/h4.html',encoding='utf-8').read().replace("var store={language:'ru'}","var store={language:'ru',ln_cat:false}"),content_type='text/html; charset=utf-8'))  # proportions are measured on the classic rows (Bigger catalogue off)
         await pg.route('http://lampa.test/jq.js', lambda r: r.fulfill(path=HERE+'/jquery.min.js',content_type='application/javascript'))
         await pg.route('http://lampa.test/ln.js', lambda r: r.fulfill(path=ROOT+'/lampa-n.js',content_type='application/javascript'))
         await pg.route('https://aboaghi1989-creator.github.io/**', lambda r: r.fulfill(path=HERE+'/ownstub.html',content_type='text/html'))

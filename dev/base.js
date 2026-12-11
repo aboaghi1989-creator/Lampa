@@ -3415,7 +3415,7 @@
         param('ln_top10', 'trigger', true, 'ln_top10', 'ln_top10_d');
         param('ln_best_month', 'trigger', true, 'ln_best_month', 'ln_best_month_d');
         param('ln_moods', 'trigger', true, 'ln_moods', 'ln_moods_d');
-        param('ln_cat', 'trigger', false, 'ln_cat', 'ln_cat_d');
+        param('ln_cat', 'trigger', true, 'ln_cat', 'ln_cat_d');
 
         param('ln_turbo', 'trigger', false, 'ln_turbo', 'ln_turbo_descr', null, function () { setTurbo(bool(field('ln_turbo'))); });
         param('ln_rating_colors', 'trigger', true, 'ln_rating_colors', 'ln_rating_descr');

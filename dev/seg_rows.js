@@ -670,24 +670,39 @@
     SCREENS.home = function () {
         var scroll = pageScroll();
         heroFrom(scroll, 'trending/all/day');
-        if (catOn()) catChips(scroll);
-        var hist = listCards('history');
-        if (hist.length) scroll.appendChild(makeRow(L('Продолжить просмотр', 'Continue watching'), hist.slice(0, 20)));
-        lazyRow(scroll, L('Скоро', 'Coming soon'), 'movie/upcoming', {
-            load: comingList,
-            filter: function (r) { var t = cardRelease(r); return t && t > Date.now(); },
-            sort: function (a, b) { return cardRelease(a) - cardRelease(b); }
-        });
-        var on = function (k) { return bool(field(k)) !== false; };
-        if (on('ln_top10')) lazyRow(scroll, L('Топ-10 фильмов сегодня', 'Top 10 films today'), 'trending/movie/day', { rank: true });
+        var on = function (k) { return bool(field(k)) !== false; }, big = catOn();
+        var hist = listCards('history'), my = listCards('book');
+        function cont() { if (hist.length) scroll.appendChild(makeRow(L('Продолжить просмотр', 'Continue watching'), hist.slice(0, 20))); }
+        function coming() {
+            lazyRow(scroll, L('Скоро', 'Coming soon'), 'movie/upcoming', {
+                load: comingList,
+                filter: function (r) { var t = cardRelease(r); return t && t > Date.now(); },
+                sort: function (a, b) { return cardRelease(a) - cardRelease(b); }
+            });
+        }
+        function top(tv) {
+            if (!on('ln_top10')) return;
+            if (tv) lazyRow(scroll, L('Топ-10 сериалов сегодня', 'Top 10 series today'), 'trending/tv/day', { rank: true, tv: true });
+            else lazyRow(scroll, L('Топ-10 фильмов сегодня', 'Top 10 films today'), 'trending/movie/day', { rank: true });
+        }
+        function mine() { if (my.length) scroll.appendChild(makeRow(L('Мой список', 'My list'), my.slice(0, 20))); }
+        if (big) {
+            // Netflix's own order (Tony's video, 0-40 s): Top 10 series, Continue watching, Coming soon, (UltraHD 4K: no such
+            // data), Top 10 films, the category buttons, Only on Netflix, (Games: none in Lampa), My list
+            top(true); cont(); coming(); top(false);
+            catChips(scroll, 'all');
+            lazyRow(scroll, L('Только на Netflix', 'Only on Netflix'), 'discover/tv?sort_by=popularity.desc&with_networks=213', { tv: true, cat: true, pager: catPager({ k: 't', p: 'discover/tv?sort_by=popularity.desc&with_networks=213' }) });
+            mine();
+        } else {
+            cont(); coming(); top(false);
+        }
         lazyRow(scroll, L('Новинки', 'New on Lampa'), 'discover/movie?sort_by=popularity.desc&primary_release_date.gte=' + isoDay(-45) + '&primary_release_date.lte=' + isoDay(0) + '&vote_count.gte=20');
-        if (on('ln_top10')) lazyRow(scroll, L('Топ-10 сериалов сегодня', 'Top 10 series today'), 'trending/tv/day', { rank: true, tv: true });
+        if (!big) top(true);
         lazyRow(scroll, L('В тренде', 'Trending now'), 'trending/all/week');
         if (on('ln_best_month')) lazyRow(scroll, L('Лучшее за месяц', 'Best of the month'), 'discover/movie?sort_by=vote_average.desc&vote_count.gte=40&primary_release_date.gte=' + isoDay(-30) + '&primary_release_date.lte=' + isoDay(0));
         lazyRow(scroll, L('Популярные сериалы', 'Popular series'), 'tv/popular', { tv: true });
         if (on('ln_moods')) MOODS.forEach(function (m) { lazyRow(scroll, L(m.ru, m.en), 'discover/movie?sort_by=popularity.desc&' + m.q); });
-        var my = listCards('book');
-        if (my.length) scroll.appendChild(makeRow(L('Мой список', 'My list'), my.slice(0, 20)));
+        if (!big) mine();
         lazyRow(scroll, L('Сериалы, получившие признание критиков', 'Critically acclaimed series'), 'discover/tv?sort_by=vote_average.desc&vote_count.gte=1500', { tv: true });
         catFeed(scroll, 'home');
     };
@@ -699,6 +714,8 @@
         heroFrom(scroll, (tv ? 'tv' : 'movie') + '/popular', tv);
         lazyRow(scroll, tv ? L('Любимые и популярные сериалы', 'Popular series') : L('Популярные фильмы', 'Popular films'), base + 'sort_by=popularity.desc', { tv: tv });
         lazyRow(scroll, tv ? L('Топ-10 сериалов сегодня', 'Top 10 series today') : L('Топ-10 фильмов сегодня', 'Top 10 films today'), 'trending/' + (tv ? 'tv' : 'movie') + '/day', { rank: true, tv: tv });
+        // category buttons of this kind only (films / series), under Top 10 as on Home
+        if (catOn()) catChips(scroll, tv ? 't' : 'm');
         lazyRow(scroll, L('Новинки', 'New releases'), base + (tv ? 'sort_by=popularity.desc&first_air_date.gte=' + isoDay(-90) + '&first_air_date.lte=' : 'sort_by=popularity.desc&primary_release_date.gte=' + isoDay(-60) + '&primary_release_date.lte=') + isoDay(0) + '&vote_count.gte=10', { tv: tv });
         lazyRow(scroll, L('С высоким рейтингом', 'Highest rated'), base + 'sort_by=vote_average.desc&vote_count.gte=800', { tv: tv });
         var picks = tv ? [80, 18, 10765, 35, 9648, 99, 10759, 16] : [28, 53, 35, 878, 27, 18, 10749, 16, 12, 14];

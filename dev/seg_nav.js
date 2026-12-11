@@ -250,7 +250,7 @@
         var last = sec.n_last;
         if (last && sec.contains(last) && visible(last)) return setFocus(last);
         var list = focusables(sec);
-        if (sec.classList.contains('n-row') || !from) return setFocus(list[0]);
+        if (sec.classList.contains('n-row') || sec.classList.contains('n-cats') || !from) return setFocus(list[0]);
         var a = from.getBoundingClientRect(), ax = a.left + a.width / 2, best = list[0], bd = Infinity;
         list.forEach(function (e) { var b = e.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - ax); if (d < bd) { bd = d; best = e; } });
         setFocus(best);
@@ -343,7 +343,7 @@
         if (NAPP.screen === 'settings') return go('home');
         var cur = NAPP.focusEl;
         // a category page: Back from its top goes home, to the category's button
-        if (NAPP.screen === 'cat' && (!cur || inNav(cur) || !cur.closest('.n-row'))) return go('home');
+        if (NAPP.screen === 'cat' && (!cur || inNav(cur) || !cur.closest('.n-row'))) return go((NAPP.catNow && NAPP.catNow.from) || 'home');
         if (cur && !inNav(cur)) {
             var secs = sections(NAPP.view);
             var sec = cur.closest('.n-sec');

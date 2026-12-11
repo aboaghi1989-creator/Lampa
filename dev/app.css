@@ -732,7 +732,7 @@ body.ln-pl-up .player-video__subtitles{transform:translateY(-140px)}
 /* category buttons under the home hero (Bigger catalogue) and the category page's name */
 .n-cats{position:relative;padding-left:var(--screenPadding);margin:6px 0 var(--verticalSpacing)}
 .n-cats__clip{overflow:hidden;margin:-4px 0 -4px -4px;padding:4px 0 4px 4px}
-.n-cats__track{display:flex;gap:12px;transition:transform .27s cubic-bezier(.2,.8,.2,1)}
-.n-cat{flex:none;height:58px;min-width:150px;padding:0 26px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.07));box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);font-size:16px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#d4d4d8;white-space:nowrap}
-.n-cat.is-f{box-shadow:0 0 0 3px #fff;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.14));color:#fff}
+.n-cats__track{display:flex;gap:14px;transition:transform .27s cubic-bezier(.2,.8,.2,1)}
+.n-cat{flex:none;height:96px;min-width:190px;padding:0 30px;border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.16));box-shadow:inset 0 1px 0 rgba(255,255,255,.22);font-size:24px;font-weight:800;text-transform:uppercase;color:#f4f4f5;white-space:nowrap}
+.n-cat.is-f{box-shadow:0 0 0 3px #fff,inset 0 1px 0 rgba(255,255,255,.3);background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.24));color:#fff}
 .n-catpage__h{padding:8px 0 14px var(--screenPadding);font-size:34px;font-weight:800;letter-spacing:-.5px}

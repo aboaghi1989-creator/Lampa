@@ -16,7 +16,7 @@ async def main():
         def need(c,m):
             print(('ok   ' if c else 'FAIL ')+m)
             if not c: bad.append(m)
-        b,pg=await setup(p,init="localStorage.setItem('ln_cat','true');"); J=pg.evaluate
+        b,pg=await setup(p,); J=pg.evaluate
         async def k(key,n=1,w=140):
             for _ in range(n): await pg.keyboard.press(key); await pg.wait_for_timeout(w)
         # into the rows: down until a row that pages (not Continue watching / Top 10 / Coming soon)

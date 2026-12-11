@@ -82,3 +82,9 @@ Series by their own network work everywhere: Netflix 213, Apple TV+ 2552, Prime 
 - The genre chips at the top of Netflix's Home (Thrillers, Action, Dramas…) are a new element on screen; not built
   unless wanted.
 - Region Ireland for "on Netflix / Prime" rows (clients in other countries would see Irish availability).
+
+## 2.87 (11 Dec): where the category buttons go
+- Tony's video, checked every half second: the button row is on Home only (from 7 s, "Главная" lit), under "Топ-10 фильмов сегодня", above "Только на Netflix". Series tab (1:28–2:12) and Films tab (2:13–2:27): no button row.
+- Tony decided: Home has film and series categories together; Films only film categories (pages of films only); Series only series categories (pages of series only). Films/Series: under their Top 10, the same place as on Home.
+- Home with the catalogue on now follows the video's order: hero, Top 10 series, Continue watching, Coming soon, Top 10 films, buttons, Only on Netflix, My list, then the other rows. Not copied: UltraHD 4K (no such data in TMDB/Lampa), Games.
+- Each button its own lettering (CAT_LOOK, free Google fonts with Cyrillic); Bigger catalogue on by default for every TV.

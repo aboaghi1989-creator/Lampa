@@ -53,7 +53,7 @@
         var out = [];
         function add() { for (var i = 0; i < arguments.length; i++) if (arguments[i]) out.push(arguments[i]); }
         if (screen === 'home') {
-            add(svc(0, 'mix'), net(213, 'Только на Netflix', 'Only on Netflix'),
+            add(svc(0, 'mix'),
                 R('Фильмы недели', 'Films of the week', 'm', 'trending/movie/week'),
                 { k: 'rec', at: 0 },
                 svc(1, 'mix'), R('Сериалы недели', 'Series of the week', 't', 'trending/tv/week'),
@@ -332,9 +332,42 @@
         { ru: 'Корейское', en: 'Korean', m: 'with_original_language=ko', t: 'with_original_language=ko' }
     ];
 
+    // each button has its own lettering, as on Netflix (free fonts with Russian letters, not Netflix's artwork):
+    // [font, weight, italic, size in px of the 1280-wide design, letter spacing px, keep the case (no capitals), two lines]
+    var CAT_LOOK = [
+        ['Manrope', 800, 0, 19, 0, 1, 1], ['Comfortaa', 400, 0, 22, 3], ['Oswald', 700, 1, 27, 1], ['Russo One', 400, 0, 26, 2],
+        ['Oswald', 700, 0, 20, 1], ['PT Serif', 700, 0, 25, 1], ['Cormorant SC', 600, 0, 27, 5, 1], ['Exo 2', 900, 1, 19, 0],
+        ['Rubik', 900, 0, 27, 1], ['Oswald', 400, 0, 20, 1], ['Fira Sans Extra Condensed', 800, 0, 27, 1], ['Ubuntu Condensed', 400, 0, 27, 2],
+        ['Cormorant Garamond', 500, 0, 26, 3], ['Comfortaa', 700, 0, 20, 0, 0, 1], ['Nunito', 900, 0, 24, 1], ['Unbounded', 700, 0, 22, 2],
+        ['Exo 2', 900, 1, 24, 3], ['Amatic SC', 700, 0, 36, 2, 1], ['PT Serif', 700, 1, 19, 0, 1, 1], ['Old Standard TT', 700, 0, 21, 1],
+        ['Russo One', 400, 1, 22, 1], ['Playfair Display', 700, 1, 24, 0, 1], ['Montserrat Alternates', 800, 0, 20, 1], ['Oswald', 700, 0, 24, 4],
+        ['Yeseva One', 400, 0, 24, 1], ['Kelly Slab', 400, 0, 25, 2], ['Lobster', 400, 0, 25, 0, 1], ['Ruslan Display', 400, 0, 26, 1], ['Jura', 700, 0, 25, 3]
+    ];
+    // one request for all those fonts, only the letters the buttons use (a few KB each)
+    function catFonts() {
+        if (document.getElementById('ln-catfont')) return;
+        var fam = {}, chars = {};
+        CAT_LOOK.forEach(function (l) { (fam[l[0]] = fam[l[0]] || {})[(l[2] ? 1 : 0) + ',' + l[1]] = 1; });
+        CATS.forEach(function (c) { (c.ru + c.en + c.ru.toUpperCase() + c.en.toUpperCase() + c.ru.toLowerCase() + c.en.toLowerCase() + '&+-').split('').forEach(function (ch) { chars[ch] = 1; }); });
+        var q = Object.keys(fam).filter(function (n) { return n !== 'Manrope'; }).map(function (n) {
+            var v = Object.keys(fam[n]).sort();
+            return 'family=' + n.replace(/ /g, '+') + ':ital,wght@' + v.join(';');
+        }).join('&');
+        var l = document.createElement('link');
+        l.id = 'ln-catfont';
+        l.rel = 'stylesheet';
+        l.href = 'https://fonts.googleapis.com/css2?' + q + '&text=' + encodeURIComponent(Object.keys(chars).join('')) + '&display=swap';
+        document.head.appendChild(l);
+    }
+    function catLook(i) {
+        var l = CAT_LOOK[i] || CAT_LOOK[0], vw = function (px) { return (px / 12.8).toFixed(3) + 'vw'; };
+        return 'font-family:\'' + l[0] + '\',Manrope,sans-serif;font-weight:' + l[1] + ';font-style:' + (l[2] ? 'italic' : 'normal') + ';font-size:' + vw(l[3]) +
+            ';letter-spacing:' + vw(l[4]) + (l[5] ? ';text-transform:none' : '') + (l[6] ? ';white-space:normal;max-width:' + vw(150) + ';line-height:1.05' : '');
+    }
+
     // the rows of one category's page
-    function catPage(c) {
-        var out = [], m = c.m, t = c.t;
+    function catPage(c, kind) {
+        var out = [], m = kind === 't' ? null : c.m, t = kind === 'm' ? null : c.t;
         function both(ru, en, qm, qt) {
             if (m && t) out.push({ ru: ru, en: en, k: 'mix', pm: m + '&' + qm, pt: t + '&' + (qt || qm) });
             else if (m) out.push(R(ru, en, 'm', catDisc(false, m + '&' + qm)));
@@ -357,49 +390,58 @@
 
     // the category page (opened from a button; Back returns to that button)
     function catScreen() {
-        var c = NAPP.catNow;
+        var c = NAPP.catNow && NAPP.catNow.c, kind = NAPP.catNow && NAPP.catNow.kind;
         if (!c) return SCREENS.home();
+        var m = kind === 't' ? null : c.m, t = kind === 'm' ? null : c.t;
         var scroll = pageScroll();
         var h = document.createElement('div');
         h.className = 'n-catpage__h';
         h.textContent = L(c.ru, c.en);
         scroll.appendChild(h);
-        heroFrom(scroll, c.m ? catDisc(false, 'sort_by=popularity.desc&vote_count.gte=100&' + c.m) : catDisc(true, 'sort_by=popularity.desc&vote_count.gte=50&' + c.t), !c.m);
-        scroll.n_feed = { list: catPage(c), at: 0, screen: 'cat' };
+        heroFrom(scroll, m ? catDisc(false, 'sort_by=popularity.desc&vote_count.gte=100&' + m) : catDisc(true, 'sort_by=popularity.desc&vote_count.gte=50&' + t), !m);
+        scroll.n_feed = { list: catPage(c, kind), at: 0, screen: 'cat' };
         catAddRows(scroll, CAT.batch);
     }
 
-    // the button row: the focus stays in the first place and the buttons slide; the row goes round for ever
-    function catChips(scroll) {
+    // the button row: the focus stays in the first place and the buttons slide; the row goes round for ever.
+    // kind 'all' (Home: films and series), 'm' (Films: film categories only), 't' (Series: series only)
+    function catChips(scroll, kind) {
+        var list = CATS.filter(function (c) { return kind === 'all' ? true : !c.go && (kind === 'm' ? c.m : c.t); });
+        var from = NAPP.screen;
         var sec = document.createElement('section');
         sec.className = 'n-sec n-cats';
         sec.innerHTML = '<div class="n-cats__clip"><div class="n-row__track n-cats__track"></div></div>';
         var track = sec.querySelector('.n-cats__track');
+        catFonts();
+        track.n_n = list.length;
         // two copies, so the row can go round without an end in sight
         [0, 1].forEach(function (copy) {
-            CATS.forEach(function (c, i) {
+            list.forEach(function (c, i) {
                 var el = document.createElement('div');
                 el.className = 'n-cat n-f';
-                el.innerHTML = '<span>' + esc(L(c.ru, c.en)) + '</span>';
+                el.innerHTML = '<span style="' + catLook(CATS.indexOf(c)) + '">' + esc(L(c.ru, c.en)) + '</span>';
                 el.n_cat = i;
                 $(el).on('n:focus', function () { catSlide(track, el); });
                 $(el).on('n:enter', function () {
-                    NAPP.catBack = i;
+                    NAPP.catBack = { screen: from, i: i };
                     if (c.go) return go(c.go);
-                    NAPP.catNow = c;
+                    NAPP.catNow = { c: c, kind: kind, from: from };
                     go('cat');
                 });
                 track.appendChild(el);
             });
         });
         scroll.appendChild(sec);
-        // back from a category: the focus returns to its button
-        if (NAPP.catBack != null) {
-            var want = track.children[NAPP.catBack], tries = 0;
+        // back from a category: the focus returns to its button (once the rows above it have their real height)
+        var bk = NAPP.catBack;
+        if (bk && bk.screen === from) {
+            var want = track.children[bk.i], tries = 0;
             NAPP.catBack = null;
             (function put() {
                 if (!NAPP.view || !NAPP.view.contains(want)) return;
-                if (NAPP.focusEl && NAPP.view.contains(NAPP.focusEl) || ++tries > 30) { NAPP.wantFocus = false; setFocus(want); return; }
+                var waiting = false;
+                for (var p = sec.previousElementSibling; p; p = p.previousElementSibling) if (p.classList.contains('n-hold')) waiting = true;
+                if (!waiting || ++tries > 40) { NAPP.wantFocus = false; setFocus(want); return; }
                 setTimeout(put, 100);
             })();
         }
@@ -411,7 +453,7 @@
         track.style.transform = 'translateX(' + (-(el.offsetLeft - track.firstChild.offsetLeft)) + 'px)';
         if (quiet) { void track.offsetWidth; track.style.transition = ''; }
         // in the second copy: back to the same button in the first one once the slide has ended (nothing moves on screen)
-        var n = CATS.length, items = track.children, at = Array.prototype.indexOf.call(items, el);
+        var n = track.n_n, items = track.children, at = Array.prototype.indexOf.call(items, el);
         clearTimeout(track.n_t);
         if (at >= n) track.n_t = setTimeout(function () {
             if (NAPP.focusEl !== el) return;
@@ -424,7 +466,7 @@
     // left from the first button: jump to its twin in the second copy (no movement), then step left as usual
     function catWrap(cur, dir) {
         if (!cur.classList.contains('n-cat')) return null;
-        var track = cur.parentNode, items = track.children, n = CATS.length, at = Array.prototype.indexOf.call(items, cur);
+        var track = cur.parentNode, items = track.children, n = track.n_n, at = Array.prototype.indexOf.call(items, cur);
         if (dir === 'left' && at === 0) { catSlide(track, items[n], true); return items[n - 1]; }
         if (dir === 'right' && at === items.length - 1) return items[n];
         return null;
