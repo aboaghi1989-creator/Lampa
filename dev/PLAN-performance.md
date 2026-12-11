@@ -142,6 +142,17 @@ From Tony's "Netflix-inspired predictive surface cache" prompt (11 Dec), the par
 10. **More measurements:** picture appear time (request → on screen), unpack time, renderer memory after a long run
     (an hour of browsing, to catch slow growth), long fast up/down/left/right. Before and after, A/B per start.
 
+From EMBER (read-only study, `dev/EMBER-lessons.md`), for this list:
+11. **Never black (EMBER's way):** a page that opens keeps showing the last big picture until its own is ready, then
+    fades; Films / Series stay built (hidden, not drawn) after the first visit, so going back is instant. Measure memory
+    on the TCL. (Sharpens item 1.)
+12. **The big picture waits after a focus move** before it changes (EMBER: 400 / 650 / 900 ms by device power), so a
+    full-screen fade never meets moving keys.
+13. **Unpacking queue:** at most 2 pictures unpacked at once (`img.decode()`), big pictures in their own queue so
+    posters never delay them. Pictures downloaded at the size of their box (check our sizes).
+14. **Trailers:** Lampa N already matches EMBER (one kept player, prepared unseen) and goes further (second player,
+    plain video files). Only extra: when YouTube is used, warm up a newly made player on the last trailer silently.
+
 ## To do — Player (Tony, 11 Dec; not started, wait for his go)
 
 From Tony's "advanced video & audio playback" prompt. The player already has: Media3 (HLS, DASH, MP4, MKV,
@@ -162,7 +173,15 @@ track choice, HDR brightness fix (Hdr.kt), size fit, MODS's retry, end report. P
    Dolby Vision decoders (dvhe.dtr / dvhe.st / dvhe.stn, dvav.se), hardware AC3 / E-AC3 sound decoders.
 5. **Reliability tests:** a whole long film, opening/closing many times, internet dropping mid-film (recovery).
 
+7. **Skip intro / credits learnt from the viewer** per series when the source gives none (EMBER `PlayerMemory.kt`).
+8. **Scrubbing:** check ours first; EMBER moves a target with ←/→ and seeks once 0.6 s after the last press, holding
+   speeds up to 30 s / 60 s steps.
+9. **Adverts stitched into a stream jumped over** (EMBER: short blocks from another server) — only if seen in FXpro /
+   ManGo streams.
+10. Format badges (4K, HDR10, HEVC, 5.1, CC) in the Info panel, with item 3.
 6. **Picture filter inside the current player** (instead of a second player, Tony 11 Dec): Media3 video effects
    (`setVideoEffects`, a GL shader effect) — trial one filter, band smoothing (debanding), on a strong TV only.
    Keep it if it looks better and drops no frames; HDR films must keep their HDR picture. Off on weak TVs like the TCL
    (weak GPU, extra frame pass). Further filters one at a time, each tested. No second player (mpv).
+   **Start from EMBER Vision** (`vision/Vision.kt`, `SharpenEffect.kt`): already Media3 effects with colour +
+   contrast-adaptive sharpening, device tiers, HDR untouched, off after 24 dropped frames. Never measured on the TCL.
