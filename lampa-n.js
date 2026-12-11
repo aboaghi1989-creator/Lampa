@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.02
+ * Lampa N v3.03
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.02';
+    var VERSION = '3.03';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -7916,16 +7916,8 @@
          \u00b7 long tasks: page work over 50 ms that held everything up;
          \u00b7 where the time went: Lampa N's own functions, inclusive times.
        The result shows in a small box (bottom right) and in Settings \u2192 About. Nothing leaves the TV. */
-    // Dev mode A/B: every other start of Lampa loads every row's pictures at once as before (box and About show which)
     var PERF_AB = '';
-    try {
-        if (bool(field('ln_dev'))) {
-            var abN = (+localStorage.getItem('ln_ab') || 0) + 1;
-            localStorage.setItem('ln_ab', abN);
-            PERF_AB = abN % 2 ? 'all pics' : 'pics near';
-        }
-    } catch (e) {}
-    PICS.on = PERF_AB !== 'all pics';
+    PICS.on = true;
     var PERF = {
         on: false, w: null, last: [], obs: null,
         init: function () {
