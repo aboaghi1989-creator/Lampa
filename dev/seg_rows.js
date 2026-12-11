@@ -621,6 +621,7 @@
     }
 
     function go(screen) {
+        PERF.page(screen);
         var fromNav = inNav(NAPP.focusEl);
         NAPP.screen = screen;
         markNav();
