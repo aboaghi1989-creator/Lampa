@@ -142,3 +142,21 @@ From Tony's "Netflix-inspired predictive surface cache" prompt (11 Dec), the par
 10. **More measurements:** picture appear time (request → on screen), unpack time, renderer memory after a long run
     (an hour of browsing, to catch slow growth), long fast up/down/left/right. Before and after, A/B per start.
 
+## To do — Player (Tony, 11 Dec; not started, wait for his go)
+
+From Tony's "advanced video & audio playback" prompt. The player already has: Media3 (HLS, DASH, MP4, MKV,
+hardware decoding, decoder fallback), nextlib FFmpeg audio (DTS, TrueHD, AC3…), external subtitles (SRT/VTT/ASS),
+track choice, HDR brightness fix (Hdr.kt), size fit, MODS's retry, end report. Player UI must not change.
+1. **Refresh rate matched to the film** (24p judder on pans). First, read only: which display modes the TCL offers
+   (24 Hz?). Then request the film's rate while it plays (`Surface.setFrameRate` / `preferredDisplayModeId`) and
+   restore after. A temporary app request, not a TV setting — Tony decides before it goes in.
+2. **Sound:** read what the TCL reports it can output (AudioCapabilities: passthrough AC3/E-AC3/DTS, channels).
+   Passthrough to a soundbar if present; sound-delay setting only if Tony sees lips out of sync.
+3. **Honest info in Dev mode:** decoder in use (hardware/software, name), HDR in / out, dropped frames, sound format
+   and whether passed through.
+4. **Dolby Vision check:** play a DV film on the TCL; record what really happens (profile, decoder, output).
+5. **Reliability tests:** a whole long film, opening/closing many times, internet dropping mid-film (recovery).
+
+Later, only for the stronger TVs Tony will add, trial on one TV first: a second engine (mpv/libplacebo: GPU upscaling,
+debanding, tone mapping, shaders) and the picture-enhancement layer. Not on the 2 GB TCL: weak GPU, one video decoder,
+likely dropped frames; the TV does its own processing and its picture settings are Tony's.
