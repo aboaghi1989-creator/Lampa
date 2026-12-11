@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.96
+ * Lampa N v2.97
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.96';
+    var VERSION = '2.97';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2880,6 +2880,16 @@
        50-250 ms on every key press. */
     // (Lampa replaces window.CSS, so ask the style object)
     var CV_OK = 'contentVisibility' in document.documentElement.style && !localStorage.getItem('ln_nocv');
+    // Dev mode A/B: every other start of Lampa runs without it, so the recorder can compare (box: "cv on/off")
+    var CV_AB = '';
+    try {
+        if (bool(field('ln_dev')) && CV_OK) {
+            var ab = (+localStorage.getItem('ln_cv_ab') || 0) + 1;
+            localStorage.setItem('ln_cv_ab', ab);
+            CV_OK = ab % 2 === 0;
+            CV_AB = CV_OK ? 'cv on' : 'cv off';
+        }
+    } catch (e) {}
     function cvRow(row) {
         // measured closed (an open row is on screen anyway; it is measured when it closes)
         if (!CV_OK || !row || !row.parentNode || row.classList.contains('n-cv') || row.classList.contains('is-act') || row.closest('.n-dp, .n-eps')) return;
@@ -7933,8 +7943,13 @@
             makeRank = PERF.wrap('make rank', makeRank);
             loadPosters = PERF.wrap('posters', loadPosters);
             prefetchAround = PERF.wrap('trailer prefetch', prefetchAround);
-            move = PERF.wrap('move', move);
+            var mv = move;
+            move = PERF.wrap('move', function (d) { PERF.flush('layout before key'); return mv(d); });
+            var fp = focusPaint;
+            focusPaint = function () { PERF.flush('layout before paint'); return fp.apply(this, arguments); };
             focusPaint = PERF.wrap('paint', focusPaint);
+            var ap = activateRow;
+            activateRow = function (e, prev) { PERF.flush('layout in paint'); return ap(e, prev); };
             freeRun = PERF.wrap('later', freeRun);
             var get = getJSON;
             getJSON = function (url, ok, fail) {
@@ -7948,6 +7963,13 @@
             PERF.box = document.createElement('div');
             PERF.box.className = 'n-perf';
             document.body.appendChild(PERF.box);
+        },
+        // time the browser needs to bring the page up to date before our code can read it (style + layout)
+        flush: function (name) {
+            if (!PERF.w) return;
+            var t = performance.now();
+            void document.body.offsetHeight;
+            PERF.add(name, performance.now() - t);
         },
         wrap: function (name, fn) {
             if (typeof fn !== 'function') return fn;
@@ -7998,7 +8020,7 @@
             var top = Object.keys(w.fn).map(function (k) { return [k, w.fn[k]]; }).sort(function (a, b) { return b[1].ms - a[1].ms; }).slice(0, 6)
                 .map(function (x) { return x[0] + ' ' + r(x[1].ms) + '/' + x[1].n + (x[1].max > 30 ? ' max ' + r(x[1].max) : ''); });
             var s = {
-                kind: w.kind + (w.keysIn ? '+keys' : ''), secs: ((performance.now() - w.t) / 1000).toFixed(1), keys: w.keys,
+                kind: w.kind + (w.keysIn ? '+keys' : '') + (CV_AB ? ' [' + CV_AB + ']' : ''), secs: ((performance.now() - w.t) / 1000).toFixed(1), keys: w.keys,
                 k2f: w.k2f.length ? r(pc(w.k2f, .5)) + '/' + r(pc(w.k2f, .95)) + '/' + r(Math.max.apply(null, w.k2f)) : '-',
                 wait: w.wait.length ? r(pc(w.wait, .5)) + '/' + r(pc(w.wait, .95)) : '-',
                 frames: fr.length + ' \u00b7 ' + r(pc(fr, .5)) + '/' + r(pc(fr, .95)) + '/' + r(pc(fr, .99)) + ' \u00b7 slow ' + Math.round(100 * slow / Math.max(1, fr.length)) + '%',

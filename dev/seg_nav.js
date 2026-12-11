@@ -288,6 +288,16 @@
        50-250 ms on every key press. */
     // (Lampa replaces window.CSS, so ask the style object)
     var CV_OK = 'contentVisibility' in document.documentElement.style && !localStorage.getItem('ln_nocv');
+    // Dev mode A/B: every other start of Lampa runs without it, so the recorder can compare (box: "cv on/off")
+    var CV_AB = '';
+    try {
+        if (bool(field('ln_dev')) && CV_OK) {
+            var ab = (+localStorage.getItem('ln_cv_ab') || 0) + 1;
+            localStorage.setItem('ln_cv_ab', ab);
+            CV_OK = ab % 2 === 0;
+            CV_AB = CV_OK ? 'cv on' : 'cv off';
+        }
+    } catch (e) {}
     function cvRow(row) {
         // measured closed (an open row is on screen anyway; it is measured when it closes)
         if (!CV_OK || !row || !row.parentNode || row.classList.contains('n-cv') || row.classList.contains('is-act') || row.closest('.n-dp, .n-eps')) return;
