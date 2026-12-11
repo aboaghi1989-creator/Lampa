@@ -7,16 +7,7 @@
          · long tasks: page work over 50 ms that held everything up;
          · where the time went: Lampa N's own functions, inclusive times.
        The result shows in a small box (bottom right) and in Settings → About. Nothing leaves the TV. */
-    // Dev mode A/B: every other start of Lampa loads YouTube's player at start as before, so the recorder can
-    // compare (shown in the box and in About)
     var PERF_AB = '';
-    try {
-        if (bool(field('ln_dev'))) {
-            var abN = (+localStorage.getItem('ln_ab') || 0) + 1;
-            localStorage.setItem('ln_ab', abN);
-            PERF_AB = abN % 2 ? 'yt at start' : 'yt lazy';
-        }
-    } catch (e) {}
     var PERF = {
         on: false, w: null, last: [], obs: null,
         init: function () {
@@ -134,7 +125,8 @@
             if (!PERF.on) return;
             if (PERF.w) PERF.done();
             PERF.open('open ' + screen);
-            PERF.close(8000);
+            PERF.close(PERF.first ? 8000 : 25000);
+            PERF.first = true;
         },
         done: function () {
             var w = PERF.w;

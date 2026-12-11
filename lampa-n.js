@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.00
+ * Lampa N v3.01
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.00';
+    var VERSION = '3.01';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -3443,7 +3443,7 @@
             this.p = new OwnPlayer('lnpv');
             // at start-up the TV is busy: plain videos can play at once, YouTube's heavy player (now only the fallback) loads a little later
             if (bool(field('ln_dd'))) this.p.ytDelay = 4000;
-            this.p.lazy = PERF_AB !== 'yt at start';
+            this.p.lazy = false; // measured on the TCL (3.00, A/B): no start-up gain, so YouTube's player loads as before
             this.p.mount(w.querySelector('.n-pv__in'));
         },
         usable: function () {
@@ -7881,16 +7881,7 @@
          \u00b7 long tasks: page work over 50 ms that held everything up;
          \u00b7 where the time went: Lampa N's own functions, inclusive times.
        The result shows in a small box (bottom right) and in Settings \u2192 About. Nothing leaves the TV. */
-    // Dev mode A/B: every other start of Lampa loads YouTube's player at start as before, so the recorder can
-    // compare (shown in the box and in About)
     var PERF_AB = '';
-    try {
-        if (bool(field('ln_dev'))) {
-            var abN = (+localStorage.getItem('ln_ab') || 0) + 1;
-            localStorage.setItem('ln_ab', abN);
-            PERF_AB = abN % 2 ? 'yt at start' : 'yt lazy';
-        }
-    } catch (e) {}
     var PERF = {
         on: false, w: null, last: [], obs: null,
         init: function () {
@@ -8008,7 +7999,8 @@
             if (!PERF.on) return;
             if (PERF.w) PERF.done();
             PERF.open('open ' + screen);
-            PERF.close(8000);
+            PERF.close(PERF.first ? 8000 : 25000);
+            PERF.first = true;
         },
         done: function () {
             var w = PERF.w;

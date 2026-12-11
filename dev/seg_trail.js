@@ -368,7 +368,7 @@
             this.p = new OwnPlayer('lnpv');
             // at start-up the TV is busy: plain videos can play at once, YouTube's heavy player (now only the fallback) loads a little later
             if (bool(field('ln_dd'))) this.p.ytDelay = 4000;
-            this.p.lazy = PERF_AB !== 'yt at start';
+            this.p.lazy = false; // measured on the TCL (3.00, A/B): no start-up gain, so YouTube's player loads as before
             this.p.mount(w.querySelector('.n-pv__in'));
         },
         usable: function () {
