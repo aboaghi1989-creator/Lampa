@@ -127,7 +127,7 @@
             var top = Object.keys(w.fn).map(function (k) { return [k, w.fn[k]]; }).sort(function (a, b) { return b[1].ms - a[1].ms; }).slice(0, 6)
                 .map(function (x) { return x[0] + ' ' + r(x[1].ms) + '/' + x[1].n + (x[1].max > 30 ? ' max ' + r(x[1].max) : ''); });
             var s = {
-                kind: w.kind + (w.keysIn ? '+keys' : '') + (CV_AB ? ' [' + CV_AB + ']' : ''), secs: ((performance.now() - w.t) / 1000).toFixed(1), keys: w.keys,
+                kind: w.kind + (w.keysIn ? '+keys' : ''), secs: ((performance.now() - w.t) / 1000).toFixed(1), keys: w.keys,
                 k2f: w.k2f.length ? r(pc(w.k2f, .5)) + '/' + r(pc(w.k2f, .95)) + '/' + r(Math.max.apply(null, w.k2f)) : '-',
                 wait: w.wait.length ? r(pc(w.wait, .5)) + '/' + r(pc(w.wait, .95)) : '-',
                 frames: fr.length + ' · ' + r(pc(fr, .5)) + '/' + r(pc(fr, .95)) + '/' + r(pc(fr, .99)) + ' · slow ' + Math.round(100 * slow / Math.max(1, fr.length)) + '%',

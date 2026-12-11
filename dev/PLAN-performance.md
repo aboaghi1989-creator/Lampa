@@ -53,6 +53,29 @@ P95 69 ms; 10 × Down 49% janky, P99 89 ms. Renderer 226 MB PSS, app 117 MB.
   **Work that can wait runs while the remote rests** (`whenFree`: 250 ms after the last key, one piece per frame):
   rows arriving (`lazyRow`), far rows drawn or emptied (`catBand`, one row per frame).
 
-## Results
+- 2.94: **moving off a trailer only pauses it**; YouTube unloads it 2.5 s later once the remote rests (`OwnPlayer.stop(quiet, soft)`, `PV.stop(true)` from `stopTile`/`stopHero`; a film, details or the screensaver still stop at once).
+- 2.96–2.97 tried **content-visibility on rows off screen** (a page layout 16 → 4 ms on the Mac). A/B on the
+  TCL, same steps, each way 3 times (Original and Netflix Reference): better 3 times, worse 3 times, no measurable
+  gain. **Removed in 2.98.**
+- Recorder (`dev/seg_perf.js`) also shows layout time apart ("layout before key / paint"), when each long task
+  happened and whose, and the trailer state. Script for the same steps every time: scratchpad `tvb.sh`
+  (restart, 60 s, Down×3, 12 s, Right×20, Down×10, Up×12).
 
-(after each fix, the same scenarios on the TCL)
+## Results (TCL, Home, same steps; key→frame and waited as P50/P95)
+
+| | 2.92 (before) | 2.97/2.98 Original | 2.97 Netflix Reference |
+|---|---|---|---|
+| 20 × Right | 179/269 ms, waited 426/705, 17 frames in 3.4 s, blocked 2.0 s | 22–53/191–231 ms, waited 227–279/303–350, 27–34 frames in 3.1–3.4 s, blocked 1.6 s | 134–372/302–571, waited 289–515 |
+| 10 × Down | 600/955 ms, waited **1479/2658**, **4 frames in 7 s**, blocked 5.8 s | 189–299/253–580 ms, waited 278–285/293–314, 9–23 frames in 3.1–3.2 s, blocked 1.6–2.5 s | 126–357/329–449, waited 278–504 |
+| 12 × Up | – | 353–416/470–520, waited 434–572 | 202–295/308–540, waited 181–345 |
+| our code per Right key | 37 ms | 9–12 ms (page drawn twice for 20 keys) | similar |
+| renderer memory | 226 MB | 192–201 MB | 189–201 MB |
+
+Still left (measured): YouTube's trailer frame takes 0.6–1.2 s of the same thread per burst (loading or pausing a
+trailer); one frame of style/layout after a focus change costs 100–300 ms on this TV; page opening still has
+6 s of long tasks in the first 8 s (Lampa itself and its other extensions start in the same thread).
+
+## Next (Tony's idea, 11 Dec)
+
+Switch off what Lampa N does not use in classic Lampa: extensions that slow the shared thread, Lampa's own
+background work. Measure each one first; keep MODS's and whatever gives FXpro and ManGo.
