@@ -207,7 +207,9 @@
     // cb(true) when the picture moves, cb(false) when it stops or fails
     OwnPlayer.prototype.load = function (video, opt, cb) {
         opt = opt || {};
-        this.stop(true);
+        this.stop(true, true);
+        this.parked = false;
+        clearTimeout(this.parkT);
         this.key = video.key;
         this.vurl = video.url || '';
         if (this.frame) this.frame.classList.toggle('is-direct', !!this.vurl);
@@ -243,10 +245,18 @@
         this.stop();
         if (cb) cb(false);
     };
-    OwnPlayer.prototype.stop = function (quiet) {
+    // soft: only pause now and unload once the remote rests (measured on the TCL: YouTube's stop holds the
+    // whole page 1.2-3.4 s, so the presses after it froze). A film or another page always stops at once.
+    OwnPlayer.prototype.stop = function (quiet, soft) {
         clearTimeout(this.wait);
         clearTimeout(this.reveal);
-        if (this.key) this.post('stop');
+        clearTimeout(this.parkT);
+        var me = this;
+        if (soft && this.key) {
+            this.post('pause');
+            this.parked = true;
+            this.parkT = setTimeout(function () { whenFree(function () { if (me.parked && !me.key) { me.parked = false; me.post('stop'); } }); }, 2500);
+        } else if (this.key || this.parked) { this.parked = false; this.post('stop'); }
         var cb = this.cb, was = this.playing;
         this.key = ''; this.cb = null; this.playing = false; this.pending = false; this.prepared = false;
         if (!quiet && cb && was) cb(false);
@@ -481,13 +491,13 @@
                 if (k !== last) { last = k; me.place(target); }
             }, 120);
         },
-        stop: function () {
+        stop: function (soft) {
             clearInterval(this.fol);
             if (this.owner) this.owner.classList.remove('is-play');
             if (NAPP.el) NAPP.el.classList.remove('n-over-play');
             this.owner = null;
             if (this.el) this.el.classList.remove('on');
-            if (this.p) this.p.stop(true);
+            if (this.p) this.p.stop(true, soft === true);
         }
     };
 

@@ -1,7 +1,7 @@
     function stopTile() {
         clearTimeout(NAPP.tileTimer);
         if (NAPP.tilePlayer) { stopPlayer(NAPP.tilePlayer, NAPP.tileEl); NAPP.tilePlayer = null; }
-        if (PV.owner && PV.owner === NAPP.tileEl) PV.stop();
+        if (PV.owner && PV.owner === NAPP.tileEl) PV.stop(true);
         NAPP.tileEl = null;
     }
 
@@ -587,7 +587,7 @@
         clearTimeout(NAPP.heroTimer);
         NAPP.heroTimer = null;
         if (NAPP.heroPlayer) { stopPlayer(NAPP.heroPlayer, NAPP.heroPlayer.owner); NAPP.heroPlayer = null; }
-        if (PV.owner && PV.owner.classList.contains('n-hero')) PV.stop();
+        if (PV.owner && PV.owner.classList.contains('n-hero')) PV.stop(true);
     }
 
     function startHero(hero, d) {
