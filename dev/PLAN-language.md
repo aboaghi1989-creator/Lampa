@@ -34,3 +34,9 @@
 - The older real-Lampa tests (r1–r8) run in English with Sound language Russian (`real.py`), as they were written for the Russian dub.
 
 Open: which sound the TVs already in use get (they are on an English interface and watch Russian dubs).
+
+## Released: 2.88–2.90 (11 Dec)
+- 2.88 on main with player 1.6. Tony: TVs that already had Lampa N keep Russian sound (done once at start, `ln_audio_m`).
+- 2.89: Lampa's Android app restarts itself when the language change is announced; now written quietly, switch in place. 2.90: Settings choice names remade before the screen.
+- Seen on the TCL: Continue watching titles follow the language, Settings and Home in Russian and back in English without a restart, Sound language Русский kept.
+- Not seen yet: Google TV Chromecast, Fire TV; a film actually playing with English sound on the TV (the Mac test checks what is sent to the player).

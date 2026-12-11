@@ -44,7 +44,19 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v2.87 + the native player 1.5, 11 Dec 2026) — read this first
+## State (v2.90 + the native player 1.6, 11 Dec 2026) — read this first
+
+**2.89–2.90:** on the TCL a language change announced through Lampa.Storage made Lampa's Android app restart itself (~20 s, back on Home). `LANG.set` now writes `language`/`tmdb_lang` quietly (`Storage.set(…, true)`, as Lampa's own menu does): the switch happens in place on the TV (seen both ways). Should Lampa restart anyway, `ln_lang_back` reopens Settings on the Language row. The Settings choices' names are remade before the screen (`LANG.redo.unshift`). Seen on the TCL: English ↔ Русский in place, all values translated, Sound language kept at Русский there.
+
+
+**2.88–2.90 (11 Dec): language system** (Tony's "GLOBAL LANGUAGE & MULTILINGUAL CONTENT SYSTEM" request). Audit, design and status: `dev/PLAN-language.md`; test `dev/test/r9.py`.
+- `LANG` in base.js is the one place for the language: it is Lampa's own `language` setting (so Lampa, MODS's and Lampa N agree, kept across restarts). `L(ru, en)` picks through it; another language = `LANG.list` + `LANG.dict[code]` keyed by the English text. `window.lampaN = { lang, tmdb }`.
+- Settings → **Language & look** → **Language / Язык** (first row): switches at once (sets `language` + `tmdb_lang`, empties TMDB/trailer memory and the hero list, rebuilds top bar and screen, no restart).
+- Film data in that language; missing descriptions / foreign-alphabet titles filled from English (`enGaps`/`enFill` in seg_head); saved-list tiles re-read (`relang`); details shows "Original title".
+- Settings → Watching → **Sound language** (`ln_audio`: same / ru / en / orig). Player `lang` = [it, film's own language, other]; English/Original prefer "Original/ENG" versions. **TVs that had Lampa N before 2.88 were set to Russian sound once (Tony's decision, `ln_audio_m`)**; new TVs follow the Language.
+- Subtitles follow Lampa's `subtitles_start` / `subtitles_lang` (player 1.6: `subsOn`, `subLang`, `subIs`).
+- Real-Lampa tests (real.py) set the language once per run and Sound language Russian for r1–r8.
+
 
 **2.87 (11 Dec): category buttons placed as Tony decided**, from his video (IMG_5677.MOV, checked every 0.5 s; frames sheets in the session scratchpad): Netflix shows the button row on Home only, 7 s in, under "Top 10 films today" and above "Only on Netflix"; its Series (1:28–2:12) and Films (2:13–2:27) tabs show none. Tony's decision: **Home = films and series together, Films = film categories only, Series = series categories only** (`catChips(scroll, 'all'|'m'|'t')`, `catPage(c, kind)`; a page from Films has only film rows). Home with the catalogue on follows the video: hero, Top 10 series, Continue watching, Coming soon, Top 10 films, buttons, Only on Netflix, My list, then the rest (UltraHD 4K and Games have no data in Lampa). Films/Series: buttons under their Top 10. Back from a category page goes to the tab it came from, focus on the same button (waits for the rows above to load). Each button has its own lettering (`CAT_LOOK`, free Google fonts with Cyrillic loaded once as a `text=` subset, `catFonts`); buttons bigger and lighter like the video. **Bigger catalogue is ON by default for every TV** (Tony, 11 Dec). measure.py measures with it off (the classic rows). r8 covers all of this.
 
