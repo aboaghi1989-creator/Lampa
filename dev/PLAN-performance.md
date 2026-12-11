@@ -210,7 +210,7 @@ and web-page (CORS) answers, so EMBER and the clients' TVs are never touched. Ca
 its address is readable — per-address limits and a daily cap protect the quota. Tony signs in to Cloudflare on the Mac
 (`npx wrangler login`) and puts the keys himself (`wrangler secret put`); I never see or handle a key.
 
-## Big idea — native Lampa N app, Lampa finds the films out of sight (Tony loves it, 11 Dec; research first, wait for his go)
+## Big idea — native Lampa N app, Lampa finds the films out of sight (Tony loves it, 11 Dec; LATER, after the lists above are finished — Tony's order)
 
 Browsing as a real Android app (like EMBER: native drawing, never loading, smooth on 2 GB); on Play it asks Lampa,
 out of sight, to find the film through MODS's and plays it in our player. MODS's stays inside Lampa (its code and VIP
