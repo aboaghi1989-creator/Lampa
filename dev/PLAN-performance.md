@@ -119,8 +119,9 @@ already there when he arrives.
    limit only for 2 GB TVs like the TCL (`bigTv()` decides); stronger TVs Tony adds later get a bigger limit or
    none (Tony, 11 Dec). Scrolling then only slides ready pictures in. (3.03 loads far rows' pictures only
    3 rows away: fast Down could catch a tile without its picture.)
-3. **Fewer rows at first** (start-up is ~15 s busy of the first 25 s): build the visible rows plus a few, the rest one
-   by one while the remote rests or ahead of the focus. Only if a row is never seen appearing. Measure A/B per start.
+3. ~~Fewer rows at first~~ — **removed (Tony, 11 Dec):** fast Down right after start would either slow every press
+   (rows built on the move, ~45 ms each on the TCL) or run past the built rows (an empty space). 3.03 already took
+   the far rows' pictures out of start-up.
 4. Check every screen against the rule (details, episodes, search, New & popular, My list, category pages).
 5. **Lighter tiles (from Netflix's Gibbon: few properties per element).** A tile is now ~10 page elements (picture,
    poster, video box, shade, name, badges, strip, TOP mark, tick, progress); make it ~3 with fixed sizes, so each key
