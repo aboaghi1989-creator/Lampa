@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.91
+ * Lampa N v2.92
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.91';
+    var VERSION = '2.92';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -7830,7 +7830,12 @@
                 PERF.obs = new PerformanceObserver(function (l) {
                     var w = PERF.w;
                     if (!w) return;
-                    l.getEntries().forEach(function (x) { w.long.push(x.duration); });
+                    l.getEntries().forEach(function (x) {
+                        w.long.push(x.duration);
+                        // whose work it was: our page ('self') or a frame inside it (the trailer player)
+                        var a = x.attribution && x.attribution[0], who = (x.name || '?') + (a && a.containerSrc ? ' ' + String(a.containerSrc).replace(/^https?:\/\/([^\/]+).*/, '$1') : '');
+                        w.who[who] = (w.who[who] || 0) + x.duration;
+                    });
                 });
                 PERF.obs.observe({ entryTypes: ['longtask'] });
             } catch (e) {}
@@ -7880,7 +7885,7 @@
         open: function (kind) {
             if (PERF.w && (PERF.w.kind === kind || kind === 'keys')) { if (kind === 'keys' && PERF.w.kind !== 'keys') PERF.w.keysIn = true; return PERF.w; }
             if (PERF.w) PERF.done();
-            var w = PERF.w = { kind: kind, t: performance.now(), keys: 0, wait: [], k2f: [], frames: [], long: [], fn: {} };
+            var w = PERF.w = { kind: kind, t: performance.now(), keys: 0, wait: [], k2f: [], frames: [], long: [], fn: {}, who: {} };
             var last = 0;
             (function tick(ts) {
                 if (PERF.w !== w) return;
@@ -7916,13 +7921,15 @@
                 wait: w.wait.length ? r(pc(w.wait, .5)) + '/' + r(pc(w.wait, .95)) : '-',
                 frames: fr.length + ' \u00b7 ' + r(pc(fr, .5)) + '/' + r(pc(fr, .95)) + '/' + r(pc(fr, .99)) + ' \u00b7 slow ' + Math.round(100 * slow / Math.max(1, fr.length)) + '%',
                 long: w.long.length + ' \u00b7 ' + r(w.long.reduce(function (a, b) { return a + b; }, 0)) + ' ms \u00b7 max ' + r(w.long.length ? Math.max.apply(null, w.long) : 0),
-                top: top, mem: mem
+                top: top, mem: mem, dom: document.getElementsByTagName('*').length, rows: NAPP.view ? NAPP.view.querySelectorAll('.n-row').length : 0,
+                imgs: NAPP.view ? NAPP.view.querySelectorAll('img[src]').length : 0, tr: (NAPP.el && NAPP.el.querySelector('.is-play')) ? 'trailer on' : 'no trailer',
+                who: Object.keys(w.who).map(function (k) { return k + ' ' + r(w.who[k]); }).join(', ')
             };
             PERF.last.unshift(s);
             PERF.last = PERF.last.slice(0, 8);
             if (PERF.box) {
                 PERF.box.innerHTML = PERF.last.slice(0, 3).map(function (x) {
-                    return '<div><b>' + esc(x.kind) + '</b> ' + x.secs + ' s \u00b7 keys ' + x.keys + ' \u00b7 key\u2192frame ' + x.k2f + ' \u00b7 waited ' + x.wait + '<br>frames ' + x.frames + ' \u00b7 long ' + x.long + ' \u00b7 heap ' + x.mem + ' MB<br>' + esc(x.top.join(' \u00b7 ')) + '</div>';
+                    return '<div><b>' + esc(x.kind) + '</b> ' + x.secs + ' s \u00b7 keys ' + x.keys + ' \u00b7 key\u2192frame ' + x.k2f + ' \u00b7 waited ' + x.wait + '<br>frames ' + x.frames + ' \u00b7 long ' + x.long + ' \u00b7 heap ' + x.mem + ' MB<br>page ' + x.dom + ' el \u00b7 ' + x.rows + ' rows \u00b7 ' + x.imgs + ' pics \u00b7 ' + x.tr + (x.who ? ' \u00b7 long by ' + esc(x.who) : '') + '<br>' + esc(x.top.join(' \u00b7 ')) + '</div>';
                 }).join('');
             }
         },
