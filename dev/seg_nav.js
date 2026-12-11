@@ -291,7 +291,7 @@
             return false;
         }
         if (dir === 'left' || dir === 'right') {
-            var step = rowStep(cur, dir);
+            var step = rowStep(cur, dir) || catWrap(cur, dir);
             if (step) { setFocus(step); return true; }
             if (cur.closest('.n-row__track')) return false;
             var sec0 = cur.closest('.n-sec');
@@ -342,6 +342,8 @@
         // Settings: Back goes straight home
         if (NAPP.screen === 'settings') return go('home');
         var cur = NAPP.focusEl;
+        // a category page: Back from its top goes home, to the category's button
+        if (NAPP.screen === 'cat' && (!cur || inNav(cur) || !cur.closest('.n-row'))) return go('home');
         if (cur && !inNav(cur)) {
             var secs = sections(NAPP.view);
             var sec = cur.closest('.n-sec');

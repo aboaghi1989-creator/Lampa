@@ -670,6 +670,7 @@
     SCREENS.home = function () {
         var scroll = pageScroll();
         heroFrom(scroll, 'trending/all/day');
+        if (catOn()) catChips(scroll);
         var hist = listCards('history');
         if (hist.length) scroll.appendChild(makeRow(L('Продолжить просмотр', 'Continue watching'), hist.slice(0, 20)));
         lazyRow(scroll, L('Скоро', 'Coming soon'), 'movie/upcoming', {
@@ -710,6 +711,7 @@
     }
 
     SCREENS.movies = function () { genreScreen('movies'); };
+    SCREENS.cat = function () { catScreen(); };
     SCREENS.series = function () { genreScreen('series'); };
 
     SCREENS.mylist = function () {

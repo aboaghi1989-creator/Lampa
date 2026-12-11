@@ -118,7 +118,7 @@
         }
         if (r.k !== 'mix') return one(r.p, r.k === 't' ? 'tv' : r.k === 'm' ? 'movie' : '');
         // films and series together, the most watched first, one page of each at a time
-        var fm = one(catDisc(false, r.p), 'movie'), fs = one(catDisc(true, r.p), 'tv');
+        var fm = one(catDisc(false, r.pm || r.p), 'movie'), fs = one(catDisc(true, r.pt || r.p), 'tv');
         return function (page, cb) {
             var a = null, b = null, left = 2;
             function done() {
@@ -295,4 +295,137 @@
         var sec = NAPP.focusEl.closest('.n-sec'), kids = scroll.children, at = -1;
         for (var i = 0; i < kids.length; i++) if (kids[i] === sec) at = i;
         if (at >= 0 && kids.length - 1 - at < CAT.ahead) catAddRows(scroll, CAT.batch);
+    }
+
+    /* ── categories: the button row under the hero on Home (Netflix: Holidays, Thrillers, Action…) ──
+       Each opens its own page: that category's films and series, as on Films / Series. m / t: the TMDB discover
+       query for films / series (null: TMDB has nothing of that kind). */
+    var CATS = [
+        { ru: 'Новое и популярное', en: 'New & popular', go: 'new' },
+        { ru: 'Праздники', en: 'Holidays', m: 'with_keywords=207317', t: 'with_keywords=207317' },
+        { ru: 'Триллеры', en: 'Thrillers', m: 'with_genres=53', t: 'with_genres=9648' },
+        { ru: 'Экшен', en: 'Action', m: 'with_genres=28', t: 'with_genres=10759' },
+        { ru: 'О преступлениях', en: 'Crime', m: 'with_genres=80', t: 'with_genres=80' },
+        { ru: 'Драмы', en: 'Dramas', m: 'with_genres=18', t: 'with_genres=18' },
+        { ru: 'Фэнтези', en: 'Fantasy', m: 'with_genres=14', t: 'with_genres=10765' },
+        { ru: 'Научная фантастика', en: 'Sci-fi', m: 'with_genres=878', t: 'with_genres=10765' },
+        { ru: 'Ужасы', en: 'Horror', m: 'with_genres=27', t: null },
+        { ru: 'Документалистика', en: 'Documentaries', m: 'with_genres=99', t: 'with_genres=99' },
+        { ru: 'Комедии', en: 'Comedies', m: 'with_genres=35', t: 'with_genres=35' },
+        { ru: 'Стендап', en: 'Stand-up', m: 'with_keywords=9716', t: 'with_keywords=9716' },
+        { ru: 'Романтика', en: 'Romance', m: 'with_genres=10749', t: 'with_keywords=9840' },
+        { ru: 'Семейное кино', en: 'Family', m: 'with_genres=10751', t: 'with_genres=10751' },
+        { ru: 'Анимация', en: 'Animation', m: 'with_genres=16', t: 'with_genres=16' },
+        { ru: 'Аниме', en: 'Anime', m: 'with_genres=16&with_original_language=ja', t: 'with_genres=16&with_original_language=ja' },
+        { ru: 'Реалити', en: 'Reality', m: null, t: 'with_genres=10764' },
+        { ru: 'Детям', en: 'Kids', m: 'with_genres=10751,16', t: 'with_genres=10762' },
+        { ru: 'По любимым книгам', en: 'Based on books', m: 'with_keywords=818', t: 'with_keywords=818' },
+        { ru: 'Реальные истории', en: 'True stories', m: 'with_keywords=9672', t: 'with_keywords=9672' },
+        { ru: 'Супергерои', en: 'Superheroes', m: 'with_keywords=9715', t: 'with_keywords=9715' },
+        { ru: 'Детективы', en: 'Mysteries', m: 'with_genres=9648', t: 'with_genres=9648' },
+        { ru: 'Приключения', en: 'Adventure', m: 'with_genres=12', t: 'with_genres=10759' },
+        { ru: 'Военные', en: 'War', m: 'with_genres=10752', t: 'with_genres=10768' },
+        { ru: 'Исторические', en: 'History', m: 'with_genres=36', t: null },
+        { ru: 'Вестерны', en: 'Westerns', m: 'with_genres=37', t: 'with_genres=37' },
+        { ru: 'Музыка и мюзиклы', en: 'Music & musicals', m: 'with_genres=10402', t: null },
+        { ru: 'Российское', en: 'Russian', m: 'with_original_language=ru', t: 'with_original_language=ru' },
+        { ru: 'Корейское', en: 'Korean', m: 'with_original_language=ko', t: 'with_original_language=ko' }
+    ];
+
+    // the rows of one category's page
+    function catPage(c) {
+        var out = [], m = c.m, t = c.t;
+        function both(ru, en, qm, qt) {
+            if (m && t) out.push({ ru: ru, en: en, k: 'mix', pm: m + '&' + qm, pt: t + '&' + (qt || qm) });
+            else if (m) out.push(R(ru, en, 'm', catDisc(false, m + '&' + qm)));
+            else if (t) out.push(R(ru, en, 't', catDisc(true, t + '&' + (qt || qm))));
+        }
+        if (m) out.push(R('Фильмы', 'Films', 'm', catDisc(false, m + '&sort_by=popularity.desc&vote_count.gte=50')));
+        if (t) out.push(R('Сериалы', 'Series', 't', catDisc(true, t + '&sort_by=popularity.desc&vote_count.gte=20')));
+        if (m) out.push(R('Новые фильмы', 'New films', 'm', catDisc(false, m + '&sort_by=popularity.desc&primary_release_date.gte=' + isoDay(-150) + '&primary_release_date.lte=' + isoDay(0))));
+        if (t) out.push(R('Новые сериалы', 'New series', 't', catDisc(true, t + '&sort_by=popularity.desc&first_air_date.gte=' + isoDay(-240) + '&first_air_date.lte=' + isoDay(0))));
+        if (m) out.push(R('Фильмы с высоким рейтингом', 'Highest rated films', 'm', catDisc(false, m + '&sort_by=vote_average.desc&vote_count.gte=300')));
+        if (t) out.push(R('Сериалы с высоким рейтингом', 'Highest rated series', 't', catDisc(true, t + '&sort_by=vote_average.desc&vote_count.gte=150')));
+        CAT_SVC.forEach(function (s) { both('На ' + s[1], 'On ' + s[1], catProv(s[0]) + '&sort_by=popularity.desc'); });
+        if (m) out.push(R('Вы могли пропустить', 'You might have missed', 'm', catDisc(false, m + '&sort_by=vote_average.desc&vote_count.gte=80&vote_count.lte=700')));
+        CAT_DECADES.forEach(function (y) {
+            if (m) out.push(R('Фильмы ' + (y >= 2000 ? y : y % 100) + '-х', 'Films of the ' + (y >= 2000 ? y : y % 100) + 's', 'm', catDisc(false, m + '&sort_by=popularity.desc&vote_count.gte=30&' + catYears(y, false))));
+            if (t && y >= 1990) out.push(R('Сериалы ' + (y >= 2000 ? y : y % 100) + '-х', 'Series of the ' + (y >= 2000 ? y : y % 100) + 's', 't', catDisc(true, t + '&sort_by=popularity.desc&vote_count.gte=10&' + catYears(y, true))));
+        });
+        return out;
+    }
+
+    // the category page (opened from a button; Back returns to that button)
+    function catScreen() {
+        var c = NAPP.catNow;
+        if (!c) return SCREENS.home();
+        var scroll = pageScroll();
+        var h = document.createElement('div');
+        h.className = 'n-catpage__h';
+        h.textContent = L(c.ru, c.en);
+        scroll.appendChild(h);
+        heroFrom(scroll, c.m ? catDisc(false, 'sort_by=popularity.desc&vote_count.gte=100&' + c.m) : catDisc(true, 'sort_by=popularity.desc&vote_count.gte=50&' + c.t), !c.m);
+        scroll.n_feed = { list: catPage(c), at: 0, screen: 'cat' };
+        catAddRows(scroll, CAT.batch);
+    }
+
+    // the button row: the focus stays in the first place and the buttons slide; the row goes round for ever
+    function catChips(scroll) {
+        var sec = document.createElement('section');
+        sec.className = 'n-sec n-cats';
+        sec.innerHTML = '<div class="n-cats__clip"><div class="n-row__track n-cats__track"></div></div>';
+        var track = sec.querySelector('.n-cats__track');
+        // two copies, so the row can go round without an end in sight
+        [0, 1].forEach(function (copy) {
+            CATS.forEach(function (c, i) {
+                var el = document.createElement('div');
+                el.className = 'n-cat n-f';
+                el.innerHTML = '<span>' + esc(L(c.ru, c.en)) + '</span>';
+                el.n_cat = i;
+                $(el).on('n:focus', function () { catSlide(track, el); });
+                $(el).on('n:enter', function () {
+                    NAPP.catBack = i;
+                    if (c.go) return go(c.go);
+                    NAPP.catNow = c;
+                    go('cat');
+                });
+                track.appendChild(el);
+            });
+        });
+        scroll.appendChild(sec);
+        // back from a category: the focus returns to its button
+        if (NAPP.catBack != null) {
+            var want = track.children[NAPP.catBack], tries = 0;
+            NAPP.catBack = null;
+            (function put() {
+                if (!NAPP.view || !NAPP.view.contains(want)) return;
+                if (NAPP.focusEl && NAPP.view.contains(NAPP.focusEl) || ++tries > 30) { NAPP.wantFocus = false; setFocus(want); return; }
+                setTimeout(put, 100);
+            })();
+        }
+        return sec;
+    }
+
+    function catSlide(track, el, quiet) {
+        if (quiet) track.style.transition = 'none';
+        track.style.transform = 'translateX(' + (-(el.offsetLeft - track.firstChild.offsetLeft)) + 'px)';
+        if (quiet) { void track.offsetWidth; track.style.transition = ''; }
+        // in the second copy: back to the same button in the first one once the slide has ended (nothing moves on screen)
+        var n = CATS.length, items = track.children, at = Array.prototype.indexOf.call(items, el);
+        clearTimeout(track.n_t);
+        if (at >= n) track.n_t = setTimeout(function () {
+            if (NAPP.focusEl !== el) return;
+            var twin = items[at - n];
+            catSlide(track, twin, true);
+            setFocus(twin, true);
+        }, 320);
+    }
+
+    // left from the first button: jump to its twin in the second copy (no movement), then step left as usual
+    function catWrap(cur, dir) {
+        if (!cur.classList.contains('n-cat')) return null;
+        var track = cur.parentNode, items = track.children, n = CATS.length, at = Array.prototype.indexOf.call(items, cur);
+        if (dir === 'left' && at === 0) { catSlide(track, items[n], true); return items[n - 1]; }
+        if (dir === 'right' && at === items.length - 1) return items[n];
+        return null;
     }
