@@ -115,8 +115,9 @@ already there when he arrives.
    and download + decode its picture; the tab then opens with it at once (as Home already does at start-up).
 2. **Surface cache (Netflix idea, replaces "row pictures ahead").** Pictures are kept on the TV (IndexedDB `PIC`,
    ~300 MB) but only downloaded, not unpacked. Unpack (`Image.decode()`) the pictures of the rows near the focus and
-   the other tabs' big pictures before they can come on screen; keep a fixed-size set of unpacked pictures sized for a
-   2 GB TV, dropping the furthest. Scrolling then only slides ready pictures in. (3.03 loads far rows' pictures only
+   the other tabs' big pictures before they can come on screen; keep a fixed-size set of unpacked pictures, **sized per device**: the small
+   limit only for 2 GB TVs like the TCL (`bigTv()` decides); stronger TVs Tony adds later get a bigger limit or
+   none (Tony, 11 Dec). Scrolling then only slides ready pictures in. (3.03 loads far rows' pictures only
    3 rows away: fast Down could catch a tile without its picture.)
 3. **Fewer rows at first** (start-up is ~15 s busy of the first 25 s): build the visible rows plus a few, the rest one
    by one while the remote rests or ahead of the focus. Only if a row is never seen appearing. Measure A/B per start.
