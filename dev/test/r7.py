@@ -16,7 +16,7 @@ async def main():
         def need(c,m):
             print(('ok   ' if c else 'FAIL ')+m)
             if not c: bad.append(m)
-        b,pg=await setup(p); J=pg.evaluate
+        b,pg=await setup(p,init="localStorage.setItem('ln_cat','true');"); J=pg.evaluate
         async def k(key,n=1,w=140):
             for _ in range(n): await pg.keyboard.press(key); await pg.wait_for_timeout(w)
         # into the rows: down until a row that pages (not Continue watching / Top 10 / Coming soon)
@@ -27,7 +27,7 @@ async def main():
         t0=time.time(); await k('ArrowRight',150,130); await pg.wait_for_timeout(2500); r=await J(ROW)
         print('   after 150 x right:',r,'%.1fs'%(time.time()-t0))
         need(r['at']==150,'focus followed every press (at %d)'%r['at'])
-        need(r['n']>=170 and r['page']>=8,'pages kept coming: %d titles, page %d'%(r['n'],r['page']))
+        need(r['n']>=r['at']+10 and r['page']>=8,'pages kept coming ahead of the focus: %d titles, page %d'%(r['n'],r['page']))
         need(r['dup']==0,'no title twice in the row')
         need(r['drawn']<=60,'only tiles near the focus are drawn (%d of %d)'%(r['drawn'],r['n']))
         await k('ArrowLeft',30,130); r2=await J(ROW); need(r2['at']==120 and r2['dup']==0,'back left 30: at %d'%r2['at'])

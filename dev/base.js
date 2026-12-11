@@ -153,6 +153,8 @@
             ln_new_badge_d: { ru: '\u041d\u0430 \u043f\u043e\u0441\u0442\u0435\u0440\u0430\u0445 \u0432\u044b\u0448\u0435\u0434\u0448\u0438\u0445 \u0437\u0430 \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0435 2 \u043d\u0435\u0434\u0435\u043b\u0438', en: 'On posters released in the last 2 weeks' },
             ln_color_keys: { ru: '\u0426\u0432\u0435\u0442\u043d\u044b\u0435 \u043a\u043d\u043e\u043f\u043a\u0438 \u043f\u0443\u043b\u044c\u0442\u0430', en: 'Remote colour buttons' },
             ln_color_keys_d: { ru: '\u0417\u0435\u043b\u0451\u043d\u0430\u044f \u2014 \u0442\u0440\u0435\u0439\u043b\u0435\u0440, \u0436\u0451\u043b\u0442\u0430\u044f \u2014 \u0437\u0430\u043a\u043b\u0430\u0434\u043a\u0430, \u0441\u0438\u043d\u044f\u044f \u2014 \u0440\u0435\u0436\u0438\u043c \u043a\u0438\u043d\u043e, \u043a\u0440\u0430\u0441\u043d\u0430\u044f \u2014 \u043d\u0430\u0432\u0435\u0440\u0445', en: 'Green trailer, yellow bookmark, blue cinema mode, red back to top' },
+            ln_cat: { ru: 'Большой каталог', en: 'Bigger catalogue' },
+            ln_cat_d: { ru: 'Намного больше рядов на главной, в фильмах и сериалах (Netflix, Prime Video, Apple TV+, жанры, десятилетия…); ряды не кончаются ни вправо, ни вниз. Меняется при следующем открытии страницы.', en: 'Many more rows on Home, Films and Series (Netflix, Prime Video, Apple TV+, genres, decades…); rows never end, to the right or downwards. Takes effect the next time a page opens.' },
             ln_moods: { ru: '\u041f\u043e\u0434\u0431\u043e\u0440\u043a\u0438 \u043f\u043e \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043d\u0438\u044e', en: 'Mood rows' },
             ln_moods_d: { ru: '\u0420\u044f\u0434\u044b \u043d\u0430 \u0433\u043b\u0430\u0432\u043d\u043e\u0439: \u0414\u043e\u0436\u0434\u043b\u0438\u0432\u044b\u0439 \u0432\u0435\u0447\u0435\u0440, \u0421\u043c\u0435\u0448\u043d\u043e \u0434\u043e \u0441\u043b\u0451\u0437 \u0438 \u0434\u0440\u0443\u0433\u0438\u0435', en: 'Home rows: Rainy evening, Laugh out loud and more' },
             ln_preview: { ru: '\u041f\u0440\u0435\u0432\u044c\u044e \u0442\u0440\u0435\u0439\u043b\u0435\u0440\u0430 \u043d\u0430 \u043f\u043e\u0441\u0442\u0435\u0440\u0435', en: 'Trailer preview on posters' },
@@ -3413,6 +3415,7 @@
         param('ln_top10', 'trigger', true, 'ln_top10', 'ln_top10_d');
         param('ln_best_month', 'trigger', true, 'ln_best_month', 'ln_best_month_d');
         param('ln_moods', 'trigger', true, 'ln_moods', 'ln_moods_d');
+        param('ln_cat', 'trigger', false, 'ln_cat', 'ln_cat_d');
 
         param('ln_turbo', 'trigger', false, 'ln_turbo', 'ln_turbo_descr', null, function () { setTurbo(bool(field('ln_turbo'))); });
         param('ln_rating_colors', 'trigger', true, 'ln_rating_colors', 'ln_rating_descr');

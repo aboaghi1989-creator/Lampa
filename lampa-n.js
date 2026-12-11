@@ -1,5 +1,5 @@
 /*!
- * Lampa N v2.83
+ * Lampa N v2.84
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '2.83';
+    var VERSION = '2.84';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -153,6 +153,8 @@
             ln_new_badge_d: { ru: '\u041d\u0430 \u043f\u043e\u0441\u0442\u0435\u0440\u0430\u0445 \u0432\u044b\u0448\u0435\u0434\u0448\u0438\u0445 \u0437\u0430 \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0435 2 \u043d\u0435\u0434\u0435\u043b\u0438', en: 'On posters released in the last 2 weeks' },
             ln_color_keys: { ru: '\u0426\u0432\u0435\u0442\u043d\u044b\u0435 \u043a\u043d\u043e\u043f\u043a\u0438 \u043f\u0443\u043b\u044c\u0442\u0430', en: 'Remote colour buttons' },
             ln_color_keys_d: { ru: '\u0417\u0435\u043b\u0451\u043d\u0430\u044f \u2014 \u0442\u0440\u0435\u0439\u043b\u0435\u0440, \u0436\u0451\u043b\u0442\u0430\u044f \u2014 \u0437\u0430\u043a\u043b\u0430\u0434\u043a\u0430, \u0441\u0438\u043d\u044f\u044f \u2014 \u0440\u0435\u0436\u0438\u043c \u043a\u0438\u043d\u043e, \u043a\u0440\u0430\u0441\u043d\u0430\u044f \u2014 \u043d\u0430\u0432\u0435\u0440\u0445', en: 'Green trailer, yellow bookmark, blue cinema mode, red back to top' },
+            ln_cat: { ru: '\u0411\u043e\u043b\u044c\u0448\u043e\u0439 \u043a\u0430\u0442\u0430\u043b\u043e\u0433', en: 'Bigger catalogue' },
+            ln_cat_d: { ru: '\u041d\u0430\u043c\u043d\u043e\u0433\u043e \u0431\u043e\u043b\u044c\u0448\u0435 \u0440\u044f\u0434\u043e\u0432 \u043d\u0430 \u0433\u043b\u0430\u0432\u043d\u043e\u0439, \u0432 \u0444\u0438\u043b\u044c\u043c\u0430\u0445 \u0438 \u0441\u0435\u0440\u0438\u0430\u043b\u0430\u0445 (Netflix, Prime Video, Apple TV+, \u0436\u0430\u043d\u0440\u044b, \u0434\u0435\u0441\u044f\u0442\u0438\u043b\u0435\u0442\u0438\u044f\u2026); \u0440\u044f\u0434\u044b \u043d\u0435 \u043a\u043e\u043d\u0447\u0430\u044e\u0442\u0441\u044f \u043d\u0438 \u0432\u043f\u0440\u0430\u0432\u043e, \u043d\u0438 \u0432\u043d\u0438\u0437. \u041c\u0435\u043d\u044f\u0435\u0442\u0441\u044f \u043f\u0440\u0438 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0435\u043c \u043e\u0442\u043a\u0440\u044b\u0442\u0438\u0438 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u044b.', en: 'Many more rows on Home, Films and Series (Netflix, Prime Video, Apple TV+, genres, decades\u2026); rows never end, to the right or downwards. Takes effect the next time a page opens.' },
             ln_moods: { ru: '\u041f\u043e\u0434\u0431\u043e\u0440\u043a\u0438 \u043f\u043e \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043d\u0438\u044e', en: 'Mood rows' },
             ln_moods_d: { ru: '\u0420\u044f\u0434\u044b \u043d\u0430 \u0433\u043b\u0430\u0432\u043d\u043e\u0439: \u0414\u043e\u0436\u0434\u043b\u0438\u0432\u044b\u0439 \u0432\u0435\u0447\u0435\u0440, \u0421\u043c\u0435\u0448\u043d\u043e \u0434\u043e \u0441\u043b\u0451\u0437 \u0438 \u0434\u0440\u0443\u0433\u0438\u0435', en: 'Home rows: Rainy evening, Laugh out loud and more' },
             ln_preview: { ru: '\u041f\u0440\u0435\u0432\u044c\u044e \u0442\u0440\u0435\u0439\u043b\u0435\u0440\u0430 \u043d\u0430 \u043f\u043e\u0441\u0442\u0435\u0440\u0435', en: 'Trailer preview on posters' },
@@ -3917,7 +3919,7 @@
         holder.className = 'n-hold';
         parent.appendChild(holder);
         // a row of a list with more pages goes on to the right (catalogue, seg_cat); Top 10 and own lists do not
-        var paged = !opt.rank && !opt.load;
+        var paged = catOn() && !opt.rank && !opt.load;
         var fetch = opt.pager || function (page, f) { tmdb(page > 1 ? path + (path.indexOf('?') >= 0 ? '&' : '?') + 'page=' + page : path, f); };
         function clean(j) {
             var res = ((j && j.results) || []).filter(function (r) { return r && r.id && r.backdrop_path && r.media_type !== 'person'; });
@@ -4236,7 +4238,7 @@
         ['trailers', '\u0422\u0440\u0435\u0439\u043b\u0435\u0440\u044b', 'Trailers', '\u041a\u0430\u043a \u0438\u0433\u0440\u0430\u044e\u0442 \u0442\u0440\u0435\u0439\u043b\u0435\u0440\u044b \u043d\u0430 \u0433\u043b\u0430\u0432\u043d\u043e\u0439, \u0432 \u043f\u043b\u0438\u0442\u043a\u0430\u0445 \u0438 \u0432 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0435.', 'How trailers play on the home screen, on tiles and on the details screen.',
             ['ln_bg_trailer', 'ln_expand_trailer', 'ln_tr_next', 'ln_tr_sound', 'ln_trailer_lang', 'ln_dd', 'ln_yt_search']],
         ['home', '\u0413\u043b\u0430\u0432\u043d\u0430\u044f', 'Home rows', '\u0427\u0442\u043e \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u043d\u0430 \u0433\u043b\u0430\u0432\u043d\u043e\u0439.', 'What the home screen shows.',
-            ['ln_app', 'ln_top10', 'ln_best_month', 'ln_moods', 'ln_saver']],
+            ['ln_app', 'ln_cat', 'ln_top10', 'ln_best_month', 'ln_moods', 'ln_saver']],
         ['details', '\u041a\u0430\u0440\u0442\u043e\u0447\u043a\u0430', 'Details screen', '\u0427\u0442\u043e \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u0432 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0435 \u0444\u0438\u043b\u044c\u043c\u0430 \u0438\u043b\u0438 \u0441\u0435\u0440\u0438\u0430\u043b\u0430.', 'What the details screen shows.',
             ['ln_ends_at', 'ln_new_episode']],
         ['watch', '\u041f\u0440\u043e\u0441\u043c\u043e\u0442\u0440', 'Watching', '\u041a\u0443\u0434\u0430 \u0432\u0435\u0434\u0451\u0442 \u043a\u043d\u043e\u043f\u043a\u0430 \u00ab\u0421\u043c\u043e\u0442\u0440\u0435\u0442\u044c\u00bb \u0438 \u0441\u0435\u0440\u0438\u044f \u0432 \u0441\u043f\u0438\u0441\u043a\u0435 \u044d\u043f\u0438\u0437\u043e\u0434\u043e\u0432.', 'Where Play and an episode in the episode list take you.',
@@ -4490,7 +4492,10 @@
     function catKey(d) { return (isTv(d) ? 'tv' : 'movie') + d.id; }
 
     // the rows of a page, added a few at a time as the focus goes down
+    function catOn() { return bool(field('ln_cat')); }
+
     function catFeed(scroll, screen) {
+        if (!catOn()) return;
         scroll.n_feed = { list: catList(screen), at: 0, screen: screen };
     }
 
@@ -4613,7 +4618,7 @@
 
     // called on every focus change, before the row opens
     function catFocus(e) {
-        if (!NAPP.view || !e || !NAPP.view.contains(e)) return;
+        if (!catOn() || !NAPP.view || !e || !NAPP.view.contains(e)) return;
         var scroll = e.closest('.n-scroll');
         if (!scroll || scroll.closest('.n-dp') || scroll.closest('.n-eps')) return;
         var row = e.closest('.n-row'), sec = e.closest('.n-sec');
@@ -7637,6 +7642,7 @@
         param('ln_top10', 'trigger', true, 'ln_top10', 'ln_top10_d');
         param('ln_best_month', 'trigger', true, 'ln_best_month', 'ln_best_month_d');
         param('ln_moods', 'trigger', true, 'ln_moods', 'ln_moods_d');
+        param('ln_cat', 'trigger', false, 'ln_cat', 'ln_cat_d');
 
         param('ln_turbo', 'trigger', false, 'ln_turbo', 'ln_turbo_descr', null, function () { setTurbo(bool(field('ln_turbo'))); });
         param('ln_rating_colors', 'trigger', true, 'ln_rating_colors', 'ln_rating_descr');

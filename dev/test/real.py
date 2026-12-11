@@ -33,7 +33,7 @@ MODS=r"""
   Lampa.Listener.follow('full',function(e){ if(e.type!='complite') return; var b=$('<div class="full-start__button selector"><span>MODS\'s</span></div>'); b.on('hover:enter',function(){Lampa.Activity.push({component:'modss_online',movie:e.data.movie,url:'',title:'M',page:1})}); e.object.activity.render().find('.full-start-new__buttons,.full-start__buttons').eq(0).append(b) });
 })();
 """
-async def setup(p, native=False):
+async def setup(p, native=False, init=''):
     b=await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
     c=await b.new_context(viewport={'width':1280,'height':720}); pg=await c.new_page(); pg.errs=[]
     pg.on('pageerror',lambda e:pg.errs.append(str(e)[:160]))
@@ -44,7 +44,7 @@ async def setup(p, native=False):
         await r.fulfill(status=206,body=data[a:z+1],headers={'Content-Type':'video/webm','Accept-Ranges':'bytes','Content-Range':'bytes %d-%d/%d'%(a,z,len(data)),'Access-Control-Allow-Origin':'*'})
     await pg.route('http://v.test/**',vid)
     await pg.route('**/ln-yt.html**',lambda r:r.fulfill(body='',content_type='text/html'))
-    await pg.add_init_script("localStorage.setItem('language','en');localStorage.setItem('tmdb_lang','en');localStorage.setItem('keyboard_type','lampa');")
+    await pg.add_init_script("localStorage.setItem('language','en');localStorage.setItem('tmdb_lang','en');localStorage.setItem('keyboard_type','lampa');"+init)
     await pg.goto('http://lampa.mx/')
     await pg.wait_for_function('window.Lampa&&Lampa.Player&&Lampa.Component&&window.appready',timeout=60000)
     await pg.evaluate(MODS); await pg.evaluate(open(ROOT+'/lampa-n.js').read()+';0')

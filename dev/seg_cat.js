@@ -135,7 +135,10 @@
     function catKey(d) { return (isTv(d) ? 'tv' : 'movie') + d.id; }
 
     // the rows of a page, added a few at a time as the focus goes down
+    function catOn() { return bool(field('ln_cat')); }
+
     function catFeed(scroll, screen) {
+        if (!catOn()) return;
         scroll.n_feed = { list: catList(screen), at: 0, screen: screen };
     }
 
@@ -258,7 +261,7 @@
 
     // called on every focus change, before the row opens
     function catFocus(e) {
-        if (!NAPP.view || !e || !NAPP.view.contains(e)) return;
+        if (!catOn() || !NAPP.view || !e || !NAPP.view.contains(e)) return;
         var scroll = e.closest('.n-scroll');
         if (!scroll || scroll.closest('.n-dp') || scroll.closest('.n-eps')) return;
         var row = e.closest('.n-row'), sec = e.closest('.n-sec');

@@ -423,7 +423,7 @@
         holder.className = 'n-hold';
         parent.appendChild(holder);
         // a row of a list with more pages goes on to the right (catalogue, seg_cat); Top 10 and own lists do not
-        var paged = !opt.rank && !opt.load;
+        var paged = catOn() && !opt.rank && !opt.load;
         var fetch = opt.pager || function (page, f) { tmdb(page > 1 ? path + (path.indexOf('?') >= 0 ? '&' : '?') + 'page=' + page : path, f); };
         function clean(j) {
             var res = ((j && j.results) || []).filter(function (r) { return r && r.id && r.backdrop_path && r.media_type !== 'person'; });
@@ -742,7 +742,7 @@
         ['trailers', 'Трейлеры', 'Trailers', 'Как играют трейлеры на главной, в плитках и в карточке.', 'How trailers play on the home screen, on tiles and on the details screen.',
             ['ln_bg_trailer', 'ln_expand_trailer', 'ln_tr_next', 'ln_tr_sound', 'ln_trailer_lang', 'ln_dd', 'ln_yt_search']],
         ['home', 'Главная', 'Home rows', 'Что показывать на главной.', 'What the home screen shows.',
-            ['ln_app', 'ln_top10', 'ln_best_month', 'ln_moods', 'ln_saver']],
+            ['ln_app', 'ln_cat', 'ln_top10', 'ln_best_month', 'ln_moods', 'ln_saver']],
         ['details', 'Карточка', 'Details screen', 'Что показывать в карточке фильма или сериала.', 'What the details screen shows.',
             ['ln_ends_at', 'ln_new_episode']],
         ['watch', 'Просмотр', 'Watching', 'Куда ведёт кнопка «Смотреть» и серия в списке эпизодов.', 'Where Play and an episode in the episode list take you.',
