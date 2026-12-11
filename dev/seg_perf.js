@@ -16,6 +16,7 @@
                 if (!NAPP.visible || [37, 38, 39, 40, 13].indexOf(e.keyCode) < 0) return;
                 var w = PERF.open('keys'), now = performance.now();
                 w.keys++;
+                if (w.keyT.length < 3) w.keyT.push(Math.round(now - w.t));
                 if (e.timeStamp > 0 && e.timeStamp <= now + 1) w.wait.push(now - e.timeStamp);
                 var t0 = e.timeStamp > 0 && e.timeStamp <= now + 1 ? e.timeStamp : now;
                 requestAnimationFrame(function (ts) { if (PERF.w === w) w.k2f.push(Math.max(0, ts - t0)); });
@@ -30,6 +31,7 @@
                         // whose work it was: our page ('self') or a frame inside it (the trailer player)
                         var a = x.attribution && x.attribution[0], who = (x.name || '?') + (a && a.containerSrc ? ' ' + String(a.containerSrc).replace(/^https?:\/\/([^\/]+).*/, '$1') : '');
                         w.who[who] = (w.who[who] || 0) + x.duration;
+                        if (w.when.length < 8) w.when.push(Math.round(x.startTime - w.t) + (a && a.containerSrc ? 'y' : 's') + Math.round(x.duration));
                     });
                 });
                 PERF.obs.observe({ entryTypes: ['longtask'] });
@@ -82,7 +84,7 @@
         open: function (kind) {
             if (PERF.w && (PERF.w.kind === kind || kind === 'keys')) { if (kind === 'keys' && PERF.w.kind !== 'keys') PERF.w.keysIn = true; return PERF.w; }
             if (PERF.w) PERF.done();
-            var w = PERF.w = { kind: kind, t: performance.now(), keys: 0, wait: [], k2f: [], frames: [], long: [], fn: {}, who: {} };
+            var w = PERF.w = { kind: kind, t: performance.now(), keys: 0, wait: [], k2f: [], frames: [], long: [], fn: {}, who: {}, when: [], keyT: [], tr0: !!(NAPP.el && NAPP.el.querySelector('.is-play')) };
             var last = 0;
             (function tick(ts) {
                 if (PERF.w !== w) return;
@@ -119,14 +121,15 @@
                 frames: fr.length + ' · ' + r(pc(fr, .5)) + '/' + r(pc(fr, .95)) + '/' + r(pc(fr, .99)) + ' · slow ' + Math.round(100 * slow / Math.max(1, fr.length)) + '%',
                 long: w.long.length + ' · ' + r(w.long.reduce(function (a, b) { return a + b; }, 0)) + ' ms · max ' + r(w.long.length ? Math.max.apply(null, w.long) : 0),
                 top: top, mem: mem, dom: document.getElementsByTagName('*').length, rows: NAPP.view ? NAPP.view.querySelectorAll('.n-row').length : 0,
-                imgs: NAPP.view ? NAPP.view.querySelectorAll('img[src]').length : 0, tr: (NAPP.el && NAPP.el.querySelector('.is-play')) ? 'trailer on' : 'no trailer',
+                imgs: NAPP.view ? NAPP.view.querySelectorAll('img[src]').length : 0, tr: (w.tr0 ? 'trailer at start' : 'no trailer at start') + ((NAPP.el && NAPP.el.querySelector('.is-play')) ? ', on at end' : ''),
+                when: 'keys at ' + w.keyT.join(',') + ' · long at ' + w.when.join(' '),
                 who: Object.keys(w.who).map(function (k) { return k + ' ' + r(w.who[k]); }).join(', ')
             };
             PERF.last.unshift(s);
             PERF.last = PERF.last.slice(0, 8);
             if (PERF.box) {
                 PERF.box.innerHTML = PERF.last.slice(0, 3).map(function (x) {
-                    return '<div><b>' + esc(x.kind) + '</b> ' + x.secs + ' s · keys ' + x.keys + ' · key→frame ' + x.k2f + ' · waited ' + x.wait + '<br>frames ' + x.frames + ' · long ' + x.long + ' · heap ' + x.mem + ' MB<br>page ' + x.dom + ' el · ' + x.rows + ' rows · ' + x.imgs + ' pics · ' + x.tr + (x.who ? ' · long by ' + esc(x.who) : '') + '<br>' + esc(x.top.join(' · ')) + '</div>';
+                    return '<div><b>' + esc(x.kind) + '</b> ' + x.secs + ' s · keys ' + x.keys + ' · key→frame ' + x.k2f + ' · waited ' + x.wait + '<br>frames ' + x.frames + ' · long ' + x.long + ' · heap ' + x.mem + ' MB<br>page ' + x.dom + ' el · ' + x.rows + ' rows · ' + x.imgs + ' pics · ' + x.tr + (x.who ? ' · long by ' + esc(x.who) : '') + '<br>' + esc(x.when) + '<br>' + esc(x.top.join(' · ')) + '</div>';
                 }).join('');
             }
         },
