@@ -75,7 +75,22 @@ Still left (measured): YouTube's trailer frame takes 0.6–1.2 s of the same thr
 trailer); one frame of style/layout after a focus change costs 100–300 ms on this TV; page opening still has
 6 s of long tasks in the first 8 s (Lampa itself and its other extensions start in the same thread).
 
-## Next (Tony's idea, 11 Dec)
+## Extensions (Tony's idea, 11 Dec) — Lampa updated to 1.14.0 first (Tony installed it; Play checked: MODS's → ViDEX, 1080p, first picture 1.75 s)
 
-Switch off what Lampa N does not use in classic Lampa: extensions that slow the shared thread, Lampa's own
-background work. Measure each one first; keep MODS's and whatever gives FXpro and ManGo.
+Dev-mode About lists Lampa's extensions (`PERF.plugins()`: on/off, download time, size) and the long tasks of
+the first ~15 s. On the TCL (13 in memory + 4 from CUB):
+- On and kept: MODS's (modss.tv; FXpro, ManGo, ViDEX… are its own sources), Lampa N loader, fx.js (Filmix source,
+  fallback), BWA jin.js (source), Tracks.js (torrent track info), TMDB Proxy (picture mirrors), lampa.run
+  cubproxy.js (routes CUB requests). Code read: none of them runs timers or background work; each only adds a
+  menu entry, a button or a hook on Lampa's own card page.
+- Switched off (reversible in Lampa → Settings → Extensions): **Logos instead of names** (logo.js: one extra TMDB
+  request on every Play, because Play opens Lampa's card page behind Lampa N), **CUB Collections** (classic menu only).
+- Already off: Cardify, Trailers, In the best quality, Hotkeys, Go to menu (e.js), two llpp.xyz (404), a Dropbox one.
+
+Start-up, same steps (restart, 60 s, About): before 3 runs — home 14.9 / 13.4 / 11.6 s, long tasks 12.8 / 12.4 /
+13.9 s; after 2 runs — home 11.7 / 12.1 s, long tasks 12.1 / 12.4 s. About 1 s better on average, within this
+TV's noise: **not a proven gain**. The extensions are not what makes start-up slow.
+
+What is: the trailer player. YouTube's player page starts ~13 s and is ready ~22–27 s; the first hero trailer
+shows at 26–31 s. That load runs in the same thread as Lampa N. Next candidate: load YouTube's player only when a
+trailer actually needs it and the remote rests (Digital Digest plain videos need none).
