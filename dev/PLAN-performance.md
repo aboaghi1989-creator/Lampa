@@ -172,7 +172,12 @@ track choice, HDR brightness fix (Hdr.kt), size fit, MODS's retry, end report. P
    HDMI ARC, Bluetooth, USB (which one is used depends on what is plugged in). Chip Realtek: hardware AV1, HEVC,
    Dolby Vision decoders (dvhe.dtr / dvhe.st / dvhe.stn, dvav.se), hardware AC3 / E-AC3 sound decoders.
 5. **Reliability tests:** a whole long film, opening/closing many times, internet dropping mid-film (recovery).
-
+6. **Picture filter inside the current player** (instead of a second player, Tony 11 Dec): Media3 video effects
+   (`setVideoEffects`, a GL shader effect) — trial one filter, band smoothing (debanding), on a strong TV only.
+   Keep it if it looks better and drops no frames; HDR films must keep their HDR picture. Off on weak TVs like the TCL
+   (weak GPU, extra frame pass). Further filters one at a time, each tested. No second player (mpv).
+   **Start from EMBER Vision** (`vision/Vision.kt`, `SharpenEffect.kt`): already Media3 effects with colour +
+   contrast-adaptive sharpening, device tiers, HDR untouched, off after 24 dropped frames. Never measured on the TCL.
 7. **Format labels exactly as Netflix shows them** (Tony, 11 Dec: wanted, but one-to-one with Netflix — place, size,
    look). Netflix (design-research/netflix-reference/Playback/06-paused-details.jpg and Movie-Details/01): in the meta
    line after "year · genre · length / Mini-series": an outlined **4K** box, then the **Dolby Vision · Atmos** mark,
@@ -188,12 +193,6 @@ track choice, HDR brightness fix (Hdr.kt), size fit, MODS's retry, end report. P
 Not doing (Tony, 11 Dec): learnt skip intro / credits (the current ones work perfectly on series), changes to
 skipping forward/back, advert skipping. **The player's look and controls stay exactly as built (Netflix); only
 Dev-mode info and the labels above (Netflix's own) may be added.**
-6. **Picture filter inside the current player** (instead of a second player, Tony 11 Dec): Media3 video effects
-   (`setVideoEffects`, a GL shader effect) — trial one filter, band smoothing (debanding), on a strong TV only.
-   Keep it if it looks better and drops no frames; HDR films must keep their HDR picture. Off on weak TVs like the TCL
-   (weak GPU, extra frame pass). Further filters one at a time, each tested. No second player (mpv).
-   **Start from EMBER Vision** (`vision/Vision.kt`, `SharpenEffect.kt`): already Media3 effects with colour +
-   contrast-adaptive sharpening, device tiers, HDR untouched, off after 24 dropped frames. Never measured on the TCL.
 
 ## To do — Russian trailers, Kinopoisk data and ratings through Tony's key service (11 Dec; wait for his go)
 
