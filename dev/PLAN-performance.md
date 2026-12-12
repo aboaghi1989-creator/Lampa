@@ -1,5 +1,23 @@
 # Lampa N — smooth performance (Tony's "MASTER SMOOTH PERFORMANCE ENGINE", 11 Dec 2026)
 
+## Audit addendum — Chromecast, Lampa N 3.06 (12 Dec 2026)
+
+- Historical 3.06 findings and the earlier recovery incident are in the full report. Current 3.08 device, test, and publication status is updated below in [AUDIT-REPORT-CHROMECAST-3.08.md](../AUDIT-REPORT-CHROMECAST-3.08.md).
+- Reproduced a Top 10 focus-frame drift at rank 10. `placeTrack()` assumed uniform rank-card widths and equal media insets; the two-digit rank shifts its poster box. 3.06 now positions the row using actual preceding widths and the selected rank's media inset.
+- Regression test `dev/test/t58.py`: before the fix, Netflix-profile rank 1–10 movement drifted 146.13 px; after, frame-left spread is 0.43 px (Netflix) / 0.38 px (Original), including a nine-key same-frame burst in both directions.
+- Do not use the older `gfxinfo` window or TCL A/B table below as a Chromecast 3.06 before/after result. The old numbers cover a different device and mixed navigation/loading/trailer activity.
+- The plan's recorder reference to `dev/seg_perf.js` is stale: that file is absent in this checkout. Add or restore it only after confirming its readings on the Chromecast WebView.
+- Full device, screen, playback, research, limits and release follow-up are in [AUDIT-REPORT-CHROMECAST-3.08.md](../AUDIT-REPORT-CHROMECAST-3.08.md).
+
+## Audit continuation — Chromecast, Lampa N 3.08 (12 Dec 2026)
+
+- **Current state supersedes 3.06 notes above:** Chromecast `sabrina` is running Lampa N 3.08 from the local test URL; the server returned HTTP 200 bundle GETs. Host package remains 1.14.0 (604). User already cleaned the three temporary 404 entries. App data was preserved in this continuation, and trailer language is restored to Auto. Do not treat the current device as using public `main` until the local URL is replaced after publication.
+- 3.07 adds decode-before-swap for hero/clean artwork and retains the prior decoded hero across tab requests. 3.08 defaults an invalid/missing trailer language preference to Auto. Explicit RU/EN trailer selection only accepts matching catalogue language metadata; YouTube search metadata cannot prove spoken language.
+- Playwright regression checks on the rebuilt 3.08 bundle passed: `t30`, `t31`, `t40`, `t49`, `t55`, `t57`, `t58`, `t61`, `t62`. Build (3.08, 622,842 bytes), `node --check`, and `git diff --check` passed.
+- Active 3.08 physical checks now include Home, Series, Films, New & popular, My list, Search recommendations, Trailer settings, and Films Top 10 rank 1→10→1; the selected Top 10 frame stayed near x≈195. Current-build screenshots are in `dev/test/evidence/chromecast-full-audit/`.
+- This does **not** close the physical audit or establish a quantified Chromecast speed-up. Still needed: category/page breadth, details/episodes/list editing/profile menu, real RU/EN trailer audio checks, player lifecycle, slow/failing-network image tests, and an isolated FrameTimeline/Perfetto or validated high-rate capture. Earlier `gfxinfo` is mixed workload and not an A/B measurement.
+- Current full report and screenshots: [AUDIT-REPORT-CHROMECAST-3.08.md](../AUDIT-REPORT-CHROMECAST-3.08.md), including the final 3.08 status and open work.
+
 Tony: "everything is loading slow, and movements, when you move fast, it's breaking, it's slowing down. You have to
 wait for a while for them to load, and then it's quicker."
 

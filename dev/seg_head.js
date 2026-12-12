@@ -5,8 +5,19 @@
         el: null, body: null, nav: null, pop: null, popOpen: false, view: null, over: null, eps: null, splash: null,
         screen: '', focusEl: null, visible: false, idleTimer: null,
         heroTimer: null, heroFrame: null, heroId: '', tileTimer: null, tileFrame: null, tileId: '', tileEl: null,
-        cache: {}, saverOn: false
+        cache: {}, saverOn: false, lastHeroUrl: ''
     };
+
+    // Reveal replacement artwork only after the browser has decoded it. The off-screen
+    // buffer keeps the current picture visible while a new image downloads and decodes.
+    function afterImageDecode(img, done) {
+        var src = img && (img.currentSrc || img.src);
+        if (!img || !done) return;
+        function ready() { if ((img.currentSrc || img.src) === src) done(); }
+        if (typeof img.decode === 'function') {
+            try { img.decode().then(ready, function () {}); } catch (e) {}
+        } else ready();
+    }
 
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });

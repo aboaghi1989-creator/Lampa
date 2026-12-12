@@ -19,7 +19,9 @@
             if (!want || bd.getAttribute('src') === want) return;
             PIC.get(want, function (u) {
                 var pre = new Image();
-                pre.onload = function () { if (!bd.n_clean) bd.src = u; };
+                pre.onload = function () {
+                    afterImageDecode(pre, function () { if (!bd.n_clean && NAPP.focusEl === el) bd.src = u; });
+                };
                 pre.src = u;
             });
         }, 120);
@@ -79,7 +81,11 @@
             img.n_want = want;
             PIC.get(want, function (u) {
                 var pre = new Image();
-                pre.onload = function () { img.n_clean = true; img.src = u; };
+                pre.onload = function () {
+                    afterImageDecode(pre, function () {
+                        if (img.n_want === want) { img.n_clean = true; img.src = u; }
+                    });
+                };
                 pre.src = u;
             });
         });
@@ -440,6 +446,65 @@
         });
     }
 
+    // Category tabs create many rows at once. Letting every request complete and build its DOM
+    // in the same frame can stall the WebView while hundreds of image elements are inserted.
+    // Keep a small number of row data requests in flight and paint ready rows in document order,
+    // one row per animation frame. Detached rows are dropped when the viewer changes screens.
+    var ROW_LOAD = { q: [], busy: 0, limit: 4 };
+    var ROW_PAINT = { q: [], raf: 0 };
+
+    function pumpRowLoad() {
+        while (ROW_LOAD.busy < ROW_LOAD.limit && ROW_LOAD.q.length) {
+            var task = ROW_LOAD.q.shift();
+            if (!task.holder.parentNode || !NAPP.view.contains(task.holder)) continue;
+            ROW_LOAD.busy++;
+            (function (t) {
+                var settled = false, timer = setTimeout(finish, 15000);
+                function finish() {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    ROW_LOAD.busy = Math.max(0, ROW_LOAD.busy - 1);
+                    pumpRowLoad();
+                }
+                try {
+                    t.load(function (data) {
+                        if (settled) return;
+                        finish();
+                        if (t.holder.parentNode && NAPP.view.contains(t.holder)) t.done(data);
+                    });
+                } catch (e) { finish(); }
+            })(task);
+        }
+    }
+
+    function rowPaintOrder(a, b) {
+        if (a.holder === b.holder) return 0;
+        var pos = a.holder.compareDocumentPosition(b.holder);
+        return pos & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+    }
+
+    function pumpRowPaint() {
+        ROW_PAINT.raf = 0;
+        while (ROW_PAINT.q.length) {
+            ROW_PAINT.q.sort(rowPaintOrder);
+            var task = ROW_PAINT.q.shift();
+            if (!task.holder.parentNode || !NAPP.view.contains(task.holder)) continue;
+            task.draw();
+            break;
+        }
+        if (ROW_PAINT.q.length && window.requestAnimationFrame) ROW_PAINT.raf = requestAnimationFrame(pumpRowPaint);
+        else if (ROW_PAINT.q.length) setTimeout(pumpRowPaint, 16);
+    }
+
+    function queueRowPaint(holder, draw) {
+        ROW_PAINT.q.push({ holder: holder, draw: draw });
+        if (!ROW_PAINT.raf) {
+            if (window.requestAnimationFrame) ROW_PAINT.raf = requestAnimationFrame(pumpRowPaint);
+            else ROW_PAINT.raf = setTimeout(pumpRowPaint, 16);
+        }
+    }
+
     function lazyRow(parent, title, path, opt) {
         opt = opt || {};
         var holder = document.createElement('div');
@@ -456,7 +521,7 @@
         }
         var scroll = parent;
         function gone() { if (holder.parentNode) holder.parentNode.removeChild(holder); catAfter(scroll); }
-        (opt.load || function (f) { fetch(1, f); })(function (j) {
+        ROW_LOAD.q.push({ holder: holder, load: function (f) { (opt.load || function (done) { fetch(1, done); })(f); }, done: function (j) {
             if (!holder.parentNode || (NAPP.view && !NAPP.view.contains(holder))) return;   // that page was left
             var res = clean(j), seen = {};
             if (opt.sort) res.sort(opt.sort);
@@ -469,18 +534,22 @@
             first.forEach(function (d) { urls.push(backdrop(d, 'w300'), poster(d)); });
             PIC.warm(urls, function () {
                 if (!holder.parentNode) return;
-                var row = makeRow(title, first, opt);
-                if (paged) {
-                    // the rest of page 1 stays for the next step; it is shown before page 2 is asked for
-                    var s2 = {};
-                    first.forEach(function (d) { s2[catKey(d)] = 1; });
-                    row.n_cat = { fetch: fetch, clean: clean, page: 1, pages: Math.min((j && j.total_pages) || 1, 500), seen: s2, rest: res.slice(first.length) };
-                }
-                holder.parentNode.replaceChild(row, holder);
-                if (opt.after) opt.after(first);
-                catAfter(scroll);
+                queueRowPaint(holder, function () {
+                    if (!holder.parentNode || !NAPP.view.contains(holder)) return;
+                    var row = makeRow(title, first, opt);
+                    if (paged) {
+                        // the rest of page 1 stays for the next step; it is shown before page 2 is asked for
+                        var s2 = {};
+                        first.forEach(function (d) { s2[catKey(d)] = 1; });
+                        row.n_cat = { fetch: fetch, clean: clean, page: 1, pages: Math.min((j && j.total_pages) || 1, 500), seen: s2, rest: res.slice(first.length) };
+                    }
+                    holder.parentNode.replaceChild(row, holder);
+                    if (opt.after) opt.after(first);
+                    catAfter(scroll);
+                });
             });
-        });
+        }});
+        pumpRowLoad();
     }
 
     /* ── hero card ── */
@@ -492,6 +561,9 @@
             '<div class="n-hero__info"><div class="n-dp__n n-hero__k"></div><div class="n-hero__title"></div><div class="n-meta n-hero__meta"></div>' +
             '<div class="n-hero__text"></div><div class="n-hero__btns"></div></div>' +
             '<div class="n-hero__bdgs"></div>';
+        // Keep the last successfully decoded hero in view during a tab's first data request.
+        // The new tab replaces it through the other, hidden image buffer when its own art is ready.
+        if (NAPP.lastHeroUrl) t.querySelector('img.a').src = PIC.src(NAPP.lastHeroUrl);
         return t;
     }
 
@@ -503,7 +575,14 @@
         box.n_url = url;
         PIC.get(url, function (u) {
             if (box.n_url !== url) return;
-            show.onload = function () { box.classList.toggle('to-b'); if (done) done(); };
+            show.onload = function () {
+                afterImageDecode(show, function () {
+                    if (box.n_url !== url) return;
+                    box.classList.toggle('to-b');
+                    NAPP.lastHeroUrl = url;
+                    if (done) done();
+                });
+            };
             show.src = u;
         });
     }
@@ -799,6 +878,7 @@
         var v = p.get ? p.get() : Lampa.Storage.get(p.name, p.def);
         if (p.type === 'trigger') { var on = v === true || v === 'true'; return { text: on ? L('Вкл', 'On') : L('Выкл', 'Off'), cls: on ? 'is-on' : 'is-off' }; }
         var vals = p.values || {};
+        if (v == null || !Object.prototype.hasOwnProperty.call(vals, v)) v = p.def;
         return { text: vals[v] != null ? vals[v] : String(v), cls: '' };
     }
 
@@ -809,6 +889,7 @@
         else {
             var keys = Object.keys(p.values || {});
             var i = keys.indexOf(String(v));
+            if (i < 0) i = keys.indexOf(String(p.def));
             v = keys[(i + 1) % keys.length];
         }
         if (p.set) return p.set(v);

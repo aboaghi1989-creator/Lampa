@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.05
+ * Lampa N v3.08
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.05';
+    var VERSION = '3.08';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -403,8 +403,13 @@
     /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 trailer picking \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
     // The language trailers should be in: Lampa's own interface language unless set otherwise
-    function wantedLang() {
+    function trailerPref() {
         var pref = field('ln_trailer_lang');
+        return pref === 'ru' || pref === 'en' ? pref : 'auto';
+    }
+
+    function wantedLang() {
+        var pref = trailerPref();
         if (pref && pref !== 'auto') return pref;
         return LANG.code();
     }
@@ -582,6 +587,7 @@
     // Make sure we have trailers in the wanted language: ask TMDB directly if Lampa didn't load them
     function withLangTrailers(videos, object, done) {
         var lang = wantedLang();
+        var pref = trailerPref();
         var base = (videos && videos.results) || (Array.isArray(videos) ? videos : []);
         var info = 'Lampa list:' + base.length;
 
@@ -590,7 +596,10 @@
         var langs = base.length ? [lang] : (lang === 'en' ? ['en'] : [lang, 'en']);
 
         function addSearch(all, text) {
-            if (lang === 'en' || hasLang({ results: all }, lang) || !bool(field('ln_yt_search'))) return done({ results: all }, text);
+            // Public YouTube search results do not expose spoken-audio language. Keep it as an
+            // auto-mode best effort only; an explicitly selected RU/EN language uses verified
+            // language tags from the catalogue and fails closed if none are available.
+            if (pref !== 'auto' || lang === 'en' || hasLang({ results: all }, lang) || !bool(field('ln_yt_search'))) return done({ results: all }, text);
             ytSearch(object, lang, function (found, why) {
                 done({ results: found.concat(all) }, text + ', YouTube ' + lang + ':' + why);
             });
@@ -618,7 +627,12 @@
         if (!list.length) return null;
 
         var mine = wantedLang();
-        var order = [mine, 'en'];
+        var pref = trailerPref();
+        // An explicitly selected language must never fall through to a differently tagged
+        // trailer. Auto keeps the prior English fallback for compatibility with the interface.
+        if (pref && pref !== 'auto') list = list.filter(function (v) { return v.iso_639_1 === pref; });
+        if (!list.length) return null;
+        var order = pref && pref !== 'auto' ? [pref] : [mine, 'en'];
 
         function score(v) {
             var s = 0;
@@ -2195,8 +2209,19 @@
         el: null, body: null, nav: null, pop: null, popOpen: false, view: null, over: null, eps: null, splash: null,
         screen: '', focusEl: null, visible: false, idleTimer: null,
         heroTimer: null, heroFrame: null, heroId: '', tileTimer: null, tileFrame: null, tileId: '', tileEl: null,
-        cache: {}, saverOn: false
+        cache: {}, saverOn: false, lastHeroUrl: ''
     };
+
+    // Reveal replacement artwork only after the browser has decoded it. The off-screen
+    // buffer keeps the current picture visible while a new image downloads and decodes.
+    function afterImageDecode(img, done) {
+        var src = img && (img.currentSrc || img.src);
+        if (!img || !done) return;
+        function ready() { if ((img.currentSrc || img.src) === src) done(); }
+        if (typeof img.decode === 'function') {
+            try { img.decode().then(ready, function () {}); } catch (e) {}
+        } else ready();
+    }
 
     function esc(s) {
         return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
@@ -2692,7 +2717,7 @@
         void app.offsetWidth;
         nearPosters();
         var rows = app.querySelectorAll('.n-row');
-        for (var i = 0; i < rows.length; i++) { rows[i].n_unit = 0; placeTrack(rows[i]); }
+        for (var i = 0; i < rows.length; i++) placeTrack(rows[i]);
         if (NAPP.focusEl && app.contains(NAPP.focusEl)) bringIntoView(NAPP.focusEl);
         navPill();
         setTimeout(function () { app.classList.remove('n-snap'); }, 60);
@@ -2723,26 +2748,25 @@
         if (!track) return;
         var items = track.children, idx = 0, last = row.n_last;
         for (var i = 0; i < items.length; i++) if (last && (items[i] === last || items[i].contains(last))) idx = i;
-        var x = 0, g = gapOf(track);
-        if (row.classList.contains('is-act')) {
-            // every item before the focused one is a plain poster: same width
-            var unit = 0;
-            for (var u = 0; u < items.length; u++) {
-                var it = items[u];
-                if (it.classList.contains('is-f') || it === prev || (prev && it.contains(prev))) continue;
-                unit = it.offsetWidth; break;
-            }
-            if (unit) row.n_unit = unit; else unit = row.n_unit || 0;
-            if (unit) x = idx * (unit + g);
-            else for (var k0 = 0; k0 < idx; k0++) x += restSize(items[k0], prev, 'w') + g;
-        } else for (var k = 0; k < idx; k++) x += items[k].offsetWidth + g;
+        var x = 0, g = gapOf(track), prevIdx = -1;
+        for (var pi = 0; pi < items.length; pi++) if (prev && (items[pi] === prev || items[pi].contains(prev))) { prevIdx = pi; break; }
+        function before(index) {
+            var sum = 0;
+            for (var j = 0; j < index; j++) sum += items[j].offsetWidth + g;
+            return sum;
+        }
+        function mediaInset(item) {
+            var box = item && item.querySelector('.n-rank__box');
+            return box ? box.offsetLeft : 0;
+        }
+        function targetX() {
+            return Math.max(0, before(idx) + mediaInset(items[idx]) - mediaInset(items[0]));
+        }
         // moving left: the new title jumps into the first place at once and opens to the right,
         // exactly like moving right (no sliding in from the left)
         var back = false;
-        if (prev && prev !== 'again' && prev.parentNode === track) {
-            for (var p = 0; p < items.length; p++) if (items[p] === prev) back = p > idx;
-        }
-        var fwd = !back && prev && prev !== 'again' && prev.parentNode === track;
+        if (prevIdx >= 0 && prev !== 'again') back = prevIdx > idx;
+        var fwd = !back && prevIdx >= 0 && prev !== 'again' && prevIdx < idx;
         if (back || fwd) {
             // Netflix TV (measured from Tony's video): the white frame never moves or grows. The old title and the
             // new one change size at once, the new picture fades in inside the frame (~.2 s) and the posters
@@ -2751,13 +2775,17 @@
             var boxes = [prev, cur].concat(Array.prototype.slice.call(prev.querySelectorAll('.n-rank__box')), cur ? Array.prototype.slice.call(cur.querySelectorAll('.n-rank__box')) : []);
             boxes.forEach(function (b) { if (b) b.style.transition = 'none'; });
             void track.offsetWidth;
-            x = 0;
-            for (var k2 = 0; k2 < idx; k2++) x += (row.n_unit || items[k2].offsetWidth) + g;
+            // Rank cards do not all have the same width: two-digit numbers are wider than 1\u20139.
+            // Sum the actual settled widths so the selected media stays on the same left anchor.
+            x = targetX();
+            var oldX = 0, tm = /translateX\(\s*(-?[\d.]+)px\s*\)/.exec(track.style.transform || '');
+            if (tm) oldX = -parseFloat(tm[1]);
+            var shift = x - oldX;
             track.style.transition = 'none';
             track.style.transform = 'translateX(' + (-Math.max(0, x)) + 'px)';
-            var step = (row.n_unit || 0) + g, after = [];
+            var after = [];
             for (var a = idx + 1; a < items.length && a <= idx + 8; a++) after.push(items[a]);
-            if (step > g) after.forEach(function (it) { it.style.transition = 'none'; it.style.transform = 'translateX(' + (fwd ? step : -step) + 'px)'; });
+            if (Math.abs(shift) > 0.5) after.forEach(function (it) { it.style.transition = 'none'; it.style.transform = 'translateX(' + shift + 'px)'; });
             if (cur) { cur.classList.remove('n-in'); }
             var info = row.querySelector('.n-row__info');
             if (info) info.classList.remove('n-in');
@@ -2772,18 +2800,8 @@
             }, 200);
             return;
         }
+        x = targetX();
         track.style.transform = 'translateX(' + (-Math.max(0, x)) + 'px)';
-    }
-
-    // size an element will have once its focus transition ends (old focus is still shrinking)
-    function restSize(el, prev, dim) {
-        if (!prev || el !== prev) return dim === 'w' ? el.offsetWidth : el.offsetHeight;
-        var p = el.parentNode, kids = p ? p.children : [];
-        for (var i = 0; i < kids.length; i++) {
-            var o = kids[i];
-            if (o !== el && !o.classList.contains('is-f') && o.className.split(' ')[0] === el.className.split(' ')[0]) return dim === 'w' ? o.offsetWidth : o.offsetHeight;
-        }
-        return dim === 'w' ? el.offsetWidth : el.offsetHeight;
     }
 
     function bringIntoView(e, prev) {
@@ -3620,7 +3638,9 @@
             if (!want || bd.getAttribute('src') === want) return;
             PIC.get(want, function (u) {
                 var pre = new Image();
-                pre.onload = function () { if (!bd.n_clean) bd.src = u; };
+                pre.onload = function () {
+                    afterImageDecode(pre, function () { if (!bd.n_clean && NAPP.focusEl === el) bd.src = u; });
+                };
                 pre.src = u;
             });
         }, 120);
@@ -3680,7 +3700,11 @@
             img.n_want = want;
             PIC.get(want, function (u) {
                 var pre = new Image();
-                pre.onload = function () { img.n_clean = true; img.src = u; };
+                pre.onload = function () {
+                    afterImageDecode(pre, function () {
+                        if (img.n_want === want) { img.n_clean = true; img.src = u; }
+                    });
+                };
                 pre.src = u;
             });
         });
@@ -4041,6 +4065,65 @@
         });
     }
 
+    // Category tabs create many rows at once. Letting every request complete and build its DOM
+    // in the same frame can stall the WebView while hundreds of image elements are inserted.
+    // Keep a small number of row data requests in flight and paint ready rows in document order,
+    // one row per animation frame. Detached rows are dropped when the viewer changes screens.
+    var ROW_LOAD = { q: [], busy: 0, limit: 4 };
+    var ROW_PAINT = { q: [], raf: 0 };
+
+    function pumpRowLoad() {
+        while (ROW_LOAD.busy < ROW_LOAD.limit && ROW_LOAD.q.length) {
+            var task = ROW_LOAD.q.shift();
+            if (!task.holder.parentNode || !NAPP.view.contains(task.holder)) continue;
+            ROW_LOAD.busy++;
+            (function (t) {
+                var settled = false, timer = setTimeout(finish, 15000);
+                function finish() {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    ROW_LOAD.busy = Math.max(0, ROW_LOAD.busy - 1);
+                    pumpRowLoad();
+                }
+                try {
+                    t.load(function (data) {
+                        if (settled) return;
+                        finish();
+                        if (t.holder.parentNode && NAPP.view.contains(t.holder)) t.done(data);
+                    });
+                } catch (e) { finish(); }
+            })(task);
+        }
+    }
+
+    function rowPaintOrder(a, b) {
+        if (a.holder === b.holder) return 0;
+        var pos = a.holder.compareDocumentPosition(b.holder);
+        return pos & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+    }
+
+    function pumpRowPaint() {
+        ROW_PAINT.raf = 0;
+        while (ROW_PAINT.q.length) {
+            ROW_PAINT.q.sort(rowPaintOrder);
+            var task = ROW_PAINT.q.shift();
+            if (!task.holder.parentNode || !NAPP.view.contains(task.holder)) continue;
+            task.draw();
+            break;
+        }
+        if (ROW_PAINT.q.length && window.requestAnimationFrame) ROW_PAINT.raf = requestAnimationFrame(pumpRowPaint);
+        else if (ROW_PAINT.q.length) setTimeout(pumpRowPaint, 16);
+    }
+
+    function queueRowPaint(holder, draw) {
+        ROW_PAINT.q.push({ holder: holder, draw: draw });
+        if (!ROW_PAINT.raf) {
+            if (window.requestAnimationFrame) ROW_PAINT.raf = requestAnimationFrame(pumpRowPaint);
+            else ROW_PAINT.raf = setTimeout(pumpRowPaint, 16);
+        }
+    }
+
     function lazyRow(parent, title, path, opt) {
         opt = opt || {};
         var holder = document.createElement('div');
@@ -4057,7 +4140,7 @@
         }
         var scroll = parent;
         function gone() { if (holder.parentNode) holder.parentNode.removeChild(holder); catAfter(scroll); }
-        (opt.load || function (f) { fetch(1, f); })(function (j) {
+        ROW_LOAD.q.push({ holder: holder, load: function (f) { (opt.load || function (done) { fetch(1, done); })(f); }, done: function (j) {
             if (!holder.parentNode || (NAPP.view && !NAPP.view.contains(holder))) return;   // that page was left
             var res = clean(j), seen = {};
             if (opt.sort) res.sort(opt.sort);
@@ -4070,18 +4153,22 @@
             first.forEach(function (d) { urls.push(backdrop(d, 'w300'), poster(d)); });
             PIC.warm(urls, function () {
                 if (!holder.parentNode) return;
-                var row = makeRow(title, first, opt);
-                if (paged) {
-                    // the rest of page 1 stays for the next step; it is shown before page 2 is asked for
-                    var s2 = {};
-                    first.forEach(function (d) { s2[catKey(d)] = 1; });
-                    row.n_cat = { fetch: fetch, clean: clean, page: 1, pages: Math.min((j && j.total_pages) || 1, 500), seen: s2, rest: res.slice(first.length) };
-                }
-                holder.parentNode.replaceChild(row, holder);
-                if (opt.after) opt.after(first);
-                catAfter(scroll);
+                queueRowPaint(holder, function () {
+                    if (!holder.parentNode || !NAPP.view.contains(holder)) return;
+                    var row = makeRow(title, first, opt);
+                    if (paged) {
+                        // the rest of page 1 stays for the next step; it is shown before page 2 is asked for
+                        var s2 = {};
+                        first.forEach(function (d) { s2[catKey(d)] = 1; });
+                        row.n_cat = { fetch: fetch, clean: clean, page: 1, pages: Math.min((j && j.total_pages) || 1, 500), seen: s2, rest: res.slice(first.length) };
+                    }
+                    holder.parentNode.replaceChild(row, holder);
+                    if (opt.after) opt.after(first);
+                    catAfter(scroll);
+                });
             });
-        });
+        }});
+        pumpRowLoad();
     }
 
     /* \u2500\u2500 hero card \u2500\u2500 */
@@ -4093,6 +4180,9 @@
             '<div class="n-hero__info"><div class="n-dp__n n-hero__k"></div><div class="n-hero__title"></div><div class="n-meta n-hero__meta"></div>' +
             '<div class="n-hero__text"></div><div class="n-hero__btns"></div></div>' +
             '<div class="n-hero__bdgs"></div>';
+        // Keep the last successfully decoded hero in view during a tab's first data request.
+        // The new tab replaces it through the other, hidden image buffer when its own art is ready.
+        if (NAPP.lastHeroUrl) t.querySelector('img.a').src = PIC.src(NAPP.lastHeroUrl);
         return t;
     }
 
@@ -4104,7 +4194,14 @@
         box.n_url = url;
         PIC.get(url, function (u) {
             if (box.n_url !== url) return;
-            show.onload = function () { box.classList.toggle('to-b'); if (done) done(); };
+            show.onload = function () {
+                afterImageDecode(show, function () {
+                    if (box.n_url !== url) return;
+                    box.classList.toggle('to-b');
+                    NAPP.lastHeroUrl = url;
+                    if (done) done();
+                });
+            };
             show.src = u;
         });
     }
@@ -4400,6 +4497,7 @@
         var v = p.get ? p.get() : Lampa.Storage.get(p.name, p.def);
         if (p.type === 'trigger') { var on = v === true || v === 'true'; return { text: on ? L('\u0412\u043a\u043b', 'On') : L('\u0412\u044b\u043a\u043b', 'Off'), cls: on ? 'is-on' : 'is-off' }; }
         var vals = p.values || {};
+        if (v == null || !Object.prototype.hasOwnProperty.call(vals, v)) v = p.def;
         return { text: vals[v] != null ? vals[v] : String(v), cls: '' };
     }
 
@@ -4410,6 +4508,7 @@
         else {
             var keys = Object.keys(p.values || {});
             var i = keys.indexOf(String(v));
+            if (i < 0) i = keys.indexOf(String(p.def));
             v = keys[(i + 1) % keys.length];
         }
         if (p.set) return p.set(v);

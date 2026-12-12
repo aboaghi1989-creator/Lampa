@@ -100,7 +100,7 @@
         void app.offsetWidth;
         nearPosters();
         var rows = app.querySelectorAll('.n-row');
-        for (var i = 0; i < rows.length; i++) { rows[i].n_unit = 0; placeTrack(rows[i]); }
+        for (var i = 0; i < rows.length; i++) placeTrack(rows[i]);
         if (NAPP.focusEl && app.contains(NAPP.focusEl)) bringIntoView(NAPP.focusEl);
         navPill();
         setTimeout(function () { app.classList.remove('n-snap'); }, 60);
@@ -131,26 +131,25 @@
         if (!track) return;
         var items = track.children, idx = 0, last = row.n_last;
         for (var i = 0; i < items.length; i++) if (last && (items[i] === last || items[i].contains(last))) idx = i;
-        var x = 0, g = gapOf(track);
-        if (row.classList.contains('is-act')) {
-            // every item before the focused one is a plain poster: same width
-            var unit = 0;
-            for (var u = 0; u < items.length; u++) {
-                var it = items[u];
-                if (it.classList.contains('is-f') || it === prev || (prev && it.contains(prev))) continue;
-                unit = it.offsetWidth; break;
-            }
-            if (unit) row.n_unit = unit; else unit = row.n_unit || 0;
-            if (unit) x = idx * (unit + g);
-            else for (var k0 = 0; k0 < idx; k0++) x += restSize(items[k0], prev, 'w') + g;
-        } else for (var k = 0; k < idx; k++) x += items[k].offsetWidth + g;
+        var x = 0, g = gapOf(track), prevIdx = -1;
+        for (var pi = 0; pi < items.length; pi++) if (prev && (items[pi] === prev || items[pi].contains(prev))) { prevIdx = pi; break; }
+        function before(index) {
+            var sum = 0;
+            for (var j = 0; j < index; j++) sum += items[j].offsetWidth + g;
+            return sum;
+        }
+        function mediaInset(item) {
+            var box = item && item.querySelector('.n-rank__box');
+            return box ? box.offsetLeft : 0;
+        }
+        function targetX() {
+            return Math.max(0, before(idx) + mediaInset(items[idx]) - mediaInset(items[0]));
+        }
         // moving left: the new title jumps into the first place at once and opens to the right,
         // exactly like moving right (no sliding in from the left)
         var back = false;
-        if (prev && prev !== 'again' && prev.parentNode === track) {
-            for (var p = 0; p < items.length; p++) if (items[p] === prev) back = p > idx;
-        }
-        var fwd = !back && prev && prev !== 'again' && prev.parentNode === track;
+        if (prevIdx >= 0 && prev !== 'again') back = prevIdx > idx;
+        var fwd = !back && prevIdx >= 0 && prev !== 'again' && prevIdx < idx;
         if (back || fwd) {
             // Netflix TV (measured from Tony's video): the white frame never moves or grows. The old title and the
             // new one change size at once, the new picture fades in inside the frame (~.2 s) and the posters
@@ -159,13 +158,17 @@
             var boxes = [prev, cur].concat(Array.prototype.slice.call(prev.querySelectorAll('.n-rank__box')), cur ? Array.prototype.slice.call(cur.querySelectorAll('.n-rank__box')) : []);
             boxes.forEach(function (b) { if (b) b.style.transition = 'none'; });
             void track.offsetWidth;
-            x = 0;
-            for (var k2 = 0; k2 < idx; k2++) x += (row.n_unit || items[k2].offsetWidth) + g;
+            // Rank cards do not all have the same width: two-digit numbers are wider than 1–9.
+            // Sum the actual settled widths so the selected media stays on the same left anchor.
+            x = targetX();
+            var oldX = 0, tm = /translateX\(\s*(-?[\d.]+)px\s*\)/.exec(track.style.transform || '');
+            if (tm) oldX = -parseFloat(tm[1]);
+            var shift = x - oldX;
             track.style.transition = 'none';
             track.style.transform = 'translateX(' + (-Math.max(0, x)) + 'px)';
-            var step = (row.n_unit || 0) + g, after = [];
+            var after = [];
             for (var a = idx + 1; a < items.length && a <= idx + 8; a++) after.push(items[a]);
-            if (step > g) after.forEach(function (it) { it.style.transition = 'none'; it.style.transform = 'translateX(' + (fwd ? step : -step) + 'px)'; });
+            if (Math.abs(shift) > 0.5) after.forEach(function (it) { it.style.transition = 'none'; it.style.transform = 'translateX(' + shift + 'px)'; });
             if (cur) { cur.classList.remove('n-in'); }
             var info = row.querySelector('.n-row__info');
             if (info) info.classList.remove('n-in');
@@ -180,18 +183,8 @@
             }, 200);
             return;
         }
+        x = targetX();
         track.style.transform = 'translateX(' + (-Math.max(0, x)) + 'px)';
-    }
-
-    // size an element will have once its focus transition ends (old focus is still shrinking)
-    function restSize(el, prev, dim) {
-        if (!prev || el !== prev) return dim === 'w' ? el.offsetWidth : el.offsetHeight;
-        var p = el.parentNode, kids = p ? p.children : [];
-        for (var i = 0; i < kids.length; i++) {
-            var o = kids[i];
-            if (o !== el && !o.classList.contains('is-f') && o.className.split(' ')[0] === el.className.split(' ')[0]) return dim === 'w' ? o.offsetWidth : o.offsetHeight;
-        }
-        return dim === 'w' ? el.offsetWidth : el.offsetHeight;
     }
 
     function bringIntoView(e, prev) {

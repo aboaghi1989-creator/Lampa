@@ -403,8 +403,13 @@
     /* \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 trailer picking \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 */
 
     // The language trailers should be in: Lampa's own interface language unless set otherwise
-    function wantedLang() {
+    function trailerPref() {
         var pref = field('ln_trailer_lang');
+        return pref === 'ru' || pref === 'en' ? pref : 'auto';
+    }
+
+    function wantedLang() {
+        var pref = trailerPref();
         if (pref && pref !== 'auto') return pref;
         return LANG.code();
     }
@@ -582,6 +587,7 @@
     // Make sure we have trailers in the wanted language: ask TMDB directly if Lampa didn't load them
     function withLangTrailers(videos, object, done) {
         var lang = wantedLang();
+        var pref = trailerPref();
         var base = (videos && videos.results) || (Array.isArray(videos) ? videos : []);
         var info = 'Lampa list:' + base.length;
 
@@ -590,7 +596,10 @@
         var langs = base.length ? [lang] : (lang === 'en' ? ['en'] : [lang, 'en']);
 
         function addSearch(all, text) {
-            if (lang === 'en' || hasLang({ results: all }, lang) || !bool(field('ln_yt_search'))) return done({ results: all }, text);
+            // Public YouTube search results do not expose spoken-audio language. Keep it as an
+            // auto-mode best effort only; an explicitly selected RU/EN language uses verified
+            // language tags from the catalogue and fails closed if none are available.
+            if (pref !== 'auto' || lang === 'en' || hasLang({ results: all }, lang) || !bool(field('ln_yt_search'))) return done({ results: all }, text);
             ytSearch(object, lang, function (found, why) {
                 done({ results: found.concat(all) }, text + ', YouTube ' + lang + ':' + why);
             });
@@ -618,7 +627,12 @@
         if (!list.length) return null;
 
         var mine = wantedLang();
-        var order = [mine, 'en'];
+        var pref = trailerPref();
+        // An explicitly selected language must never fall through to a differently tagged
+        // trailer. Auto keeps the prior English fallback for compatibility with the interface.
+        if (pref && pref !== 'auto') list = list.filter(function (v) { return v.iso_639_1 === pref; });
+        if (!list.length) return null;
+        var order = pref && pref !== 'auto' ? [pref] : [mine, 'en'];
 
         function score(v) {
             var s = 0;
@@ -2593,7 +2607,11 @@
         var a = bg.querySelector('img.a'), b = bg.querySelector('img.b');
         var show = bg.classList.contains('to-b') ? a : b;
         if (show.getAttribute('src') === url) return;
-        show.onload = function () { bg.classList.toggle('to-b'); };
+        show.onload = function () {
+            afterImageDecode(show, function () {
+                if (show.getAttribute('src') === url) bg.classList.toggle('to-b');
+            });
+        };
         show.src = url;
     }
 

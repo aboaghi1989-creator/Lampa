@@ -48,8 +48,14 @@ async def main():
         await k('back'); await pg.wait_for_timeout(900)
         # 2. Trailer pressed, then another key: the late answer is dropped
         await J("window.slow=2500; window.tp=0; Lampa.Player.play=()=>{window.tp++}; 0"); 
-        await k('up',6,120); await k('left',8,100); await k('right',4,150); await k('enter'); await pg.wait_for_timeout(1500); await k('down'); await k('down',3,60); await k('right',7,60); await k('enter',1,250)
-        menu=await J("[...document.querySelectorAll('.n-dp__menu .n-mi')].map(e=>e.textContent)"); it=next(i for i,x in enumerate(menu) if x in('Трейлер','Trailer'))
+        # Return through the same known path used by section 1. The old sequence moved
+        # down into the category chips, then Enter rebuilt the row instead of opening details.
+        await series(); await k('right',4,150); await k('enter',1,250); await pg.wait_for_timeout(900)
+        menu=await J("[...document.querySelectorAll('.n-dp__menu .n-mi')].map(e=>e.textContent.trim())")
+        if not await J("!!document.querySelector('.n-over.on .n-dp')"):
+            raise AssertionError('section 2 setup did not open details; focus='+str(await J(foc))+' menu='+repr(menu))
+        it=next((i for i,x in enumerate(menu) if 'Трейлер' in x or 'Trailer' in x),None)
+        if it is None: raise AssertionError('section 2 details menu has no trailer action: '+repr(menu))
         await k('down',it,60); await k('enter',1,100); await k('up',1,100); await pg.wait_for_timeout(4000)
         need(await J("tp")==0 and not await J("!!document.querySelector('.ln-tp')"),'Trailer, then another key: the late trailer does not open')
         await k('back'); await pg.wait_for_timeout(900); await J("window.slow=0"); await series()
