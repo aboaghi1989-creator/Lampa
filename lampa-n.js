@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.04
+ * Lampa N v3.05
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.04';
+    var VERSION = '3.05';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2622,22 +2622,40 @@
     function setFocus(e, quiet) {
         if (!e) return;
         var prev = NAPP.focusEl !== e ? NAPP.focusEl : null;
-        if (prev) {
-            prev.classList.remove('is-f');
-            $(prev).trigger('n:blur');
-        }
+        if (prev) prev.classList.remove('is-f');
         NAPP.focusEl = e;
         e.classList.add('is-f');
         var sec = e.closest('.n-sec');
         if (sec) sec.n_last = e;
         if (!inNav(e) && rootEl() === NAPP.el) NAPP.lastContent = e;
+        if (!NAPP.paintP) NAPP.paintP = { from: NAPP.shownEl, loud: false };
+        if (!quiet) NAPP.paintP.loud = true;
+        // an arrow from the remote: the page is drawn once per frame, for where the focus is by then.
+        // Fast presses only move the white frame; rows open, slide and scroll for the last one (measured on
+        // the TCL: one press cost 35-280 ms of layout, so presses queued up and the screen froze).
+        // Rows and pictures never wait for the remote (3.04 lesson); only this drawing is per frame.
+        if (NAPP.inKey && window.requestAnimationFrame) {
+            if (!NAPP.paintRaf) NAPP.paintRaf = requestAnimationFrame(focusPaint);
+            return;
+        }
+        focusPaint();
+    }
+
+    function focusPaint() {
+        if (NAPP.paintRaf) { cancelAnimationFrame(NAPP.paintRaf); NAPP.paintRaf = 0; }
+        var p = NAPP.paintP, e = NAPP.focusEl;
+        NAPP.paintP = null;
+        if (!p || !e) return;
+        var prev = p.from && p.from !== e ? p.from : null;
+        NAPP.shownEl = e;
+        if (prev) $(prev).trigger('n:blur');
         catFocus(e);
         NAPP.el.classList.toggle('n-in-nav', inNav(e));
         // Netflix: the colour around the hero goes black once the rows have the focus
         NAPP.el.classList.toggle('n-low', !!(e.closest && e.closest('.n-row')));
         activateRow(e, prev);
         bringIntoView(e, prev);
-        if (!quiet) $(e).trigger('n:focus');
+        if (p.loud) $(e).trigger('n:focus');
     }
 
     // The row holding the focus shows big tiles; every other row shows small ones
@@ -2920,9 +2938,10 @@
         if (wasSaver) return; // the first press only wakes the screen
         // the trailer plays clean: arrows only bring the text back; OK and Back work at once
         if (detWake() && dir !== 'back' && dir !== 'enter') return;
-        if (dir === 'enter') { if (NAPP.focusEl) $(NAPP.focusEl).trigger('n:enter'); return; }
-        if (dir === 'back') return back();
-        move(dir);
+        if (dir === 'enter') { focusPaint(); if (NAPP.focusEl) $(NAPP.focusEl).trigger('n:enter'); return; }
+        if (dir === 'back') { focusPaint(); return back(); }
+        NAPP.inKey = true;
+        try { move(dir); } finally { NAPP.inKey = false; }
     }
 
     function back() {
