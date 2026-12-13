@@ -4470,11 +4470,59 @@
         return scroll;
     }
 
+    // Each tab's big picture ready before the tab opens (Tony: never a black or old picture on a tab change).
+    // A tab keeps its title for the session, as Netflix does; Films and Series are chosen, and their big picture
+    // downloaded and unpacked, a few seconds after Home is up.
+    NAPP.tabHero = {};
+    function heroPrepare(path, pickTv) {
+        if (NAPP.tabHero[path]) return;
+        tmdb(path, function (j) {
+            if (NAPP.tabHero[path]) return;
+            var list = heroList(j, pickTv), d = list[Math.floor(Math.random() * Math.min(4, list.length))];
+            if (d) heroReady(path, d);
+        });
+    }
+    function heroReady(path, d) {
+        var rec = NAPP.tabHero[path] = { d: d };
+        artFor(d, function (logo, clean, big) {
+            if (NAPP.tabHero[path] !== rec) return;
+            artKeep(d, logo, clean, big);
+            var best = big || clean || backdrop(d, 'w1280');
+            if (logo) { rec.logo = new Image(); rec.logo.src = logo; }
+            PIC.get(best, function (u) {
+                var im = new Image(), set = false;
+                im.alt = '';
+                // ready once unpacked; the TV's web view does not always report that for a picture not on the page,
+                // so a loaded picture counts as ready half a second later anyway
+                function fin() { if (set || NAPP.tabHero[path] !== rec) return; set = true; rec.url = best; rec.src = u; rec.img = im; }
+                im.onload = function () { afterImageDecode(im, fin); setTimeout(fin, 500); };
+                im.src = u;
+            });
+        });
+        return rec;
+    }
+
     // a hero that takes a title as soon as one is known
     function heroFrom(scroll, path, pickTv) {
         var hero = buildHero();
         scroll.appendChild(hero);
         var home = path === 'trending/all/day';
+        // this tab's title is known already (prepared, or shown before): it is there at once, with its unpacked picture
+        var pre = NAPP.tabHero[path];
+        if (pre && pre.d && (!home || NAPP.heroUsed)) {
+            if (pre.img) {
+                // the unpacked picture itself goes in (a new src would be loaded again and show a frame later)
+                var box = hero.querySelector('.n-hero__bg'), old = box.querySelector('img.a');
+                box.classList.remove('to-b');
+                pre.img.className = 'a';
+                if (pre.img.parentNode) pre.img.parentNode.removeChild(pre.img);
+                box.replaceChild(pre.img, old);
+                box.n_url = pre.url;
+            }
+            fillHero(hero, pre.d, hideSplash);
+            if (NAPP.wantFocus && !overOn()) { NAPP.wantFocus = false; setFocus(hero.querySelector('.n-btn')); }
+            return hero;
+        }
         // home at start: show a title from the list remembered last time at once, no network wait
         if (home && !NAPP.heroUsed && !NAPP.heroPick) {
             var saved = heroCacheGet();
@@ -4483,6 +4531,7 @@
         if (home && NAPP.heroPick && !NAPP.heroUsed) {
             var d0 = NAPP.heroPick;
             NAPP.heroUsed = true;
+            heroReady(path, d0);
             fillHero(hero, d0, hideSplash);
             if (NAPP.wantFocus && !overOn()) { NAPP.wantFocus = false; setFocus(hero.querySelector('.n-btn')); }
             tmdb(path, function (j) { heroCacheSet(heroList(j)); });
@@ -4496,7 +4545,8 @@
             if (path === 'trending/all/day' && NAPP.heroPick && !NAPP.heroUsed) d = NAPP.heroPick;
             NAPP.heroUsed = true;
             if (!d) { hero.parentNode && hero.parentNode.removeChild(hero); return; }
-            fillHero(hero, d, hideSplash);
+            if (!NAPP.tabHero[path]) heroReady(path, d);
+            fillHero(hero, NAPP.tabHero[path].d, hideSplash);
             var b = hero.querySelector('.n-btn');
             if (NAPP.wantFocus && !overOn()) { NAPP.wantFocus = false; setFocus(b); }
         });
@@ -4543,6 +4593,9 @@
         if (!big) mine();
         lazyRow(scroll, L('\u0421\u0435\u0440\u0438\u0430\u043b\u044b, \u043f\u043e\u043b\u0443\u0447\u0438\u0432\u0448\u0438\u0435 \u043f\u0440\u0438\u0437\u043d\u0430\u043d\u0438\u0435 \u043a\u0440\u0438\u0442\u0438\u043a\u043e\u0432', 'Critically acclaimed series'), 'discover/tv?sort_by=vote_average.desc&vote_count.gte=1500', { tv: true });
         catFeed(scroll, 'home');
+        // the other tabs' big pictures, once Home is up and its own trailer has started
+        clearTimeout(NAPP.tabPrep);
+        NAPP.tabPrep = setTimeout(function () { heroPrepare('movie/popular'); heroPrepare('tv/popular', true); }, 9000);
     };
 
     function genreScreen(kind) {
@@ -7621,7 +7674,7 @@
     // a new language (Settings \u2192 Language): what was fetched or drawn in the old one goes, the top bar
     // and the screen in front are made again at once; no restart
     LANG.redo.push(function () {
-        NAPP.cache = {}; NAPP.tr = {}; NAPP.heroPick = null;
+        NAPP.cache = {}; NAPP.tr = {}; NAPP.heroPick = null; NAPP.tabHero = {};
         try { localStorage.removeItem('ln_hero_cache'); } catch (e) {}
         try { TOP.loaded = 0; } catch (e) {}
         document.documentElement.style.setProperty('--ln-watching', JSON.stringify(L('\u0412\u044b \u0441\u043c\u043e\u0442\u0440\u0438\u0442\u0435', "You're watching")));

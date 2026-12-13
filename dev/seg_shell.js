@@ -28,7 +28,7 @@
     // a new language (Settings → Language): what was fetched or drawn in the old one goes, the top bar
     // and the screen in front are made again at once; no restart
     LANG.redo.push(function () {
-        NAPP.cache = {}; NAPP.tr = {}; NAPP.heroPick = null;
+        NAPP.cache = {}; NAPP.tr = {}; NAPP.heroPick = null; NAPP.tabHero = {};
         try { localStorage.removeItem('ln_hero_cache'); } catch (e) {}
         try { TOP.loaded = 0; } catch (e) {}
         document.documentElement.style.setProperty('--ln-watching', JSON.stringify(L('Вы смотрите', "You're watching")));

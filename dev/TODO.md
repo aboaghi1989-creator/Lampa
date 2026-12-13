@@ -16,7 +16,7 @@ Device for now: **Google TV Chromecast** (TCL later). Details of each item: `dev
 3. ~~Fast Up to the top is still heavy~~ — 13 Dec: the big picture now has its own layer; median frame 69–89 ms → 30–36 ms, slow frames 50–80% → 33–36%.
 4. ~~Hero trailer with subtitle text~~ — 13 Dec: dubbed trailers now come before ones with subtitles printed on (Lampa N and the service).
 5. ~~Memory long-run test~~ — 13 Dec, 12 min of browsing: 445–514 MB, no growth, no crash (hour-long run still to do).
-6. The Chromecast loads Lampa N from this Mac (Codex's local server). **Tony decided (13 Dec): keep it while we work today; at the end of the day I switch it back to the normal GitHub address in Lampa → Extensions, after checking GitHub has the final version.**
+6. The Chromecast loads Lampa N from this Mac (Codex's local server stopped by itself on 13 Dec around midday; I started my own on the same port 18765; until then the TV ran a saved older copy). **Tony decided (13 Dec): keep it while we work today; at the end of the day I switch it back to the normal GitHub address in Lampa → Extensions, after checking GitHub has the final version.**
 7. My real-Lampa tests (r1–r9) need their setup rebuilt (the scratch folder was cleared).
 8. From Codex: ~~poster fallback test~~ (t70 passes), ~~t43 quirk~~ (fixed); the "Bad Day" Continue watching entry is still there — Tony decides.
 9. ~~Russian trailers with English sound~~ — 13 Dec: trailer memory was not per language; fixed (t69). Tony to listen once on the TV.
@@ -25,7 +25,7 @@ Device for now: **Google TV Chromecast** (TCL later). Details of each item: `dev
 How Lampa's own pages always have posters ready: picture sizes, when a card gets its picture, memory, how many cards at once; whether our picture store slows pictures down; page weight. Then change Lampa N where Lampa does better, measured and tried by hand.
 
 ## A. Smooth as butter — never see loading
-1. Films / Series big picture ready in advance (no black top on a tab change).
+1. ~~Films / Series big picture ready in advance~~ — 13 Dec: prepared 9 s after Home is up, the unpacked picture goes straight in; each tab keeps its title for the session (Netflix). Seen on the Chromecast: Series and Films open with their own picture in the first screenshot (before: the previous tab's picture for ~1 s). Test t71.
 2. Surface cache: pictures near the focus unpacked ahead; memory limit only on 2 GB TVs.
 3. ~~Fewer rows at first~~ (removed).
 4. Check every screen against the rule (details, episodes, search, New & popular, My list, category pages).
