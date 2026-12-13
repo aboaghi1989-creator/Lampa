@@ -15,4 +15,4 @@ Keys are Cloudflare secrets, put by Tony himself, never in this public repo:
     npx wrangler secret put TMDB_KEY    # optional: Lampa's public TMDB key is used without it
 
 Publish: `npx wrangler deploy` (needs `wrangler.toml`, kept on the Mac only; `wrangler.example.toml` shows its shape).
-Tests: `node --test service/test`.
+Tests: `node --test service/test/*.mjs`.

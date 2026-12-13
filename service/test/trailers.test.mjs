@@ -1,7 +1,7 @@
 // Run with: node --test service/test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pickTrailers, searchText, trailer, trailersKnown, playable, seconds } from "../src/trailers.js";
+import { pickTrailers, longerName, searchText, trailer, trailersKnown, playable, seconds } from "../src/trailers.js";
 
 const v = (id, title) => ({ id: { videoId: id }, snippet: { title } });
 
@@ -86,4 +86,16 @@ test("search, check and keep: only playable trailers are kept, the day's count g
     assert.deepEqual(JSON.parse(writes["v2/movie/7/ru"]).ids, ["b"]);
     assert.ok(Object.keys(writes).some((k) => k.startsWith("used/")));
   } finally { globalThis.fetch = real; }
+});
+
+test("a title that runs on into a longer name is another video (13 Dec: \"Amazing Night\" got a game's fan teaser)", () => {
+  const items = [v("x", "The Amazing Night of Funkin Teaser"), v("a", "Amazing Night | Official Trailer"), v("b", "AMAZING NIGHT Trailer (2024)"),
+    v("c", "Amazing Night - Teaser"), v("d", "Amazing Night 2024 Official Teaser")];
+  assert.deepEqual(pickTrailers(items, "Amazing Night", "en", "tv"), ["a", "b", "c", "d"]);
+  assert.equal(longerName("Dune: Part Two | Official Trailer 3", "Dune: Part Two"), false);
+  assert.equal(longerName("Дюна 2 — русский трейлер (дубляж)", "Дюна 2"), false);
+  assert.equal(longerName("Мастер и Маргарита фильм трейлер", "Мастер и Маргарита"), false);
+  assert.equal(longerName("Чебурашка официальный трейлер", "Чебурашка"), false);
+  assert.equal(longerName("Холоп 2 трейлер", "Холоп"), false);
+  assert.equal(longerName("Ёлки последние трейлер", "Ёлки"), true);
 });

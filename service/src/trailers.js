@@ -34,13 +34,41 @@ export function pickTrailers(items, title, lang, kind = "movie") {
       if (NOT_A_TRAILER.some((m) => name.includes(m))) return false;
       if (kind === "movie" && SERIES_ONLY.some((m) => name.includes(m))) return false;
       const have = new Set(words(name));
-      return want.filter((w) => have.has(w)).length >= need;
+      return want.filter((w) => have.has(w)).length >= need && !longerName(name, title);
     })
     // a dubbed trailer first, one with subtitles printed over it last (the order YouTube gave is kept otherwise)
     .map((i, n) => ({ id: i.id.videoId, s: rank(i.snippet.title.toLowerCase(), lang) * 100 + n }))
     .sort((a, b) => a.s - b.s)
     .slice(0, 5)
     .map((x) => x.id);
+}
+
+// Words that may follow a title in a trailer's name without a mark between them ("Dune Official Trailer").
+const AFTER_TITLE = new Set(["official", "trailer", "teaser", "final", "new", "russian", "english", "hd", "4k", "uhd", "full", "international",
+  "film", "movie", "series", "season", "part", "dubbed", "dub", "the", "трейлер", "тизер", "официальный", "русский", "финальный", "новый",
+  "международный", "фильм", "сериал", "мультфильм", "сезон", "часть", "дублированный", "дубляж", "на", "в", "озвучка"]);
+
+/** The title runs on into a longer name ("Amazing Night" in "The Amazing Night of Funkin Teaser"): another video.
+ *  Only judged when the title stands in the name as it is; a title split by other words is left to the word count. */
+export function longerName(name, title) {
+  const norm = (x) => x.toLowerCase().replace(/ё/g, "е");
+  const toks = (x) => norm(x).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const t = toks(title);
+  if (!t.length) return false;
+  const n = norm(name), re = /[\p{L}\p{N}]+/gu, at = [];
+  let m;
+  while ((m = re.exec(n))) at.push({ w: m[0], i: m.index, end: m.index + m[0].length });
+  for (let i = 0; i + t.length <= at.length; i++) {
+    if (!t.every((w, j) => at[i + j].w === w)) continue;
+    const last = at[i + t.length - 1], next = at[i + t.length];
+    if (!next) return false;
+    const between = n.slice(last.end, next.i);
+    // a mark between them (| - — : ( [ « " ,) ends the title; so does a year, a number or a known word
+    if (/[|\-–—:(\[«»"“”,.!?/]/.test(between)) return false;
+    if (/^\d+$/.test(next.w) || AFTER_TITLE.has(next.w)) return false;
+    return true;
+  }
+  return false;
 }
 
 function rank(name, lang) {
