@@ -17,6 +17,8 @@ Device for now: **Google TV Chromecast** (TCL later). Details of each item: `dev
 - Down press, measured on the Chromecast with an in-page probe (long frames, 13 Dec): within 600 ms of a Down the main thread spends ~470 ms in slow frames: scripts ~190, style+layout ~110, other rendering ~140. Our focus update is ~100 ms of it (row switch 62: the page laid out twice; catalogue bookkeeping 30).
   - Tried, not kept: one measurement per row switch + far-row bookkeeping right after the frame. Focus update 100 → 70 ms, but key → picture unchanged (Down 259/239/224 vs 236/222/244 ms, Right 73/61/64 vs 73/60/60, frames 822/846/810 vs 832/824/853). The wait is in drawing, after our code.
   - Perfetto traces now come back without the page's threads (twice, 13 Dec evening; worked in the morning; WebView 158 not updated since 10 Dec). The in-page probe works instead.
+  - Tried, not kept: fewer drawn tiles (rows emptied 3 away instead of 6, focused row 20 tiles instead of 50). Down 239/267/209 vs 243/196/229 ms, and posters showed late more often (up to 22% in one run vs 2-5%).
+  - Perfetto works again with only Lampa's Chrome categories (pf5.cfg style). 12 s of fast Down/Up: main thread 10.5 s busy; style 2.0 s, paint 2.4 s, layout 0.6 s, rAF callbacks 2.8 s.
   - Next for Down: what the TV draws per Down (size of the page's layers, the row's pictures re-rastered) — e.g. fewer/lighter layers during the move, smaller pictures for rows far below.
 
 ## New from Tony (13 Dec, evening) — fixed in 3.20
