@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.18
+ * Lampa N v3.19
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.18';
+    var VERSION = '3.19';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -3138,12 +3138,43 @@
         }, 2000);
     }
 
-    function trailerFor(d, cb) {
+    /* Lampa N's service (Tony's Cloudflare, service/ in this repo): trailers in the viewer's language that TMDB lacks,
+       found once with YouTube's search (Tony's key) and kept for good for every TV; EMBER's finds are shared. */
+    var LNS = 'https://lampa-n.embertv-updates-7k3q.workers.dev/v1';
+    NAPP.svc = {};
+    function svcKey(d) { return (isTv(d) ? 'tv:' : 'movie:') + d.id; }
+    function svcTrailer(d, lang, cb) {
+        var k = svcKey(d), got = NAPP.svc[k + lang], done = false;
+        if (got) return cb(got.length ? got : null);
+        function fin(ids) { if (done) return; done = true; NAPP.svc[k + lang] = ids || []; cb(ids && ids.length ? ids : null); }
+        setTimeout(function () { done = true; cb(null); }, 6000);
+        getJSON(LNS + '/trailer/' + k.replace(':', '/') + '?lang=' + lang, function (j) { fin(j && j.ids); }, function () { if (!done) { done = true; cb(null); } });
+    }
+    // a row asks once for what is already known about all its titles, so its trailers start without a search
+    function svcRow(track, lang) {
+        if (!track || track.n_svc === lang || lang === 'en') return;
+        track.n_svc = lang;
+        var ks = [];
+        for (var i = 0; i < track.children.length && ks.length < 40; i++) { var dd = track.children[i].n_data; if (dd && dd.id && !NAPP.svc[svcKey(dd) + lang]) ks.push(svcKey(dd)); }
+        if (!ks.length) return;
+        getJSON(LNS + '/trailers?lang=' + lang + '&t=' + ks.join(','), function (j) {
+            if (!j) return;
+            Object.keys(j).forEach(function (k) { if (j[k] && j[k].length) NAPP.svc[k + lang] = j[k]; });
+        }, function () {});
+    }
+    function svcVideo(ids, lang) {
+        return { key: ids[0], iso_639_1: lang, type: 'Trailer', site: 'YouTube', alts: ids.slice(1).map(function (x) { return { key: x }; }) };
+    }
+
+    // soft: a look-ahead for a title not focused yet; in a language other than English it uses only what the
+    // service already knows (a new YouTube search is spent only on a title the viewer stops on)
+    function trailerFor(d, cb, soft) {
         var id = (isTv(d) ? 'tv' : 'movie') + d.id;
+        if (soft && wantedLang() !== 'en' && !NAPP.tr[id] && !NAPP.svc[svcKey(d) + wantedLang()]) return cb(null);
         var c = NAPP.tr[id];
         if (c && c.done) return cb(c.v);
         if (c) { c.wait.push(cb); return; }
-        var sid = 'v3:' + id + ':' + wantedLang() + (bool(field('ln_dd')) ? ':dd' : ''), old = trStore()[sid];
+        var sid = 'v4:' + id + ':' + wantedLang() + (bool(field('ln_dd')) ? ':dd' : ''), old = trStore()[sid];
         if (old && old.v && Date.now() - old.t < 7 * 86400000) { NAPP.tr[id] = { done: true, v: old.v, wait: [] }; return cb(old.v); }
         c = NAPP.tr[id] = { done: false, v: null, wait: [cb] };
         // Digital Digest (clean English trailers, plain video) is looked up at the same time as YouTube's;
@@ -3172,7 +3203,14 @@
             var res = (j && j.results) || [];
             var v = pickTrailer({ results: res });
             var hasMine = res.some(function (r) { return r.iso_639_1 === lang; });
-            if (v && (hasMine || lang === 'en' || !bool(field('ln_yt_search')))) return finish(v);
+            if (v && (hasMine || lang === 'en')) return finish(v);
+            // not in TMDB in this language: Lampa N's service (kept answers, one search per title for all TVs)
+            svcTrailer(d, lang, function (ids) {
+                if (ids) return finish(svcVideo(ids, lang));
+                if (v && !bool(field('ln_yt_search'))) return finish(v);
+                rest();
+            });
+            function rest() {
             var obj = { id: d.id, method: isTv(d) ? 'tv' : 'movie', card: d };
             withLangTrailers({ results: res }, obj, function (all) {
                 var got = pickTrailer(all) || v;
@@ -3180,6 +3218,7 @@
                 // nothing anywhere: search YouTube for the English trailer
                 ytSearch(obj, 'en', function (found) { finish(pickTrailer({ results: found })); });
             });
+            }
         });
     }
 
@@ -3280,9 +3319,10 @@
     function prefetchAround(el) {
         var track = el && el.parentNode;
         if (!track || !track.children) return;
+        svcRow(track, wantedLang());
         var items = track.children, i = Array.prototype.indexOf.call(items, el);
-        for (var k = i + 1; k <= i + 3 && k < items.length; k++) if (items[k].n_data) trailerFor(items[k].n_data, function () {});
-        if (i > 0 && items[i - 1].n_data) trailerFor(items[i - 1].n_data, function () {});
+        for (var k = i + 1; k <= i + 3 && k < items.length; k++) if (items[k].n_data) trailerFor(items[k].n_data, function () {}, true);
+        if (i > 0 && items[i - 1].n_data) trailerFor(items[i - 1].n_data, function () {}, true);
     }
 
     /* \u2500\u2500 one light player that stays loaded and only swaps videos \u2500\u2500 */
