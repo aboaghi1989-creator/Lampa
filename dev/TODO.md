@@ -11,7 +11,7 @@ Device for now: **Google TV Chromecast** (TCL later). Details of each item: `dev
 - Trailers: new trailer page live; the tile video is shown ~0.5 s after it starts (was 1.7 s).
 
 ## Open from today
-1. **Black tile while a trailer plays — Tony to look at the TV.** On the Chromecast a playing video shows as black in screenshots (hardware layer), so only your eyes can tell.
+1. ~~Black tile while a trailer plays~~ — Tony sees the video on the TV (13 Dec): the black is only in screenshots.
 2. **Trailer start is 2.7–4.3 s on tiles, 4.6 s on the big picture** (measured). The slow part is YouTube loading the video. To try one at a time: a smaller tile player (720p starts faster), start at 0 s instead of 3 s, get the next tile's trailer ready (needs a check that the Chromecast takes two videos at once).
 3. **Fast Up to the top is still heavy** (~10 frames in 3 s): the big picture and its trailer start there.
 4. A hero trailer showed subtitle text at the bottom (may be printed into the video itself) — check.
