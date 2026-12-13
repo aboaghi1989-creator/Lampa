@@ -39,8 +39,8 @@ How Lampa's own pages always have posters ready: picture sizes, when a card gets
 12. Big picture changes only after the focus rests (EMBER: 400–900 ms).
 13. Unpacking queue: 2 pictures at a time, big pictures in their own queue.
 14. YouTube warm-up on a newly made player.
-15. Measure tile widths once per row (not on every Right) — from Tony's Gemini notes, 13 Dec. Try, measure fast Right, keep only if better.
-16. `decoding="async"` on tile pictures — same notes. Try, measure frames and pictures seen loading, keep only if better.
+15. ~~Measure tile widths once per row~~ — tried 13 Dec, not kept. Timed on the Chromecast (32 Right presses): a row move takes 16 ms, reading the widths 1.8 ms of it. Saving under 2 ms isn't worth bringing back the row drift Tony saw.
+16. ~~`decoding="async"` on tile pictures~~ — tried 13 Dec, not kept. Three runs each, alternating: fast Down 47/19/17 frames with it vs 6/14/44 without; fast Right 47/40/42 vs 79/43/24. No clear gain, and it can show a tile empty for a frame.
 Rule: pictures and rows never wait for the remote to rest.
 
 ## B. Player (look and controls stay exactly as built)
@@ -78,3 +78,13 @@ Native Lampa N browsing app; Lampa + MODS's find the film out of sight; our play
 - Fast bursts of Right (7 keys) checked with both versions: every burst lands on the right tile, nothing lost.
 - What is left is YouTube loading the video itself (1.6–2.8 s). About now shows found / asked / video / shown.
 - To check by eye: YouTube's small pause mark in the middle of a tile for the first moments (it was there before too, now visible ~0.4 s longer).
+
+### Speed study, 13 Dec (Chromecast, steady method)
+Method: restart, 60 s to settle, then the same bursts (9 Right + 9 Left ×3 in Top 10 series; 12 Down + 12 Up ×2), builds alternated, two runs each. A temporary probe times each key to the frame drawn after it; Android's system trace shows where the page's time goes.
+- Right ~60–75 ms per key; **Down ~210–250 ms per key** (45–47 of 49 presses over 100 ms). Down is the slow one.
+- Not kept (no difference): A15 widths once, A16 async decoding, a row move with no second layout (Down 257/239 vs 261/244), tile trailers held to 1.5 s (Down 210/221 vs 203/229).
+- **Kept: the start-up splash leaves the page after it fades.** Its pulsing N and spinning ring ran for ever, hidden. Down 230/237 vs 254/252 ms.
+- Per Down press our own code is ~85 ms (closing the old row 27, opening the new one 55); the rest is the TV redrawing (paint, layer sorting).
+- In 12–14 s the page's main thread was busy 9–10 s: drawing frames 4.3–5.4 s, scripts ~4 s, YouTube's messages 0.5–0.75 s.
+- **Next: the picture store.** It hands over few pictures (4–7 in 14 s), but one hand-over blocked the page 349 ms and another 57 ms (BlobURLStore::Register). Test on/off with the same method.
+- Also next: layer sorting (Layerize) 0.7–1.1 s per trace, so fewer separate layers; cookie reads from YouTube's messages ~50–90 ms.

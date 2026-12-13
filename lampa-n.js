@@ -7695,6 +7695,9 @@
         mark('hero');
         setTimeout(function () {
             NAPP.splash.classList.add('off'); mark('home');
+            // once faded out it leaves the page: its pulsing N and spinning ring otherwise run for ever, hidden,
+            // and keep the TV drawing every frame (measured on the Chromecast, 13 Dec)
+            setTimeout(function () { NAPP.splash.style.display = 'none'; }, 300);
             setTimeout(function () { PV.init(); mark('pv'); }, bool(field('ln_dd')) ? 200 : 1500);
         }, 150);
     }
