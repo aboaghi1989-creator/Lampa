@@ -3390,6 +3390,7 @@
     OwnPlayer.prototype.send = function () {
         var me = this, key = this.key;
         this.playing = false;
+        this.sentAt = Date.now();
         this.post('load', { key: key, url: this.vurl || '', start: this.opt.start || 0, muted: this.opt.muted !== false, q: this.opt.q || 'hd720', loop: this.opt.loop !== false });
         clearTimeout(this.wait);
         this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, me.vurl ? 11000 : 7000);
@@ -3440,18 +3441,19 @@
                 this.playing = true; this.since = Date.now(); clearTimeout(this.wait);
                 var t0 = this.opt && this.opt.t0, tPlay = t0 ? Date.now() - t0 : 0, what = (this.opt && this.opt.what) || '';
                 var vol = this.opt && this.opt.volume, me = this, key = this.key;
-                // a short beat after the picture moves (the crop already hides YouTube's title bar); a plain video shows at once
+                // the trailer page reports a picture only once its clock moves (frameGate): a tile shows it almost at once;
+                // the crop already hides YouTube's title bar; a plain video shows at once
                 clearTimeout(this.reveal);
                 this.show = function () {
                     if (me.key !== key || !me.cb) return;
                     // sound starts with the picture, not over the still before it
                     if (vol > 0) me.post('unmute', { volume: vol });
                     me.cb(true);
-                    if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what + (me.vurl ? ' DD' : ''), look: (me.opt && me.opt.tl) || 0, play: tPlay, shown: Date.now() - t0, key: key, q: d.q || '' }]).slice(-6); }
+                    if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what + (me.vurl ? ' DD' : ''), look: (me.opt && me.opt.tl) || 0, sent: me.sentAt && t0 ? Math.max(0, me.sentAt - t0) : 0, play: tPlay, shown: Date.now() - t0, key: key, q: d.q || '' }]).slice(-10); }
                 // YouTube draws a pause mark in the middle for ~3 s after a start: tiny on a tile, plain to see on the
                 // big home picture or a details page, so those keep their picture until it is gone
                 };
-                this.reveal = setTimeout(this.show, this.vurl ? 60 : (what === 'tile' ? (this.frameGate ? 500 : 1700) : 2800));
+                this.reveal = setTimeout(this.show, this.vurl ? 60 : (what === 'tile' ? (this.frameGate ? 100 : 1700) : 2800));
             }
             if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
         }
@@ -3752,7 +3754,7 @@
                 NAPP.tilePlayer.waitFrame = true;
                 NAPP.tilePlayer.loop = false;
             });
-        }, 350);
+        }, 250);
     }
 
     // A second video needs a second hardware decoder. The TCL has one to give: its firmware then ends the whole app
@@ -4645,8 +4647,8 @@
                     '<p class="n-set__tm">' + esc(L('\u0417\u0430\u043f\u0443\u0441\u043a', 'Start-up')) + ': ' + [['loader', 'loader'], ['code', 'Lampa N'], ['ready', L('Lampa \u0433\u043e\u0442\u043e\u0432\u0430', 'Lampa ready')], ['prefetch', L('\u0433\u0435\u0440\u043e\u0439', 'hero data')], ['app', 'app'], ['home', L('\u0433\u043b\u0430\u0432\u043d\u0430\u044f', 'home')], ['pv', L('\u043f\u043b\u0435\u0435\u0440', 'player')], ['pvready', L('\u043f\u043b\u0435\u0435\u0440 \u0433\u043e\u0442\u043e\u0432', 'player ready')]].map(function (x) {
                         return esc(x[1]) + ' ' + (LNT[x[0]] ? (LNT[x[0]] / 1000).toFixed(1) + ' s' : '\u2013');
                     }).join(' \u00b7 ') + '</p>' +
-                    (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('\u0422\u0440\u0435\u0439\u043b\u0435\u0440\u044b (\u043f\u043e\u0438\u0441\u043a / \u0432\u0438\u0434\u0435\u043e / \u043f\u043e\u043a\u0430\u0437)', 'Trailers (found / video / shown)')) + ': ' + LNT.tr.map(function (x) {
-                        return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s' + (x.q ? ' ' + esc(String(x.q).replace('hd', '').replace('large', '480').replace('medium', '360')) : '');
+                    (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('\u0422\u0440\u0435\u0439\u043b\u0435\u0440\u044b (\u043f\u043e\u0438\u0441\u043a / \u0437\u0430\u043f\u0440\u043e\u0441 / \u0432\u0438\u0434\u0435\u043e / \u043f\u043e\u043a\u0430\u0437)', 'Trailers (found / asked / video / shown)')) + ': ' + LNT.tr.map(function (x) {
+                        return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + ((x.sent || 0) / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s' + (x.q ? ' ' + esc(String(x.q).replace('hd', '').replace('large', '480').replace('medium', '360')) : '');
                     }).join(' \u00b7 ') + '</p>' : '') +
                     (LNT.play ? '<p class="n-set__tm">' + esc(L('\u041f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439 \u0444\u0438\u043b\u044c\u043c', 'Last film')) + ': ' + esc([LNT.play.src, LNT.play.how, LNT.play.fmt, LNT.play.ms ? (LNT.play.ms / 1000).toFixed(1) + ' s' : '', (LNT.play.t || []).join(' / '), (LNT.play.srcs || []).join(' \u2192 '), LNT.play.fa ? L('\u043f\u043e\u0442\u0435\u0440\u044f\u043d\u043e \u043a\u0430\u0434\u0440\u043e\u0432 ', 'pictures lost ') + (100 * LNT.play.fd / LNT.play.fa).toFixed(1) + '% / ' + LNT.play.fa : '', LNT.play.err].filter(Boolean).join(' \u00b7 ')) + '</p>' : '') +
                     '<p class="n-set__tm">' + esc(L('\u041a\u0430\u0440\u0442\u0438\u043d\u043a\u0438 \u043d\u0430 \u0422\u0412', 'Pictures kept on the TV')) + ': ' + esc(PIC.info()) + '</p>';

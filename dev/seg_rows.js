@@ -49,7 +49,7 @@
                 NAPP.tilePlayer.waitFrame = true;
                 NAPP.tilePlayer.loop = false;
             });
-        }, 350);
+        }, 250);
     }
 
     // A second video needs a second hardware decoder. The TCL has one to give: its firmware then ends the whole app
@@ -942,8 +942,8 @@
                     '<p class="n-set__tm">' + esc(L('Запуск', 'Start-up')) + ': ' + [['loader', 'loader'], ['code', 'Lampa N'], ['ready', L('Lampa готова', 'Lampa ready')], ['prefetch', L('герой', 'hero data')], ['app', 'app'], ['home', L('главная', 'home')], ['pv', L('плеер', 'player')], ['pvready', L('плеер готов', 'player ready')]].map(function (x) {
                         return esc(x[1]) + ' ' + (LNT[x[0]] ? (LNT[x[0]] / 1000).toFixed(1) + ' s' : '–');
                     }).join(' · ') + '</p>' +
-                    (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('Трейлеры (поиск / видео / показ)', 'Trailers (found / video / shown)')) + ': ' + LNT.tr.map(function (x) {
-                        return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s' + (x.q ? ' ' + esc(String(x.q).replace('hd', '').replace('large', '480').replace('medium', '360')) : '');
+                    (LNT.tr && LNT.tr.length ? '<p class="n-set__tm">' + esc(L('Трейлеры (поиск / запрос / видео / показ)', 'Trailers (found / asked / video / shown)')) + ': ' + LNT.tr.map(function (x) {
+                        return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + ((x.sent || 0) / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s' + (x.q ? ' ' + esc(String(x.q).replace('hd', '').replace('large', '480').replace('medium', '360')) : '');
                     }).join(' · ') + '</p>' : '') +
                     (LNT.play ? '<p class="n-set__tm">' + esc(L('Последний фильм', 'Last film')) + ': ' + esc([LNT.play.src, LNT.play.how, LNT.play.fmt, LNT.play.ms ? (LNT.play.ms / 1000).toFixed(1) + ' s' : '', (LNT.play.t || []).join(' / '), (LNT.play.srcs || []).join(' → '), LNT.play.fa ? L('потеряно кадров ', 'pictures lost ') + (100 * LNT.play.fd / LNT.play.fa).toFixed(1) + '% / ' + LNT.play.fa : '', LNT.play.err].filter(Boolean).join(' · ')) + '</p>' : '') +
                     '<p class="n-set__tm">' + esc(L('Картинки на ТВ', 'Pictures kept on the TV')) + ': ' + esc(PIC.info()) + '</p>';

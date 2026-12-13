@@ -272,6 +272,7 @@
     OwnPlayer.prototype.send = function () {
         var me = this, key = this.key;
         this.playing = false;
+        this.sentAt = Date.now();
         this.post('load', { key: key, url: this.vurl || '', start: this.opt.start || 0, muted: this.opt.muted !== false, q: this.opt.q || 'hd720', loop: this.opt.loop !== false });
         clearTimeout(this.wait);
         this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, me.vurl ? 11000 : 7000);
@@ -322,18 +323,19 @@
                 this.playing = true; this.since = Date.now(); clearTimeout(this.wait);
                 var t0 = this.opt && this.opt.t0, tPlay = t0 ? Date.now() - t0 : 0, what = (this.opt && this.opt.what) || '';
                 var vol = this.opt && this.opt.volume, me = this, key = this.key;
-                // a short beat after the picture moves (the crop already hides YouTube's title bar); a plain video shows at once
+                // the trailer page reports a picture only once its clock moves (frameGate): a tile shows it almost at once;
+                // the crop already hides YouTube's title bar; a plain video shows at once
                 clearTimeout(this.reveal);
                 this.show = function () {
                     if (me.key !== key || !me.cb) return;
                     // sound starts with the picture, not over the still before it
                     if (vol > 0) me.post('unmute', { volume: vol });
                     me.cb(true);
-                    if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what + (me.vurl ? ' DD' : ''), look: (me.opt && me.opt.tl) || 0, play: tPlay, shown: Date.now() - t0, key: key, q: d.q || '' }]).slice(-6); }
+                    if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what + (me.vurl ? ' DD' : ''), look: (me.opt && me.opt.tl) || 0, sent: me.sentAt && t0 ? Math.max(0, me.sentAt - t0) : 0, play: tPlay, shown: Date.now() - t0, key: key, q: d.q || '' }]).slice(-10); }
                 // YouTube draws a pause mark in the middle for ~3 s after a start: tiny on a tile, plain to see on the
                 // big home picture or a details page, so those keep their picture until it is gone
                 };
-                this.reveal = setTimeout(this.show, this.vurl ? 60 : (what === 'tile' ? (this.frameGate ? 500 : 1700) : 2800));
+                this.reveal = setTimeout(this.show, this.vurl ? 60 : (what === 'tile' ? (this.frameGate ? 100 : 1700) : 2800));
             }
             if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
         }

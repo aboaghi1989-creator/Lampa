@@ -69,3 +69,10 @@ Native Lampa N browsing app; Lampa + MODS's find the film out of sight; our play
 - `dev/NETFLIX_TV.md` rows still marked todo (row icons, service icon on posters, rating icons, profile screen).
 - Filmix / BWA episode deep link; season-pack torrents pick the episode file.
 - Lampa's "No network connection" notice over the N avatar: restyle.
+
+## Trailer speed (13 Dec, 3.19, Chromecast, Settings → About, same 7 tiles of Top 10 series)
+- Before: shown 2.4–3.2 s after resting on a tile (average 2.8). After: 2.0–3.2 s (average 2.4).
+- Changed: the tile waits 0.25 s instead of 0.35 s before asking; shows the trailer 0.1 s after its picture moves instead of 0.5 s.
+- Fast bursts of Right (7 keys) checked with both versions: every burst lands on the right tile, nothing lost.
+- What is left is YouTube loading the video itself (1.6–2.8 s). About now shows found / asked / video / shown.
+- To check by eye: YouTube's small pause mark in the middle of a tile for the first moments (it was there before too, now visible ~0.4 s longer).
