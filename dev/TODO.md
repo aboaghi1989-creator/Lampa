@@ -39,6 +39,8 @@ How Lampa's own pages always have posters ready: picture sizes, when a card gets
 12. Big picture changes only after the focus rests (EMBER: 400–900 ms).
 13. Unpacking queue: 2 pictures at a time, big pictures in their own queue.
 14. YouTube warm-up on a newly made player.
+15. Measure tile widths once per row (not on every Right) — from Tony's Gemini notes, 13 Dec. Try, measure fast Right, keep only if better.
+16. `decoding="async"` on tile pictures — same notes. Try, measure frames and pictures seen loading, keep only if better.
 Rule: pictures and rows never wait for the remote to rest.
 
 ## B. Player (look and controls stay exactly as built)
