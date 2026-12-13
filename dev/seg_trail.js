@@ -235,6 +235,22 @@
         OwnPlayer.all[this.id] = this;
     };
     OwnPlayer.all = {};
+    // YouTube's player keeps a little more memory with every video it loads: measured on the Chromecast (13 Dec), the
+    // page's memory climbed 205 -> 500+ MB in an hour of browsing with trailers and stayed flat (~250 MB) without them.
+    // After RENEW videos the trailer page is swapped for a fresh one, once nothing has played for 5 s.
+    OwnPlayer.RENEW = 30;
+    OwnPlayer.prototype.renew = function () {
+        var old = this.frame, holder = old && old.parentNode;
+        if (this.key || this.pending || !holder) return;
+        var css = old.style.cssText, cls = old.className;
+        this.ready = false; this.dready = false; this.ok = null; this.loads = 0; this.ytDelay = 0;
+        this.mount(holder);
+        this.frame.style.cssText = css; this.frame.className = cls;
+        holder.insertBefore(this.frame, old);
+        try { old.src = 'about:blank'; } catch (e) {}
+        holder.removeChild(old);
+        dbg('trailer page renewed');
+    };
     // a trailer frame must never keep the remote: on the TV the keys would then go into the frame
     function keepRemote() {
         try {
@@ -252,6 +268,7 @@
     OwnPlayer.prototype.load = function (video, opt, cb) {
         opt = opt || {};
         this.stop(true);
+        clearTimeout(this.renewT);
         this.key = video.key;
         this.vurl = video.url || '';
         if (this.frame) this.frame.classList.toggle('is-direct', !!this.vurl);
@@ -277,6 +294,7 @@
         var me = this, key = this.key;
         this.playing = false;
         this.sentAt = Date.now();
+        this.loads = (this.loads || 0) + 1;
         this.post('load', { key: key, url: this.vurl || '', start: this.opt.start || 0, muted: this.opt.muted !== false, q: this.opt.q || 'hd720', loop: this.opt.loop !== false });
         clearTimeout(this.wait);
         this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, me.vurl ? 11000 : 7000);
@@ -298,6 +316,7 @@
         this.key = ''; this.cb = null; this.playing = false; this.pending = false; this.prepared = false;
         if (!quiet && cb && was) cb(false);
         else if (quiet && cb && was) cb(false);
+        if (this.loads >= OwnPlayer.RENEW) { var me = this; clearTimeout(this.renewT); this.renewT = setTimeout(function () { me.renew(); }, 5000); }
     };
     OwnPlayer.prototype.onMsg = function (m) {
         var d = m.data || {};

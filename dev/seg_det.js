@@ -131,7 +131,7 @@
                 // the title in its own language beside the translated one
                 (orig && orig !== titleOf(full) ? '<div><i>' + esc(L('Оригинальное название: ', 'Original title: ')) + '</i>' + esc(orig) + '</div>' : '');
             // ready before More like this is opened: the list, and (once the trailer has had its start) the first
-            // posters in the picture store, so the page opens with its pictures drawn (before: 14 of the first 34 came late)
+            // posters loaded (the web view keeps them), so the page opens with its pictures drawn (before: 14 of the first 34 came late)
             moreFor(d, function (res) {
                 setTimeout(function () {
                     if (!overOn() || !NAPP.over.contains(page)) return;
