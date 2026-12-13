@@ -16,7 +16,7 @@ Device for now: **Google TV Chromecast** (TCL later). Details of each item: `dev
 3. **Fast Up to the top is still heavy** (~10 frames in 3 s): the big picture and its trailer start there.
 4. A hero trailer showed subtitle text at the bottom (may be printed into the video itself) — check.
 5. Memory after browsing: 354 MB on the Chromecast (Codex saw 265–305) — long-run memory test.
-6. The Chromecast loads Lampa N from this Mac (Codex's local server). Move it back to the normal address in Lampa → Extensions (your OK first: if the Mac sleeps, Lampa N won't load there).
+6. The Chromecast loads Lampa N from this Mac (Codex's local server). **Tony decided (13 Dec): keep it while we work today; at the end of the day I switch it back to the normal GitHub address in Lampa → Extensions, after checking GitHub has the final version.**
 7. My real-Lampa tests (r1–r9) need their setup rebuilt (the scratch folder was cleared).
 8. From Codex: test the poster fallback with a failed picture; a "Bad Day" Continue watching entry made by Codex's test; the t43 test quirk.
 9. **Russian trailers**: with Russian chosen, English audio was heard (Avengers: Doomsday). Codex rolled his attempt back; it is ours to do (with item C1).
