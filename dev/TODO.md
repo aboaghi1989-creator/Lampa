@@ -52,7 +52,7 @@ Rule: pictures and rows never wait for the remote to rest.
 Not doing: learnt skips, skip forward/back changes, advert skipping.
 
 ## C. Your key service (your Cloudflare, your keys — you put them in)
-1. Russian trailers (YouTube search through the service, kept for good).
+1. Russian trailers (YouTube search through the service, kept for good). **Built 13 Dec (3.19)**: service `lampa-n` is live on your Cloudflare (`service/`), already answers from EMBER's saved trailers, Lampa N asks it when TMDB has no trailer in your language (seen on the Chromecast). **Waiting for you:** `cd service && npx wrangler secret put YT_KEY` so it can search new titles (40 a day). Checked: PoiskKino gives no trailers; kinopoiskapiunofficial has the official Russian dubbed trailers but only as Kinopoisk's own player (adverts), so not used.
 2. **Kinopoisk** in Lampa N's own screens: Kinopoisk rating, Russian descriptions/titles where TMDB has none (your kinopoiskapiunofficial / PoiskKino keys).
 3. IMDb / Rotten Tomatoes ratings, only where Netflix's look has room.
 Kinopoisk extensions on GitHub checked (13 Dec): they draw only on classic Lampa's screens, which Lampa N covers, so installing one changes nothing in Lampa N. Best of them: nb557 "rating.js" (Kinopoisk + IMDb on Lampa's own card page, shared built-in key).
