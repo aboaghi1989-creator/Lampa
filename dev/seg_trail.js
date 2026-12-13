@@ -8,9 +8,9 @@
         if (!TRS) { try { TRS = JSON.parse(localStorage.getItem('ln_tr_store') || '{}') || {}; } catch (e) { TRS = {}; } }
         return TRS;
     }
-    function trRemember(sid, v) {
+    function trRemember(sid, v, other) {
         var st = trStore();
-        st[sid] = { t: Date.now(), v: { key: v.key, url: v.url || undefined, q: v.q || undefined, alts: (v.alts || []).map(function (a) { return { key: a.key, url: a.url || undefined }; }) } };
+        st[sid] = { t: Date.now(), o: other ? 1 : undefined, v: { key: v.key, url: v.url || undefined, q: v.q || undefined, iso_639_1: v.iso_639_1 || undefined, alts: (v.alts || []).map(function (a) { return { key: a.key, url: a.url || undefined }; }) } };
         clearTimeout(trRemember.timer);
         trRemember.timer = setTimeout(function () {
             var out = {};
@@ -52,13 +52,17 @@
     // service already knows (a new YouTube search is spent only on a title the viewer stops on)
     function trailerFor(d, cb, soft) {
         var id = (isTv(d) ? 'tv' : 'movie') + d.id;
-        if (soft && wantedLang() !== 'en' && !NAPP.tr[id] && !NAPP.svc[svcKey(d) + wantedLang()]) return cb(null);
-        var c = NAPP.tr[id];
+        // remembered per language: a trailer found while English was chosen must not come back once Russian is
+        // (the Trailer language setting does not empty this memory; the Lampa language does)
+        var mk = id + ':' + wantedLang() + (bool(field('ln_dd')) ? ':dd' : '');
+        if (soft && wantedLang() !== 'en' && !NAPP.tr[mk] && !NAPP.svc[svcKey(d) + wantedLang()]) return cb(null);
+        var c = NAPP.tr[mk];
         if (c && c.done) return cb(c.v);
         if (c) { c.wait.push(cb); return; }
-        var sid = 'v4:' + id + ':' + wantedLang() + (bool(field('ln_dd')) ? ':dd' : ''), old = trStore()[sid];
-        if (old && old.v && Date.now() - old.t < 7 * 86400000) { NAPP.tr[id] = { done: true, v: old.v, wait: [] }; return cb(old.v); }
-        c = NAPP.tr[id] = { done: false, v: null, wait: [cb] };
+        var sid = 'v4:' + mk, old = trStore()[sid];
+        // an answer in another language than the one wanted (none was found then) is asked again after a day
+        if (old && old.v && Date.now() - old.t < (old.o ? 86400000 : 7 * 86400000)) { NAPP.tr[mk] = { done: true, v: old.v, wait: [] }; return cb(old.v); }
+        c = NAPP.tr[mk] = { done: false, v: null, wait: [cb] };
         // Digital Digest (clean English trailers, plain video) is looked up at the same time as YouTube's;
         // it wins unless the Lampa language is not English and a trailer in that language exists
         var dd = { done: false, v: null }, yt = { done: false, v: null };
@@ -75,7 +79,7 @@
             done(v);
         }
         function done(v) {
-            if (v && v.key) trRemember(sid, v);
+            if (v && v.key) trRemember(sid, v, wantedLang() !== 'en' && v.iso_639_1 !== wantedLang());
             c.done = true; c.v = v || null;
             var w = c.wait; c.wait = [];
             w.forEach(function (f) { try { f(c.v); } catch (e) {} });

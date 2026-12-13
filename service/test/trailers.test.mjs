@@ -20,6 +20,11 @@ test("a film does not get a series' trailer", () => {
   assert.deepEqual(pickTrailers(items, "Никогда не сдавайся", "ru", "movie"), ["b"]);
 });
 
+test("a dubbed trailer first, a subtitled one last", () => {
+  const items = [v("s", "Дюна 2 — трейлер (русские субтитры)"), v("p", "Дюна 2 — трейлер"), v("d", "Дюна 2 — русский трейлер (дубляж)")];
+  assert.deepEqual(pickTrailers(items, "Дюна 2", "ru"), ["d", "p", "s"]);
+});
+
 test("durations", () => {
   assert.equal(seconds("PT2M31S"), 151);
   assert.equal(seconds("PT1H"), 3600);

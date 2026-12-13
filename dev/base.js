@@ -645,6 +645,10 @@
             else if (v.type === 'Teaser') s += 40;
             if (v.official) s += 30;
             if (v.size >= 1080) s += 10;
+            // in a language other than English the dubbed trailer first; one with subtitles printed over it last
+            var n = String(v.name || '').toLowerCase();
+            if (mine !== 'en' && /\u0434\u0443\u0431\u043b|dub/.test(n)) s += 20;
+            if (/\u0441\u0443\u0431\u0442\u0438\u0442\u0440|subtit/.test(n)) s -= 60;
             return s;
         }
 

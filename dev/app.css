@@ -34,7 +34,7 @@ body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}
 .n-pop__item.is-f{background:#fff;color:#000}
 
 .n-view{position:absolute;left:0;top:0;right:0;bottom:0}
-.n-tint{position:absolute;left:0;top:0;right:0;height:720px;opacity:0;transition:opacity .5s ease;pointer-events:none}
+.n-tint{position:absolute;left:0;top:0;right:0;height:720px;opacity:0;transition:opacity .5s ease;pointer-events:none;will-change:opacity}
 .n-tint.on{opacity:1}
 .n-low .n-tint{opacity:0}
 .n-row.is-act .n-tile.is-f .n-tile__name::before,.n-row.is-act .n-rank.is-f .n-tile__name::before{content:attr(data-kind);display:block;margin-bottom:5px;padding-left:11px;font-size:8px;font-weight:800;letter-spacing:3px;line-height:11px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16'%3E%3Cpath fill='%23e50914' d='M0 0h3.2l3.6 10.2V0H10v16H6.8L3.2 5.8V16H0z'/%3E%3C/svg%3E") no-repeat 0 50%/7px 11px}
@@ -595,7 +595,7 @@ body.ln-mods .ln-mods-tiles .torrent-filter .filter--search>div{max-width:96px;o
 .n-sres .n-pt{width:var(--searchPosterWidth)}
 /* hero: N SERIES above the title; it fades as the rows take over */
 .n-hero__k{margin-bottom:6px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
-.n-hero{transition:opacity .3s ease}
+.n-hero{transition:opacity .3s ease;will-change:opacity} /* own layer: fading back in at the top only changes its transparency, the big picture is not drawn again */
 .n-low .n-hero{opacity:0}
 /* small labels on the posters beside the big tile, and the Top 10 corner */
 .n-row.is-act .n-tile:not(.is-f) .n-strip,.n-row.is-act .n-rank:not(.is-f) .n-strip{opacity:1;left:50%;right:auto;transform:translateX(-50%);height:19px;line-height:19px;padding:0 9px;font-size:10px;letter-spacing:0;text-transform:none;border-radius:4px 4px 0 0;white-space:nowrap;z-index:1}

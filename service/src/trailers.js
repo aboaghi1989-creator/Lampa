@@ -36,8 +36,17 @@ export function pickTrailers(items, title, lang, kind = "movie") {
       const have = new Set(words(name));
       return want.filter((w) => have.has(w)).length >= need;
     })
+    // a dubbed trailer first, one with subtitles printed over it last (the order YouTube gave is kept otherwise)
+    .map((i, n) => ({ id: i.id.videoId, s: rank(i.snippet.title.toLowerCase(), lang) * 100 + n }))
+    .sort((a, b) => a.s - b.s)
     .slice(0, 5)
-    .map((i) => i.id.videoId);
+    .map((x) => x.id);
+}
+
+function rank(name, lang) {
+  if (/субтитр|subtit/.test(name)) return 2;
+  if (lang !== "en" && /дубл|dub/.test(name)) return 0;
+  return 1;
 }
 
 /** "PT2M31S" → 151 */
