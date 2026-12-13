@@ -122,7 +122,7 @@ Rules learnt there:
 
 Interface proportions (2.51): "LampaN Original" must stay exactly as it is (`dev/test/measure.py --check design-research/lampan-original.json` must say SAME); "Netflix Reference" follows design-research/. The TCL is set to Netflix Reference.
 
-Tests for all this: `dev/test/r1.py` film, `r2.py` series, `r3.py` source engine, `r4.py` hand-over to the native player; `cd player && ./gradlew :app:testDebugUnitTest`.
+Tests for all this: `dev/test/r1.py` film, `r2.py` series, `r3.py` source engine, `r4.py` hand-over to the native player; `cd player && ./gradlew :app:testDebugUnitTest`. The r tests run real Lampa (lampa.mx) and need two test videos: make them once with `python3 dev/test/mkvid.py` (dev/test/vid/, not in git), then `LN_VID=dev/test/vid python3 dev/test/r1.py`.
 
 Open: torrents page in both proportions; Filmix refuses videos on this TV (HTTP 429, its side); BWA not verified (subscription may have ended).
 

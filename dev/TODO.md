@@ -34,7 +34,7 @@ Device for now: **Google TV Chromecast** (TCL later). Details of each item: `dev
 4. ~~Hero trailer with subtitle text~~ — 13 Dec: dubbed trailers now come before ones with subtitles printed on (Lampa N and the service).
 5. ~~Memory long-run test~~ — 13 Dec, 12 min of browsing: 445–514 MB, no growth, no crash (hour-long run still to do).
 6. The Chromecast loads Lampa N from this Mac (Codex's local server stopped by itself on 13 Dec around midday; I started my own on the same port 18765; until then the TV ran a saved older copy). **Tony decided (13 Dec): keep it while we work today; at the end of the day I switch it back to the normal GitHub address in Lampa → Extensions, after checking GitHub has the final version.**
-7. My real-Lampa tests (r1–r9) need their setup rebuilt (the scratch folder was cleared).
+7. ~~My real-Lampa tests (r1–r9) need their setup rebuilt~~ — 13 Dec: `python3 dev/test/mkvid.py` makes the two test videos (dev/test/vid/, not in git, ~7 min); then `LN_VID=dev/test/vid python3 dev/test/r1.py`. r1–r9 all pass on 3.22 (r2 too), plus new r10.
 8. From Codex: ~~poster fallback test~~ (t70 passes), ~~t43 quirk~~ (fixed); the "Bad Day" Continue watching entry is still there — Tony decides.
 9. ~~Russian trailers with English sound~~ — 13 Dec: trailer memory was not per language; fixed (t69). Tony to listen once on the TV.
 
@@ -86,13 +86,13 @@ Native Lampa N browsing app; Lampa + MODS's find the film out of sight; our play
 
 ## Older open items
 - Fire TV check; Chromecast check of Bigger catalogue (now in use).
-- r2 test: "the episode starts from the list" fails.
+- ~~r2 test: "the episode starts from the list" fails~~ — passes on 3.22 (13 Dec).
 - English sound not yet seen on the TV.
 - Torrents: find parser servers that work from Ireland.
 - MODS's screens in the approved MODS / MODSVoice design.
 - `dev/NETFLIX_TV.md` rows still marked todo (row icons, service icon on posters, rating icons, profile screen).
 - Filmix / BWA episode deep link; season-pack torrents pick the episode file.
-- Lampa's "No network connection" notice over the N avatar: restyle.
+- ~~Lampa's "No network connection" notice over the N avatar~~ — was already restyled in 2.30 (dark pop-up at the bottom centre); checked in real Lampa 13 Dec (test r10).
 - Switch off unused Lampa extensions to lighten start-up and browsing (Tony's idea; on the TCL Logos and CUB Collections were switched off, no proven gain; Chromecast not done). The lampa.run `tmdbproxy.js` extension: Tony may switch it off.
 - Start-up: the TV is busy ~3.5 s after Lampa N opens.
 - Player: the "Next episode" card from the preview.

@@ -6,3 +6,6 @@ design-research/netflix-reference/**/*.mp4
 
 # Chromecast audit recordings and screenshots stay on this Mac (hundreds of MB)
 dev/test/evidence/**/*.mp4
+
+# test videos made by dev/test/mkvid.py (about 30 MB)
+dev/test/vid/
