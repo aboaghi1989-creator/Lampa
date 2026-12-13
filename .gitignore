@@ -3,3 +3,6 @@ design-research/netflix-reference/**/*.jpg
 design-research/netflix-reference/**/*.png
 design-research/netflix-reference/**/*.mov
 design-research/netflix-reference/**/*.mp4
+
+# Chromecast audit recordings and screenshots stay on this Mac (hundreds of MB)
+dev/test/evidence/**/*.mp4

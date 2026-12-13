@@ -8,7 +8,7 @@ function mk(i,tv){var g=[18,53,35,878][i%4];return tv?{id:100+i,name:'Сериа
 window.Lampa={Listener:new Sub(),Lang:{add(){},translate:k=>k},
 Storage:{get:(k,d)=>k in store?store[k]:d,set:(k,v)=>{store[k]=v},field:k=>k in store?store[k]:defs[k]},
 SettingsApi:{addComponent(){},addParam(d){defs[d.param.name]=d.param.default}},
-Noty:{show:m=>notys.push(m)},Platform:{is:()=>true},Android:{openYoutube(){}},
+Noty:{show:m=>notys.push(m)},Platform:{is:()=>true},Android:{openYoutube(k){(window.youtubeLaunches||(window.youtubeLaunches=[])).push(k)}},
 Player:{listener:new Sub(),play(){},playlist(){}},Manifest:{github_lampa:'http://lampa.mx/'},
 Component:{add:(n,c)=>comps[n]=c,get:n=>comps[n]},
 Activity:{active:()=>stack[stack.length-1],push:o=>{const prev=stack[stack.length-1]; if(prev&&prev.inst&&prev.inst.stop)prev.inst.stop(); stack.push(o); if(comps[o.component]){o.inst=new comps[o.component](o); o.inst.create(); o.inst.start();} Lampa.Listener.send('activity',{type:'start',component:o.component,object:o});},replace:o=>{const x=stack.pop(); if(x&&x.inst)x.inst.destroy(); Lampa.Activity.push(o);},backward:()=>{const was=stack.length; if(was<=1) return; const o=stack.pop(); if(o&&o.inst)o.inst.destroy(); const p=stack[stack.length-1]; if(p&&p.inst)p.inst.start(); Lampa.Listener.send('activity',{type:'start',component:p&&p.component,object:p});}},

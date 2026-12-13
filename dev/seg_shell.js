@@ -16,6 +16,9 @@
         NAPP.over = el.querySelector('.n-over');
         NAPP.saver = el.querySelector('.n-saver');
         document.body.appendChild(el);
+        // a picture whose stored copy was freed meanwhile loads from the web instead of showing a broken icon
+        // (error does not bubble: listen while it goes down)
+        el.addEventListener('error', function (ev) { var t = ev.target; if (t && t.tagName === 'IMG') PIC.fix(t); }, true);
         // the tabs change width when the font arrives: put the pill back under its tab
         try { document.fonts.addEventListener('loadingdone', navPill); } catch (e) {}
         // the trailer player (YouTube) is heavy for a TV: it starts once home is on screen

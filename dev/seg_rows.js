@@ -40,12 +40,14 @@
                 if (!v || NAPP.focusEl !== el) return;
                 var media = el.querySelector('.n-rank__box') || el.querySelector('.n-tile__media') || el;
                 if (PV.usable()) {
-                    PV.play(media, el, v, { muted: true, start: 3, volume: trVolume(), t0: t0, tl: Date.now() - t0, what: 'tile' }, function () { prepareNext(el); });
+                    PV.play(media, el, v, { muted: true, start: 3, volume: trVolume(), t0: t0, tl: Date.now() - t0, what: 'tile', loop: false }, function () { prepareNext(el); });
                     return;
                 }
                 var holder = el.querySelector('.n-tile__vid');
                 if (!holder) return;
                 NAPP.tilePlayer = playIn(holder, v, el, function (on) { el.classList.toggle('is-play', on); });
+                NAPP.tilePlayer.waitFrame = true;
+                NAPP.tilePlayer.loop = false;
             });
         }, 350);
     }
@@ -286,7 +288,7 @@
         var b = badges(d)[0];
         return '<div class="n-tile__media' + (b && (b[0] === 'new' || b[0] === 'soon') ? ' has-strip' : '') + '">' +
             '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
-            (poster(d) ? '<img class="n-tile__po" data-src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
+            (poster(d) ? '<img class="n-tile__po" data-src="' + esc(poster(d)) + '" alt="">' : '') +
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '">' + esc(titleOf(d)) + '</div>' +
             '<div class="n-tile__bdgs">' + badgesHtml(d, 1) + '</div>' +
@@ -297,10 +299,28 @@
             '</div>';
     }
 
+    // Keep a failed backdrop from leaving a focused wide card as a black rectangle.
+    // The poster is already part of the card markup; use it as the single fallback.
+    function wireCardImageFallback(el, d) {
+        var bd = el.querySelector('.n-tile__bd');
+        var po = el.querySelector('.n-tile__po');
+        if (!bd || !po) return;
+        var fallback = poster(d); // the web address: a stored copy may be freed by the time it is needed
+        if (!fallback || bd.getAttribute('src') === fallback) return;
+        bd.onerror = function () {
+            if (bd.n_picJust) { bd.n_picJust = false; return; } // a freed copy: PIC.fix reloads the same picture
+            if (bd.n_fallback) return;
+            bd.n_fallback = true;
+            bd.onerror = null;
+            bd.src = fallback;
+        };
+    }
+
     function makeTile(d, opt) {
         var el = document.createElement('div');
         el.className = 'n-tile n-f';
         el.innerHTML = tileHtml(d, opt);
+        wireCardImageFallback(el, d);
         el.n_data = d;
         el.n_opt = opt;
         applyWhere(el, d);
@@ -333,6 +353,7 @@
             '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '">' + esc(titleOf(d)) + '</div><div class="n-tile__bdgs">' + badgesHtml(d, 1) + '</div>' +
             badges(d).filter(function (b) { return b[0] === 'new' || b[0] === 'soon'; }).slice(0, 1).map(function (b) { return '<div class="n-strip n-strip--' + b[0] + '">' + esc(b[0] === 'soon' ? L('Скоро', 'Coming') : L('Новинка', 'New')) + '</div>'; }).join('') + '</div></div>';
+        wireCardImageFallback(el, d);
         el.n_data = d;
         applyWhere(el, d);
         $(el).on('n:focus', function () { onTileFocus(el, d); });

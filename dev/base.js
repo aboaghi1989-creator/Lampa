@@ -114,6 +114,7 @@
             ln_trailer_default:  { ru: '\u0412\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u0430', en: 'Off' },
             ln_trailer_clean:    { ru: '\u0427\u0438\u0441\u0442\u044b\u0439 \u043f\u043b\u0435\u0435\u0440 (\u0431\u0435\u0437 YouTube)', en: 'Clean player (no YouTube UI)' },
             ln_trailer_inner:    { ru: '\u0412\u0441\u0442\u0440\u043e\u0435\u043d\u043d\u044b\u0439 \u043f\u043b\u0435\u0435\u0440', en: 'Built-in player' },
+            ln_trailer_failed:   { ru: '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u0442\u0440\u0435\u0439\u043b\u0435\u0440 \u0432\u043e \u0432\u0441\u0442\u0440\u043e\u0435\u043d\u043d\u043e\u043c \u043f\u043b\u0435\u0435\u0440\u0435', en: 'Trailer could not start in the built-in player' },
             ln_trailer_youtube:  { ru: '\u041f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 YouTube', en: 'YouTube app' },
             ln_trailer_lang:     { ru: '\u042f\u0437\u044b\u043a \u0442\u0440\u0435\u0439\u043b\u0435\u0440\u0430', en: 'Trailer language' },
             ln_lang_auto:        { ru: '\u042f\u0437\u044b\u043a Lampa, \u043f\u043e\u0442\u043e\u043c \u0430\u043d\u0433\u043b\u0438\u0439\u0441\u043a\u0438\u0439', en: 'Lampa language, then English' },
@@ -273,13 +274,15 @@
         'body.ln-bgt-playing .full-start__background{opacity:0!important;transition:opacity 1.2s ease!important}',
         'body.ln-bgt-playing .background{opacity:0!important}',
 
-        /* Clean trailer player: black screen + spinner until the video really plays, then fade in */
+        /* Clean trailer player keeps the title art visible until the video really plays */
         '.ln-tp{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9999;background:#000;overflow:hidden}',
+        '.ln-tp__still{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;opacity:.72;transition:opacity .4s ease}',
+        '.ln-tp.ln-tp--on .ln-tp__still{opacity:0}',
         '.ln-tp iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;pointer-events:none;opacity:0;transition:opacity .5s ease;transform:scale(1.12)}',
         '.ln-tp.ln-tp--on iframe{opacity:1}',
         '.ln-tp.ln-tp--on .ln-tp__spin{display:none}',
         '.ln-tp.ln-tp--closing{opacity:0;transition:opacity .3s ease}',
-        '.ln-tp__spin{position:absolute;left:50%;top:50%;width:3em;height:3em;margin:-1.5em 0 0 -1.5em;border-radius:50%;border:.3em solid rgba(255,255,255,.2);border-top-color:#fff;animation:ln-spin 0.9s linear infinite}',
+        '.ln-tp__spin{position:absolute;left:50%;top:50%;z-index:2;width:3em;height:3em;margin:-1.5em 0 0 -1.5em;border-radius:50%;border:.3em solid rgba(255,255,255,.2);border-top-color:#fff;animation:ln-spin 0.9s linear infinite}',
         '@keyframes ln-spin{to{transform:rotate(360deg)}}',
 
         /* Background player promoted to full screen */
@@ -1026,6 +1029,22 @@
 
         promoted: null,
 
+        still: function () {
+            var sels = ['.n-over .n-det__media', '.n-det__media', '.n-hero__bg', '.n-tile__media', '.n-news__img', '.n-ep__img',
+                '.full-start__background', '.full-start-new__background', '.full-start__poster', '.full-start-new__poster'];
+            for (var i = 0; i < sels.length; i++) {
+                var box = document.querySelector(sels[i]);
+                if (!box) continue;
+                var img = box.matches('img') ? box : box.querySelector('img');
+                var src = img && (img.currentSrc || img.src);
+                if (src) return src;
+                var bg = window.getComputedStyle(box).backgroundImage || '';
+                var m = /url\(["']?(.*?)["']?\)/.exec(bg);
+                if (m && m[1]) return m[1];
+            }
+            return '';
+        },
+
         open: function (video) {
             this.close(true);
             this.video = video;
@@ -1064,7 +1083,17 @@
 
             var el = document.createElement('div');
             el.className = 'ln-tp';
-            el.innerHTML = '<div class="ln-tp__spin"></div>';
+            var poster = this.still();
+            if (poster) {
+                var still = document.createElement('img');
+                still.className = 'ln-tp__still';
+                still.alt = '';
+                still.src = poster;
+                el.appendChild(still);
+            }
+            var spin = document.createElement('div');
+            spin.className = 'ln-tp__spin';
+            el.appendChild(spin);
 
             var frame = YT.make(video.key, this.bridgeId, { muted: false });
             if (frame.getAttribute('data-direct') !== '1') frame.src = frame.src.replace('autoplay=0', 'autoplay=1');
@@ -1138,10 +1167,11 @@
         },
 
         fallback: function (why) {
-            var video = this.video;
             dbg('trailer player: ' + why);
             this.close();
-            if (video && Lampa.Platform.is('android')) Lampa.Android.openYoutube(video.key);
+            // Keep playback inside Lampa. Launching the native YouTube app exposes its
+            // home/watch UI and breaks the clean full-screen trailer experience.
+            try { Lampa.Noty.show(t('ln_trailer_failed')); } catch (e) {}
         },
 
         post: function (type, data) { YT.send(this.frame, this.bridgeId, type, data); },
@@ -2472,6 +2502,7 @@
 
     function stopPlayer(p, wrap) {
         if (!p) return;
+        clearTimeout(p.frameWait);
         if (wrap) wrap.classList.remove('is-play');
         var f = p.frame, id = p.id;
         delete NAPP.players[id];
@@ -2482,9 +2513,36 @@
         var p = NAPP.players[msg.bridgeId];
         if (!p) return false;
         if (msg.type === 'ready') { YT.send(p.frame, msg.bridgeId, 'setVolume', { volume: 0 }); YT.send(p.frame, msg.bridgeId, 'play'); }
+        if (msg.type === 'time' && p.waitFrame && p.waitingFrame) {
+            var ct = Number(msg.data && msg.data.currentTime), prev = p.lastTime;
+            if (isFinite(ct)) {
+                p.lastTime = ct;
+                if (prev !== null && prev !== undefined && ct > prev + 0.04) {
+                    p.waitingFrame = false;
+                    clearTimeout(p.frameWait);
+                    if (p.onPlay) p.onPlay(true);
+                }
+            }
+        }
         if (msg.type === 'stateChange' && msg.data) {
-            if (msg.data.state === 1 && p.onPlay) p.onPlay(true);
-            if (msg.data.state === 0 && p.onPlay) p.onPlay(false);
+            if (msg.data.state === 1 && p.onPlay) {
+                if (p.waitFrame) {
+                    p.waitingFrame = true; p.lastTime = null;
+                    clearTimeout(p.frameWait);
+                    p.frameWait = setTimeout(function () {
+                        if (!p.waitingFrame || NAPP.players[p.id] !== p) return;
+                        if (p.onPlay) p.onPlay(false);
+                        stopPlayer(p, p.owner);
+                    }, 2200);
+                }
+                else p.onPlay(true);
+            }
+            if (msg.data.state === 0 && p.onPlay) {
+                clearTimeout(p.frameWait);
+                p.waitingFrame = false;
+                p.onPlay(false);
+                if (p.loop === false) stopPlayer(p, p.owner);
+            }
         }
         if (msg.type === 'error') {
             var code = msg.data ? msg.data.error : '';

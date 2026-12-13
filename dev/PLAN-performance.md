@@ -2,21 +2,21 @@
 
 ## Audit addendum — Chromecast, Lampa N 3.06 (12 Dec 2026)
 
-- Historical 3.06 findings and the earlier recovery incident are in the full report. Current 3.08 device, test, and publication status is updated below in [AUDIT-REPORT-CHROMECAST-3.08.md](../AUDIT-REPORT-CHROMECAST-3.08.md).
+- Historical 3.06 findings and the earlier recovery incident are in the full report. Current 3.09 device, test, and publication status is updated below in [AUDIT-REPORT-CHROMECAST-3.09.md](../AUDIT-REPORT-CHROMECAST-3.09.md).
 - Reproduced a Top 10 focus-frame drift at rank 10. `placeTrack()` assumed uniform rank-card widths and equal media insets; the two-digit rank shifts its poster box. 3.06 now positions the row using actual preceding widths and the selected rank's media inset.
 - Regression test `dev/test/t58.py`: before the fix, Netflix-profile rank 1–10 movement drifted 146.13 px; after, frame-left spread is 0.43 px (Netflix) / 0.38 px (Original), including a nine-key same-frame burst in both directions.
 - Do not use the older `gfxinfo` window or TCL A/B table below as a Chromecast 3.06 before/after result. The old numbers cover a different device and mixed navigation/loading/trailer activity.
 - The plan's recorder reference to `dev/seg_perf.js` is stale: that file is absent in this checkout. Add or restore it only after confirming its readings on the Chromecast WebView.
-- Full device, screen, playback, research, limits and release follow-up are in [AUDIT-REPORT-CHROMECAST-3.08.md](../AUDIT-REPORT-CHROMECAST-3.08.md).
+- Full device, screen, playback, research, limits and release follow-up are in [AUDIT-REPORT-CHROMECAST-3.09.md](../AUDIT-REPORT-CHROMECAST-3.09.md).
 
-## Audit continuation — Chromecast, Lampa N 3.08 (12 Dec 2026)
+## Historical continuation — Chromecast, Lampa N 3.08 (12 Dec 2026)
 
-- **Current state supersedes 3.06 notes above:** Chromecast `sabrina` is running Lampa N 3.08 from the local test URL; the server returned HTTP 200 bundle GETs. Host package remains 1.14.0 (604). User already cleaned the three temporary 404 entries. App data was preserved in this continuation, and trailer language is restored to Auto. Do not treat the current device as using public `main` until the local URL is replaced after publication.
+- **Historical 3.08 snapshot (superseded by the 3.09 continuation below):** Chromecast `sabrina` was running Lampa N 3.08 from the local test URL; the server returned HTTP 200 bundle GETs. Host package remains 1.14.0 (604). User already cleaned the three temporary 404 entries. App data was preserved in this continuation, and trailer language is restored to Auto. Do not treat the current device as using public `main` until the local URL is replaced after publication.
 - 3.07 adds decode-before-swap for hero/clean artwork and retains the prior decoded hero across tab requests. 3.08 defaults an invalid/missing trailer language preference to Auto. Explicit RU/EN trailer selection only accepts matching catalogue language metadata; YouTube search metadata cannot prove spoken language.
 - Playwright regression checks on the rebuilt 3.08 bundle passed: `t30`, `t31`, `t40`, `t49`, `t55`, `t57`, `t58`, `t61`, `t62`. Build (3.08, 622,842 bytes), `node --check`, and `git diff --check` passed.
 - Active 3.08 physical checks now include Home, Series, Films, New & popular, My list, Search recommendations, Trailer settings, and Films Top 10 rank 1→10→1; the selected Top 10 frame stayed near x≈195. Current-build screenshots are in `dev/test/evidence/chromecast-full-audit/`.
 - This does **not** close the physical audit or establish a quantified Chromecast speed-up. Still needed: category/page breadth, details/episodes/list editing/profile menu, real RU/EN trailer audio checks, player lifecycle, slow/failing-network image tests, and an isolated FrameTimeline/Perfetto or validated high-rate capture. Earlier `gfxinfo` is mixed workload and not an A/B measurement.
-- Current full report and screenshots: [AUDIT-REPORT-CHROMECAST-3.08.md](../AUDIT-REPORT-CHROMECAST-3.08.md), including the final 3.08 status and open work.
+- Current full report and screenshots: [AUDIT-REPORT-CHROMECAST-3.09.md](../AUDIT-REPORT-CHROMECAST-3.09.md), including the current 3.09 status and open work.
 
 Tony: "everything is loading slow, and movements, when you move fast, it's breaking, it's slowing down. You have to
 wait for a while for them to load, and then it's quicker."
@@ -262,3 +262,58 @@ Research before anything is built:
    reach Lampa's side.
 7. Reuse EMBER's ways (never-black big picture, tabs kept built, unpacked-picture cache by device power, kept-ready
    trailer player) and the key service (Russian trailers, Kinopoisk, ratings).
+
+
+## Audit continuation — Chromecast, Lampa N 3.10 (12 Dec 2026)
+
+- Local working candidate is 3.10, 624,538 bytes. Chromecast remains on local extension URL port 18765; app data and extension list were left intact. The three temporary 404 entries were already removed by the user.
+- All ten browser regression scripts passed, including new `t63.py`, which tests clean trailer artwork remaining behind its spinner before playback and fading after playback starts. Build, `node --check`, and `git diff --check` passed.
+- Physical clean-trailer title art was visible underneath the loading spinner. A normal force-stop/relaunch showed the startup splash at about 8s and Home hero art by about 13s; one native trailer ran about 81s with zero lost frames and a 1.662s first decoded frame. ADB screenshots of native playback were black, and the still-to-video fade and actual trailer language/audio remain unverified.
+- Physical language regression: with Russian selected, the user listened to the explicit Avengers: Doomsday Trailer action and confirmed English audio. 3.10 restricts the English-only Digital Digest source to English preference and keys memory/persistent caches by language; it has not yet been physically rechecked. This is an open release gate.
+- 3.10 is not committed or published. The full device audit remains open; see the report section “3.10 continuation — physical trailer-language failure confirmed.”
+
+## Audit continuation — Chromecast, Lampa N 3.11 (12 Dec 2026)
+
+- The user’s requested trailer presentation is video picture only within Lampa; no YouTube app/menu/shell. A failed embedded trailer was confirmed to open YouTube TV because `TP.fallback()` explicitly called Android `openYoutube`. 3.11 removes that fallback launch; it closes the failed overlay, returns to Lampa, and gives a localized failure notice.
+- Browser regression `t63.py` verifies embedded-player failure no longer requests YouTube app launch and that the clean overlay closes. Passes. The bundle builds as 3.11 (625,016 bytes); syntax check passes.
+- Not yet reloaded or physically checked on Chromecast. The failed Avengers Endgame startup and actual Russian-dub audio are unresolved; continue language verification before the deferred visual/poster/Coming Soon audit. YouTube’s current embed player can still show its own branding; `modestbranding` is deprecated and ignored. Only a separate direct-video source can meet a strict “no YouTube mark inside the video area” requirement.
+
+## Audit continuation — Chromecast, Lampa N 3.12 (12 Dec 2026)
+
+- Removed focus scaling from Coming Soon cards and Search grid cards after the user identified posters shifting beyond their card bounds. Kept the focus outline and made it follow the unchanged poster box. `t64.py` geometry test and `t58.py` Top 10 alignment test pass.
+- Physical Chromecast review confirms Coming Soon focus and Search recommendation focus no longer enlarge/offset the artwork. Home Top 10 rank 1 and rank 2 expand to wide detail cards by design; their artwork remains aligned with the focus frame. See 3.12 evidence and detail in `AUDIT-REPORT-CHROMECAST-3.09.md`.
+- Further physical review of Series, Films, Coming soon, New this week, Top 10 films, My list, and Avengers: Doomsday → More like this found no additional poster/frame mismatch. The current My list contains Avengers: Doomsday (Coming) and the audit-generated Bad Day (New); no entries were changed during this pass.
+- Current 3.12 candidate is on the Chromecast through the local test URL. App data remains intact. No trailer discovery/language changes were made.
+- Remaining: full category/page/filter walk, network/image error retry, details and episode paths, real player lifecycle, stability, valid frame pacing, and the final full-suite/release check. The user asked that Claude Code handle trailer language/discovery later; this task remains paused on that track.
+
+## Audit continuation — Chromecast, Lampa N 3.13 (12 Dec 2026)
+
+- Research: the official Android LAMPA app describes itself as a browser client for Android/Android TV, and Chrome guidance recommends eager/default loading for images already in the first viewport while reserving lazy loading for offscreen images. Links and exact scope are in `AUDIT-REPORT-CHROMECAST-3.09.md`.
+- Change: in `dev/seg_new.js`, the first four New & popular card images are eager; subsequent items remain lazy. No UI, trailer, or language behavior changes.
+- Verification: `t65.py`, `t64.py`, `t58.py`, `node --check lampa-n.js`, and `git diff --check` pass. The 624,895-byte 3.13 bundle was fetched by the Chromecast from the local test server; the first Coming soon artwork was visible in a post-relaunch screenshot. No measured before/after latency claim.
+- Continued physical review: Top 10 series, Films Popular, Top 10 films focus, and the Holidays genre filter displayed aligned images and focus frames. This is a sample; remaining film/series genres and paginated rows still need coverage.
+- Continue slow/failing-image retry testing, pagination and category walk, detail/episode paths, stability, frame pacing, and release review. Trailer language/discovery remains deferred to Claude Code as requested.
+
+## Audit continuation — Chromecast, Lampa N 3.14 (12 Dec 2026)
+
+- Corrected a missed physical finding: on the focused Big Mouth card, the trailer preview hid the still artwork before visible playback and eventually showed YouTube's Subscribe/related-video end screen. The earlier saved Avengers captures were the wrong screens for the defect the user demonstrated; the precise live evidence is `current-screen.png` and `current-screen-2s.png` in the audit evidence folder.
+- Tile previews now keep the poster until the YouTube bridge reports playback-time progress, give up to the poster after 2.2 s without progress, and stop at end (`loop:false`) to prevent YouTube end cards. The fallback iframe path has the same poster-first and stalled-preview behavior. No trailer discovery/language query changes.
+- `t66.py` covers poster-before-progress, visible playback after progress, poster restoration on end, and stalled-preview fallback using a local fake YouTube API. `t66`, `t63`, `t64`, `t65`, `t58`, JS syntax, and whitespace checks pass.
+- Device reload: after a normal force-stop/relaunch with app data preserved, the local server served the 625,117-byte `lampa-n.js` 3.14 bundle to the Chromecast. `3.14-relaunch.png` records the Home hero after reload. The changed `ln-yt.html` bridge is a separate page and has not yet been loaded/verified on-device; the browser fake-API test does not prove a real YouTube frame renders correctly.
+- Still open: physically verify the updated bridge and tile preview, continue category/filter/page coverage, simulate image host failures/retry, details/episode paths, long-run stability and frame pacing, finish the report, and only then publish to GitHub. Do not mark the overall audit complete. Trailer language/discovery remains deferred to Claude Code.
+
+## Audit continuation — Chromecast, Lampa N 3.16 (12 Dec 2026)
+
+- The live 3.15 screen showed a black selected Tantara Top 10 wide card while its title and badge were visible. Added a card-level fallback: if a backdrop image errors, use that item's existing poster image for standard carousel and Top 10 rank cards.
+- After a normal force-stop/relaunch with app data preserved, the server served the 625,954-byte 3.16 bundle to the Chromecast. On the same Tantara rank-1 selection the wide artwork, title, badge, and visible focus outline appeared; see `3.16-focused-top10-rank1.png`. This confirms the current image path renders; no induced image-host outage was run, so fallback activation still needs a controlled network-failure check.
+- The selection outline is CSS `box-shadow` and takes no layout space; it was retained. No visual restyling or trailer/language behavior change was made in this patch.
+- The complete audit is still in progress: tile-preview physical check, failure/retry cases, broader categories and pagination, detail/episode paths, stability and frame pacing, final Claude Code report, and GitHub release remain outstanding.
+
+## User-requested trailer rollback
+
+- The user asked to stop changing trailer discovery/language and restore the previous behavior for later Claude Code work. Rolled `dev/seg_trail.js` and `t61.py` back to the checked-in 3.08 baseline; kept unrelated visual fixes.
+- Restored device language to English and Trailer language to Auto (Lampa language, then English). Clean-trailer and Russian-search toggles were left untouched.
+- Kept only the clean-player failure safeguard so an embedded failure does not launch the YouTube app UI, consistent with the user’s earlier playback-display requirement. Rebuilt 3.11 bundle: 624,712 bytes. The local server served that exact bundle to the Chromecast after restart, and Settings → About showed 3.11. No more language/trailer tests until Claude Code takes over.
+- A broad 11-script browser test run was interrupted at `t57.py` by the rollback request. Do not mark the final bundle’s full suite as passed; build, JS syntax, and whitespace checks did pass.
+
+- Physical screenshots cover 3.09 Home, Series, Films, New & popular, My list, and the clean-trailer spinner. Full-video test playback created a Bad Day Continue watching entry; app data was not cleared. This audit-generated history row is documented in the report.

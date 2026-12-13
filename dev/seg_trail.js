@@ -170,7 +170,7 @@
     /* ── one light player that stays loaded and only swaps videos ── */
 
     function OwnPlayer(id) {
-        this.id = id; this.ready = false; this.ok = null; this.key = ''; this.cb = null; this.alts = [];
+        this.id = id; this.ready = false; this.ok = null; this.key = ''; this.cb = null; this.alts = []; this.frameGate = false;
     }
     OwnPlayer.prototype.url = function () {
         var base = Lampa.Storage.get('ln_yt_page', '') || 'https://aboaghi1989-creator.github.io/Lampa/ln-yt.html';
@@ -225,20 +225,21 @@
         var me = this, key = this.key;
         opt.start = this.opt.start;
         this.opt = opt; this.cb = cb; this.playing = false;
-        this.post('play');
+        this.post('play', { loop: opt.loop !== false });
         clearTimeout(this.wait);
         this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, me.vurl ? 11000 : 7000);
     };
     OwnPlayer.prototype.send = function () {
         var me = this, key = this.key;
-        this.post('load', { key: key, url: this.vurl || '', start: this.opt.start || 0, muted: this.opt.muted !== false, q: this.opt.q || 'hd720' });
+        this.playing = false;
+        this.post('load', { key: key, url: this.vurl || '', start: this.opt.start || 0, muted: this.opt.muted !== false, q: this.opt.q || 'hd720', loop: this.opt.loop !== false });
         clearTimeout(this.wait);
         this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, me.vurl ? 11000 : 7000);
     };
     OwnPlayer.prototype.next = function (why) {
         dbg('trailer ' + this.key + ' ' + why);
         var alt = this.alts.shift();
-        if (alt && alt.key) { this.key = alt.key; this.vurl = alt.url || ''; if (!this.vurl && !this.ready) { this.pending = true; return; } this.send(); return; }
+        if (alt && alt.key) { this.key = alt.key; this.vurl = alt.url || ''; this.playing = false; if (!this.vurl && !this.ready) { this.pending = true; return; } this.send(); return; }
         var cb = this.cb;
         this.stop();
         if (cb) cb(false);
@@ -255,7 +256,7 @@
     OwnPlayer.prototype.onMsg = function (m) {
         var d = m.data || {};
         if (m.type === 'ready') {
-            this.ready = true; this.ok = true;
+            this.ready = true; this.ok = true; this.frameGate = !!d.frameGate;
             if (this.id === 'lnpv') mark('pvready');
             try { Lampa.Storage.set('ln_own_ok', true); } catch (e) {}
             if (this.pending && this.key) { this.pending = false; this.send(); }
@@ -263,7 +264,7 @@
         }
         if (m.type === 'dready') {
             // the page can play plain video files at once (YouTube's player may still be starting)
-            this.dready = true; this.ok = true;
+            this.dready = true; this.ok = true; this.frameGate = !!d.frameGate;
             if (this.pending && this.key && this.vurl) { this.pending = false; this.send(); }
             return;
         }
@@ -292,7 +293,7 @@
                 // YouTube draws a pause mark in the middle for ~3 s after a start: tiny on a tile, plain to see on the
                 // big home picture or a details page, so those keep their picture until it is gone
                 };
-                this.reveal = setTimeout(this.show, this.vurl ? 60 : (what === 'tile' ? 500 : 2800));
+                this.reveal = setTimeout(this.show, this.vurl ? 60 : (what === 'tile' ? (this.frameGate ? 500 : 1700) : 2800));
             }
             if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
         }

@@ -306,7 +306,15 @@
         src: function (url) { if (url && PIC.mem[url]) { PIC.memT[url] = Date.now(); return PIC.mem[url]; } return url; },
         // pictures read back from storage stay in memory only while they are in use: at most ~300, those not
         // used for a minute go first (endless rows would otherwise keep every picture ever shown)
-        memT: {}, memN: 0,
+        // back: picture copy -> its web address. A copy freed while a picture still points at it (a poster drawn
+        // later from data-src, Back to a row after a long time) breaks; the picture then loads from the web.
+        memT: {}, memN: 0, back: {},
+        fix: function (img) {
+            var s = img && img.getAttribute('src'), u = s && PIC.back[s];
+            if (!u || img.n_picFix) return;
+            img.n_picFix = true; img.n_picJust = true;
+            img.src = u;
+        },
         memTrim: function () {
             if (PIC.memN <= 350) return;
             var now = Date.now(), ks = Object.keys(PIC.mem).filter(function (u) { return now - (PIC.memT[u] || 0) > 60000; });
@@ -326,7 +334,7 @@
                 var st = PIC.db.transaction('p').objectStore('p');
                 need.forEach(function (u) {
                     var g = st.get(u);
-                    g.onsuccess = function () { if (g.result && g.result.b && !PIC.mem[u]) { PIC.mem[u] = URL.createObjectURL(g.result.b); PIC.memT[u] = Date.now(); PIC.memN++; } };
+                    g.onsuccess = function () { if (g.result && g.result.b && !PIC.mem[u]) { PIC.mem[u] = URL.createObjectURL(g.result.b); PIC.back[PIC.mem[u]] = u; PIC.memT[u] = Date.now(); PIC.memN++; } };
                 });
                 st.transaction.oncomplete = function () { fin(); PIC.memTrim(); };
                 st.transaction.onerror = fin;

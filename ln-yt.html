@@ -19,7 +19,7 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
 (function () {
     var m = /[?&]id=([^&]+)/.exec(location.search);
     var id = m ? decodeURIComponent(m[1]) : '';
-    var player = null, ready = false, cur = '', loop = true, start = 0;
+    var player = null, ready = false, cur = '', loop = true, start = 0, ytPlayToken = 0;
     // plain video files (Digital Digest), fed to a <video> in pieces (Media Source): on TVs like the TCL a
     // plain src waits ~20 s before the first picture; fed in pieces it starts like YouTube does
     var v = document.getElementById('v'), direct = false, G = 0, S = null, dcur = null;
@@ -195,7 +195,7 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
     setInterval(noYtFocus, 250);
 
     send('hello');
-    send('dready');
+    send('dready', { frameGate: true });
 
     // YouTube's player is heavy: the app may ask for it a little later (yd=ms), plain videos work at once
     // yl=1: not before the app asks ('yt'), i.e. the first time a YouTube trailer is really wanted
@@ -223,7 +223,7 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
                 onReady: function () {
                     ready = true;
                     try { var yf = player.getIframe(); yf.setAttribute('tabindex', '-1'); yf.style.pointerEvents = 'none'; } catch (x) {}
-                    send('ready');
+                    send('ready', { frameGate: true });
                 },
                 onStateChange: function (e) {
                     if (direct) return; // a plain video is playing: YouTube's player only stops
@@ -232,9 +232,22 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
                     if (e.data === 1) {
                         // no subtitles over a preview
                         try { player.unloadModule('captions'); player.unloadModule('cc'); } catch (x) {}
-                        var k = cur;
+                        var k = cur, token = ++ytPlayToken, at = Date.now(), initial = 0;
+                        try { initial = player.getCurrentTime() || 0; } catch (x) {}
+                        // The API reports PLAYING before the WebView presents the first video frame.
+                        // Keep the poster above it until playback time has actually advanced.
+                        (function waitForFrame() {
+                            if (token !== ytPlayToken || cur !== k || !player) return;
+                            var now = 0;
+                            try { now = player.getCurrentTime() || 0; } catch (x) {}
+                            if (now > initial + 0.12) { send('state', { state: 1, key: k, q: q }); return; }
+                            if (Date.now() - at >= 2200) { send('error', { error: 'no frame', key: k }); return; }
+                            setTimeout(waitForFrame, 100);
+                        })();
                         setTimeout(function () { try { if (cur === k) send('q', { key: k, q: player.getPlaybackQuality() }); } catch (x) {} }, 3000);
+                        return;
                     }
+                    if (e.data === 0) ytPlayToken++;
                     send('state', { state: e.data, key: cur, q: q });
                     if (e.data === 0 && loop && cur) { try { player.seekTo(start, true); player.playVideo(); } catch (x) {} }
                 },
@@ -249,7 +262,7 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
         var d = msg.data || {};
         if (msg.type === 'yt') { loadYt(); return; }
         if (msg.type === 'load' && d.url) {
-            cur = d.key; loop = d.loop !== false; start = d.start || 0;
+            ytPlayToken++; cur = d.key; loop = d.loop !== false; start = d.start || 0;
             dLoad(d);
             return;
         }
@@ -257,7 +270,7 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
             try {
                 if (msg.type === 'stop') { cur = ''; dStop(); document.getElementById('p').style.visibility = ''; }
                 else if (msg.type === 'pause') v.pause();
-                else if (msg.type === 'play') v.play()['catch'](function () {});
+                else if (msg.type === 'play') { loop = d.loop !== false; v.play()['catch'](function () {}); }
                 else if (msg.type === 'mute') v.muted = true;
                 else if (msg.type === 'unmute') {
                     v.volume = Math.min(1, (d.volume || 100) / 100); v.muted = false;
@@ -272,6 +285,7 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
         if (!player || !ready) return;
         try {
             if (msg.type === 'load') {
+                ytPlayToken++;
                 cur = d.key;
                 loop = d.loop !== false;
                 start = d.start || 0;
@@ -281,7 +295,7 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
             }
             else if (msg.type === 'stop') { cur = ''; player.stopVideo(); }
             else if (msg.type === 'pause') player.pauseVideo();
-            else if (msg.type === 'play') player.playVideo();
+            else if (msg.type === 'play') { loop = d.loop !== false; player.playVideo(); }
             else if (msg.type === 'mute') player.mute();
             else if (msg.type === 'unmute') {
                 player.unMute(); player.setVolume(d.volume || 100);

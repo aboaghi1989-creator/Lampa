@@ -30,6 +30,9 @@
     function setFocus(e, quiet) {
         if (!e) return;
         var prev = NAPP.focusEl !== e ? NAPP.focusEl : null;
+        // fast Up into the top menu passes the big picture: draw that step first, so the page scrolls back to the
+        // top (Chromecast: 10 x Up left the page stuck on the Top 10 row with the focus in the menu)
+        if (NAPP.inKey && NAPP.paintP && prev && inNav(e) && !inNav(prev)) focusPaint();
         if (prev) prev.classList.remove('is-f');
         NAPP.focusEl = e;
         e.classList.add('is-f');
@@ -135,12 +138,14 @@
         for (var pi = 0; pi < items.length; pi++) if (prev && (items[pi] === prev || items[pi].contains(prev))) { prevIdx = pi; break; }
         function before(index) {
             var sum = 0;
-            for (var j = 0; j < index; j++) sum += items[j].offsetWidth + g;
+            // exact widths (offsetWidth rounds to whole pixels: on the Chromecast the frame drifted ~0.5 px left
+            // per step, 64 -> 59 px after 10 steps; Tony saw the wide tile out of line with the row title)
+            for (var j = 0; j < index; j++) sum += items[j].getBoundingClientRect().width + g;
             return sum;
         }
         function mediaInset(item) {
             var box = item && item.querySelector('.n-rank__box');
-            return box ? box.offsetLeft : 0;
+            return box ? box.getBoundingClientRect().left - item.getBoundingClientRect().left : 0;
         }
         function targetX() {
             return Math.max(0, before(idx) + mediaInset(items[idx]) - mediaInset(items[0]));
