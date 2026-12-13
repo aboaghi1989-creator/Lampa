@@ -130,7 +130,17 @@
                 (crew ? '<div><i>' + esc(tv ? L('Создатели: ', 'Creators: ') : L('Режиссёр: ', 'Director: ')) + '</i>' + crew + '</div>' : '') +
                 // the title in its own language beside the translated one
                 (orig && orig !== titleOf(full) ? '<div><i>' + esc(L('Оригинальное название: ', 'Original title: ')) + '</i>' + esc(orig) + '</div>' : '');
-            moreFor(d, function () {}); // ready before More like this is opened
+            // ready before More like this is opened: the list, and (once the trailer has had its start) the first
+            // posters in the picture store, so the page opens with its pictures drawn (before: 14 of the first 34 came late)
+            moreFor(d, function (res) {
+                setTimeout(function () {
+                    if (!overOn() || !NAPP.over.contains(page)) return;
+                    res.slice(0, 12).forEach(function (r) {
+                        var u = poster(r) || backdrop(r, 'w300');
+                        if (u && !PIC.mem[u]) PIC.get(u, function (x) { var im = new Image(); im.src = x; });
+                    });
+                }, 3000);
+            });
         });
     }
 

@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.21
+ * Lampa N v3.22
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.21';
+    var VERSION = '3.22';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -5442,9 +5442,29 @@
         h.className = 'n-catpage__h';
         h.textContent = L(c.ru, c.en);
         scroll.appendChild(h);
-        heroFrom(scroll, m ? catDisc(false, 'sort_by=popularity.desc&vote_count.gte=100&' + m) : catDisc(true, 'sort_by=popularity.desc&vote_count.gte=50&' + t), !m);
+        var hp = catHeroPath(c, kind);
+        heroFrom(scroll, hp[0], hp[1]);
         scroll.n_feed = { list: catPage(c, kind), at: 0, screen: 'cat' };
         catAddRows(scroll, CAT.batch);
+    }
+
+    // the big picture of a category's page: [TMDB list, series?]
+    function catHeroPath(c, kind) {
+        var m = kind === 't' ? null : c.m, t = kind === 'm' ? null : c.t;
+        return m ? [catDisc(false, 'sort_by=popularity.desc&vote_count.gte=100&' + m), false] : [catDisc(true, 'sort_by=popularity.desc&vote_count.gte=50&' + t), true];
+    }
+    // the focus rests on a category button: its page's big picture is made ready, so the page opens with its own
+    // picture (before: the last screen's picture, another film, showed under the category's name until it came).
+    // Only the last button's unpacked picture is kept.
+    function catHeroSoon(c, kind) {
+        clearTimeout(NAPP.catHeroT);
+        NAPP.catHeroT = setTimeout(function () {
+            var p = catHeroPath(c, kind), old = NAPP.catHeroAt, rec = NAPP.tabHero[p[0]];
+            if (old && old !== p[0] && NAPP.tabHero[old]) { delete NAPP.tabHero[old].img; delete NAPP.tabHero[old].logo; }
+            NAPP.catHeroAt = p[0];
+            if (rec && rec.d && !rec.img) heroReady(p[0], rec.d);
+            else heroPrepare(p[0], p[1]);
+        }, 250);
     }
 
     // the button row: the focus stays in the first place and the buttons slide; the row goes round for ever.
@@ -5465,7 +5485,7 @@
                 el.className = 'n-cat n-f';
                 el.innerHTML = '<span style="' + catLook(CATS.indexOf(c)) + '">' + esc(L(c.ru, c.en)) + '</span>';
                 el.n_cat = i;
-                $(el).on('n:focus', function () { catSlide(track, el); });
+                $(el).on('n:focus', function () { catSlide(track, el); if (!c.go) catHeroSoon(c, kind); });
                 $(el).on('n:enter', function () {
                     NAPP.catBack = { screen: from, i: i };
                     if (c.go) return go(c.go);
@@ -5699,7 +5719,7 @@
                     if (my !== ask) return; // something newer was typed
                     var res = (j && j.results) || [];
                     var people = res.filter(function (r) { return r.media_type === 'person' && r.profile_path; }).slice(0, 8);
-                    fill(L('\u041b\u0443\u0447\u0448\u0438\u0435 \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u044f', 'Top results'), res, 12);
+                    fill(L('\u041b\u0443\u0447\u0448\u0438\u0435 \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u044f', 'Top results'), res, 20); // all of TMDB's first page (was 12)
                     if (people.length) {
                         var ps = document.createElement('section');
                         ps.className = 'n-sec n-people';
@@ -5856,7 +5876,17 @@
                 (crew ? '<div><i>' + esc(tv ? L('\u0421\u043e\u0437\u0434\u0430\u0442\u0435\u043b\u0438: ', 'Creators: ') : L('\u0420\u0435\u0436\u0438\u0441\u0441\u0451\u0440: ', 'Director: ')) + '</i>' + crew + '</div>' : '') +
                 // the title in its own language beside the translated one
                 (orig && orig !== titleOf(full) ? '<div><i>' + esc(L('\u041e\u0440\u0438\u0433\u0438\u043d\u0430\u043b\u044c\u043d\u043e\u0435 \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u0435: ', 'Original title: ')) + '</i>' + esc(orig) + '</div>' : '');
-            moreFor(d, function () {}); // ready before More like this is opened
+            // ready before More like this is opened: the list, and (once the trailer has had its start) the first
+            // posters in the picture store, so the page opens with its pictures drawn (before: 14 of the first 34 came late)
+            moreFor(d, function (res) {
+                setTimeout(function () {
+                    if (!overOn() || !NAPP.over.contains(page)) return;
+                    res.slice(0, 12).forEach(function (r) {
+                        var u = poster(r) || backdrop(r, 'w300');
+                        if (u && !PIC.mem[u]) PIC.get(u, function (x) { var im = new Image(); im.src = x; });
+                    });
+                }, 3000);
+            });
         });
     }
 

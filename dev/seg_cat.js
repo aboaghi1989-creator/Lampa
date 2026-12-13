@@ -399,9 +399,29 @@
         h.className = 'n-catpage__h';
         h.textContent = L(c.ru, c.en);
         scroll.appendChild(h);
-        heroFrom(scroll, m ? catDisc(false, 'sort_by=popularity.desc&vote_count.gte=100&' + m) : catDisc(true, 'sort_by=popularity.desc&vote_count.gte=50&' + t), !m);
+        var hp = catHeroPath(c, kind);
+        heroFrom(scroll, hp[0], hp[1]);
         scroll.n_feed = { list: catPage(c, kind), at: 0, screen: 'cat' };
         catAddRows(scroll, CAT.batch);
+    }
+
+    // the big picture of a category's page: [TMDB list, series?]
+    function catHeroPath(c, kind) {
+        var m = kind === 't' ? null : c.m, t = kind === 'm' ? null : c.t;
+        return m ? [catDisc(false, 'sort_by=popularity.desc&vote_count.gte=100&' + m), false] : [catDisc(true, 'sort_by=popularity.desc&vote_count.gte=50&' + t), true];
+    }
+    // the focus rests on a category button: its page's big picture is made ready, so the page opens with its own
+    // picture (before: the last screen's picture, another film, showed under the category's name until it came).
+    // Only the last button's unpacked picture is kept.
+    function catHeroSoon(c, kind) {
+        clearTimeout(NAPP.catHeroT);
+        NAPP.catHeroT = setTimeout(function () {
+            var p = catHeroPath(c, kind), old = NAPP.catHeroAt, rec = NAPP.tabHero[p[0]];
+            if (old && old !== p[0] && NAPP.tabHero[old]) { delete NAPP.tabHero[old].img; delete NAPP.tabHero[old].logo; }
+            NAPP.catHeroAt = p[0];
+            if (rec && rec.d && !rec.img) heroReady(p[0], rec.d);
+            else heroPrepare(p[0], p[1]);
+        }, 250);
     }
 
     // the button row: the focus stays in the first place and the buttons slide; the row goes round for ever.
@@ -422,7 +442,7 @@
                 el.className = 'n-cat n-f';
                 el.innerHTML = '<span style="' + catLook(CATS.indexOf(c)) + '">' + esc(L(c.ru, c.en)) + '</span>';
                 el.n_cat = i;
-                $(el).on('n:focus', function () { catSlide(track, el); });
+                $(el).on('n:focus', function () { catSlide(track, el); if (!c.go) catHeroSoon(c, kind); });
                 $(el).on('n:enter', function () {
                     NAPP.catBack = { screen: from, i: i };
                     if (c.go) return go(c.go);

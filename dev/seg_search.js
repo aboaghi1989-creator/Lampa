@@ -87,7 +87,7 @@
                     if (my !== ask) return; // something newer was typed
                     var res = (j && j.results) || [];
                     var people = res.filter(function (r) { return r.media_type === 'person' && r.profile_path; }).slice(0, 8);
-                    fill(L('Лучшие совпадения', 'Top results'), res, 12);
+                    fill(L('Лучшие совпадения', 'Top results'), res, 20); // all of TMDB's first page (was 12)
                     if (people.length) {
                         var ps = document.createElement('section');
                         ps.className = 'n-sec n-people';

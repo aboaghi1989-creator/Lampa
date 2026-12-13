@@ -45,7 +45,12 @@ How Lampa's own pages always have posters ready: picture sizes, when a card gets
 1. ~~Films / Series big picture ready in advance~~ — 13 Dec: prepared 9 s after Home is up, the unpacked picture goes straight in; each tab keeps its title for the session (Netflix). Seen on the Chromecast: Series and Films open with their own picture in the first screenshot (before: the previous tab's picture for ~1 s). Test t71.
 2. Surface cache: pictures near the focus unpacked ahead; memory limit only on 2 GB TVs.
 3. ~~Fewer rows at first~~ (removed).
-4. Check every screen against the rule (details, episodes, search, New & popular, My list, category pages).
+4. ~~Check every screen against the rule~~ — 13 Dec, on the Chromecast with an on-screen counter (pictures on screen before they were drawn):
+   - details, episodes (fast Down), New & popular (fast Down, the four buttons), My list: none late.
+   - **Category pages** showed the last screen's picture (another film, e.g. Bad Day under "Thrillers") for a moment → fixed in 3.22: the focus resting on a category button gets that page's picture ready (test t75; seen on the TV: Thrillers opens with its own film at once).
+   - **More like this**: 14 of the first ~20 posters came late → 3.22 gets the first 12 posters ready while the details page is open (after the trailer's start): 5 of 14 late on the first opening, 0 on the second.
+   - **Search**: only 12 results → all 20 of TMDB's first page. TMDB's search doesn't find Batman for "bat" (it matches words, not the start of words); re-ordering by popularity was tried and didn't help, so not kept.
+   - Search results come from the network after each letter, so they arrive as you type (as on Netflix).
 5. Lighter tiles — **in 3.20.** Built 13 Dec: ~9 → ~6 elements a card (2,620 → 1,946 on Home), same look pixel for pixel.** TV: 15–20% more frames drawn during fast Down (6 of 6 runs), wait per press unchanged, Right maybe a touch slower. Tony: "a bit better". Not pushed yet.
 6. Canvas rows — one test row first.
 7. Picture priority levels P0–P3.
