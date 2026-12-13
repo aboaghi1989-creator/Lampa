@@ -1,5 +1,6 @@
 """Tile previews keep their poster until playback advances and restore it at the end."""
 import asyncio, os
+from t20 import png
 from playwright.async_api import async_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,7 +38,8 @@ async def main():
         await page.route('https://aboaghi1989-creator.github.io/Lampa/ln-yt.html**', lambda r: r.fulfill(path=ROOT + '/ln-yt.html', content_type='text/html'))
         await page.route('https://www.youtube.com/iframe_api', lambda r: r.fulfill(body=YT_STUB, content_type='application/javascript'))
         await page.route('https://img.youtube.com/**', lambda r: r.fulfill(body=b'', content_type='image/jpeg'))
-        await page.route('https://img.test/**', lambda r: r.fulfill(body=b'', content_type='image/jpeg'))
+        # real pictures: since 3.20 a card picture stays hidden until it has fully arrived (an empty file never does)
+        await page.route('https://img.test/**', lambda r: r.fulfill(body=png(r.request.url), content_type='image/png'))
         await page.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(body='', content_type='text/css'))
         await page.goto('http://lampa.test/h.html')
         await page.wait_for_timeout(4800)

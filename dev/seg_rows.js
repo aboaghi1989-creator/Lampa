@@ -5,12 +5,105 @@
         NAPP.tileEl = null;
     }
 
+    // TMDB's pictures are progressive JPEGs: while one is still arriving the TV draws a coarse, blurry copy first
+    // (Tony, 13 Dec: "posters blurry for less than a second"). A card picture stays hidden until it has fully arrived;
+    // the dark card shows meanwhile. One already in memory shows at once.
+    function holdPic(img) {
+        if (!img || !img.getAttribute('src') || (img.complete && img.naturalWidth)) return;
+        img.classList.add('n-ld');
+        img.addEventListener('load', function () { img.classList.remove('n-ld'); });
+    }
+    function holdPics(el) {
+        var a = el.querySelectorAll('.n-tile__bd,.n-tile__po');
+        for (var i = 0; i < a.length; i++) holdPic(a[i]);
+    }
+
+    // The sharp wide picture and the title logo of the titles next to the focus are fetched and unpacked ahead, so a
+    // tile that gets the focus shows them at once: no small copy first, and no written title that the logo replaces a
+    // moment later (Tony, 13 Dec: "we don't need two titles"). The text-free picture when one exists.
+    var SHARP = { ok: {}, busy: {}, keys: [], art: {} };
+    function artNow(d) {
+        var k = d && artKey(d), a = k && (SHARP.art[k] || artMem()[k]);
+        return a && (!a.t || Date.now() - a.t < 7 * 86400000) ? a : null;
+    }
+    function sharpOf(d) {
+        var a = artNow(d);
+        return a && a.c ? a.c.replace('/w1280/', '/w780/') : backdrop(d, 'w780');
+    }
+    function warmPic(u) {
+        if (!u || SHARP.ok[u] || SHARP.busy[u]) return;
+        SHARP.busy[u] = 1;
+        PIC.get(u, function (x) {
+            var im = new Image();
+            im.onload = function () {
+                afterImageDecode(im, function () {
+                    delete SHARP.busy[u];
+                    SHARP.ok[u] = im; SHARP.keys.push(u);
+                    // a few unpacked pictures only (2 GB TVs)
+                    if (SHARP.keys.length > 16) delete SHARP.ok[SHARP.keys.shift()];
+                });
+            };
+            im.onerror = function () { delete SHARP.busy[u]; };
+            im.src = x;
+        });
+    }
+    function sharpWarm(d) {
+        if (!d) return;
+        artFor(d, function (logo, clean) {
+            SHARP.art[artKey(d)] = { l: logo || '', c: clean || '' };
+            warmPic(clean ? clean.replace('/w1280/', '/w780/') : backdrop(d, 'w780'));
+            if (logo && bool(field('ln_logo'))) warmPic(logo);
+        });
+    }
+    // the logo in place of the written title, from the unpacked copy: shown in the same frame
+    function logoNow(box, d, url) {
+        var img = new Image();
+        img.alt = titleOf(d);
+        img.src = SHARP.ok[url].src;
+        box.innerHTML = '';
+        box.appendChild(img);
+        box.classList.add('has-logo');
+        box.classList.remove('n-wait');
+    }
+    function sharpAround(el) {
+        var track = el && el.parentNode, row = el && el.closest('.n-row');
+        if (!track || !track.children) return;
+        var items = track.children, i = Array.prototype.indexOf.call(items, el);
+        [i + 1, i + 2, i - 1].forEach(function (k) { if (items[k] && items[k].n_data) sharpWarm(items[k].n_data); });
+        // where Up and Down land: the other row's remembered title, else its first
+        [row && row.previousElementSibling, row && row.nextElementSibling].forEach(function (r) {
+            if (!r || !r.classList || !r.classList.contains('n-row')) return;
+            var t = r.querySelector('.n-row__track'), it = r.n_last && t && t.contains(r.n_last) ? r.n_last : t && t.firstElementChild;
+            while (it && it.parentNode !== t) it = it.parentNode;
+            if (it && it.n_data) sharpWarm(it.n_data);
+        });
+    }
+
     function startTile(el, d) {
         stopTile();
         NAPP.tileEl = el;
         var t0 = Date.now();
         // rows load small pictures; the focused tile gets a sharp one almost at once
         var bd = el.querySelector('.n-tile__bd');
+        // the title: its logo at once when it was fetched ahead; while it is still coming the written title waits
+        // (it shows only when the title has no logo, or the logo is slow)
+        var name = el.querySelector('.n-tile__name');
+        if (name && !name.n_logo && bool(field('ln_logo'))) {
+            var an = artNow(d);
+            clearTimeout(name.n_waitT);
+            if (an && an.l && SHARP.ok[an.l]) { name.n_logo = true; logoNow(name, d, an.l); }
+            else if (!(an && !an.l)) {
+                name.classList.add('n-wait');
+                name.n_waitT = setTimeout(function () { name.classList.remove('n-wait'); }, 1500);
+            }
+        }
+        var su = bd && !bd.n_sharp && sharpOf(d);
+        if (su && SHARP.ok[su] && bd.getAttribute('src') !== su) {
+            // fetched ahead: sharp from the first frame
+            bd.n_sharp = true; bd.classList.remove('n-ld');
+            if (su !== backdrop(d, 'w780')) { bd.n_clean = true; bd.n_want = su; }
+            bd.src = su;
+        }
         clearTimeout(NAPP.sharpTimer);
         if (bd && !bd.n_sharp) NAPP.sharpTimer = setTimeout(function () {
             if (NAPP.focusEl !== el || bd.n_sharp) return;
@@ -28,10 +121,11 @@
         // a short pause: while the remote is moving fast nothing heavy runs
         NAPP.tileTimer = setTimeout(function () {
             if (NAPP.focusEl !== el) return;
-            var name = el.querySelector('.n-tile__name');
             // then the text-free picture and the logo
-            if (name && !name.n_logo) { name.n_logo = true; putLogo(name, d); cleanArt(bd, d, 'w780'); }
+            if (name && !name.n_logo) { name.n_logo = true; putLogo(name, d); }
+            if (bd && !bd.n_clean) cleanArt(bd, d, 'w780');
             prefetchAround(el);
+            sharpAround(el);
             artFor(d, function (logo, clean, big) { PIC.keep(big); });
             if (!bool(field('ln_expand_trailer'))) return;
             // inside a details page its own trailer plays; a second video at once crashes some TVs (TCL)
@@ -94,14 +188,20 @@
     }
 
     function putLogo(box, d, check) {
-        logoFor(d, function (url) {
+        // the written title waits only while a logo may still come
+        function text() { clearTimeout(box.n_waitT); box.classList.remove('n-wait'); }
+        if (!bool(field('ln_logo'))) return text();
+        artFor(d, function (url) {
+            if (!url) return text();
             var img = new Image();
             img.onload = function () {
-                if (check && !check()) return;
+                if (check && !check()) return text();
                 box.innerHTML = '';
                 box.appendChild(img);
                 box.classList.add('has-logo');
+                text();
             };
+            img.onerror = text;
             img.alt = titleOf(d);
             PIC.get(url, function (u) { img.src = u; });
         });
@@ -337,6 +437,7 @@
         el.className = 'n-tile n-f';
         el.innerHTML = tileHtml(d, opt);
         wireCardImageFallback(el, d);
+        holdPics(el);
         el.n_data = d;
         el.n_opt = opt;
         applyWhere(el, d);
@@ -369,6 +470,7 @@
             '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '">' + esc(titleOf(d)) + '</div>' + bdgsBox(d) +
             badges(d).filter(function (b) { return b[0] === 'new' || b[0] === 'soon'; }).slice(0, 1).map(function (b) { return '<div class="n-strip n-strip--' + b[0] + '">' + esc(b[0] === 'soon' ? L('Скоро', 'Coming') : L('Новинка', 'New')) + '</div>'; }).join('') + '</div></div>';
         wireCardImageFallback(el, d);
+        holdPics(el);
         el.n_data = d;
         applyWhere(el, d);
         $(el).on('n:focus', function () { onTileFocus(el, d); });

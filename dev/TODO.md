@@ -10,6 +10,12 @@ Device for now: **Google TV Chromecast** (TCL later). Details of each item: `dev
 - Codex's 3.09–3.16 fixes published (Top 10 rank 10, last big picture kept, no zoom on Coming soon/Search, no YouTube app on a failed trailer, tile trailers wait for a real picture and end on the poster, poster when a wide picture fails).
 - Trailers: new trailer page live; the tile video is shown ~0.5 s after it starts (was 1.7 s).
 
+## New from Tony (13 Dec, late) — fixed in 3.21
+- ~~Posters blurry for less than a second.~~ TMDB's pictures are progressive JPEGs: the TV drew a coarse copy while one was arriving. A card picture now stays hidden until it has fully arrived (the dark card shows meanwhile). The selected wide picture was a small copy first: the sharp text-free one of the titles around the focus is now fetched ahead and shown at once (t74).
+- ~~Two titles: the written title, then the logo a second later.~~ Logos of the titles around the focus are fetched ahead and shown in the first frame; the written title only shows for a title with no logo (or if its logo is slow, after 1.5 s). Seen on the Chromecast (Dexter, Percy Jackson: logo and sharp picture 0.25 s after the key).
+- Wrong saved trailer for "Amazing Night" removed from the service (Lampa N's own store; EMBER's untouched); a new search found none, so the tile keeps its picture.
+- Down press: forced style/layout work is small (~6 per Down, under 2 ms on the Mac); our script is ~25 ms per Down at CPU x6 on the Mac. A Chromecast trace this evening came back without the page's drawing thread: to repeat.
+
 ## New from Tony (13 Dec, evening) — fixed in 3.20
 - ~~Top 10 rank "10" showed only "0", part of it inside the playing trailer.~~ The two digits sit closer and tuck behind the card, so "10" starts where the other numbers start; while a trailer plays, the part behind the card is cut off. Seen on the Chromecast; t58 passes.
 - ~~Some tile trailers never start.~~ Measured on the Chromecast, 12 s on each of 19 tiles: 18 played 1.3–3.4 s after the tile timer. "Amazing Night" never did: the service's YouTube search had found a wrong video (a game fan teaser) that stalls. A video that fails twice (or that YouTube refuses) is now skipped for 7 days (t73). Service: a title that runs on into a longer name ("The Amazing Night of Funkin") is no longer taken (service test passes); published 13 Dec (ping OK, trailers answer). Only new searches use it; the wrong saved answer for Amazing Night stays until removed (Tony decides).

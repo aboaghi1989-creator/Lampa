@@ -242,6 +242,7 @@
         if (!el.n_dry) return;
         el.n_dry = 0;
         el.innerHTML = tileHtml(el.n_data, el.n_opt);
+        holdPics(el);
         applyWhere(el, el.n_data);
         row.n_wet = 1;
     }

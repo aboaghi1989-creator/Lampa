@@ -122,7 +122,7 @@
     function loadPosters(row) {
         row.n_pl = 1;
         var imgs = row.querySelectorAll('img[data-src]');
-        for (var i = 0; i < imgs.length; i++) { imgs[i].src = PIC.src(imgs[i].getAttribute('data-src')); imgs[i].removeAttribute('data-src'); }
+        for (var i = 0; i < imgs.length; i++) { imgs[i].src = PIC.src(imgs[i].getAttribute('data-src')); imgs[i].removeAttribute('data-src'); holdPic(imgs[i]); }
     }
 
     function gapOf(track) {
