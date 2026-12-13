@@ -13,15 +13,15 @@ Device for now: **Google TV Chromecast** (TCL later). Details of each item: `dev
 ## Open from today
 1. ~~Black tile while a trailer plays~~ — Tony sees the video on the TV (13 Dec): the black is only in screenshots.
 2. **Trailer start is 2.7–4.3 s on tiles, 4.6 s on the big picture** (measured). The slow part is YouTube loading the video. To try one at a time: a smaller tile player (720p starts faster), start at 0 s instead of 3 s, get the next tile's trailer ready (needs a check that the Chromecast takes two videos at once).
-3. **Fast Up to the top is still heavy** (~10 frames in 3 s): the big picture and its trailer start there.
-4. A hero trailer showed subtitle text at the bottom (may be printed into the video itself) — check.
-5. Memory after browsing: 354 MB on the Chromecast (Codex saw 265–305) — long-run memory test.
+3. ~~Fast Up to the top is still heavy~~ — 13 Dec: the big picture now has its own layer; median frame 69–89 ms → 30–36 ms, slow frames 50–80% → 33–36%.
+4. ~~Hero trailer with subtitle text~~ — 13 Dec: dubbed trailers now come before ones with subtitles printed on (Lampa N and the service).
+5. ~~Memory long-run test~~ — 13 Dec, 12 min of browsing: 445–514 MB, no growth, no crash (hour-long run still to do).
 6. The Chromecast loads Lampa N from this Mac (Codex's local server). **Tony decided (13 Dec): keep it while we work today; at the end of the day I switch it back to the normal GitHub address in Lampa → Extensions, after checking GitHub has the final version.**
 7. My real-Lampa tests (r1–r9) need their setup rebuilt (the scratch folder was cleared).
-8. From Codex: test the poster fallback with a failed picture; a "Bad Day" Continue watching entry made by Codex's test; the t43 test quirk.
-9. **Russian trailers**: with Russian chosen, English audio was heard (Avengers: Doomsday). Codex rolled his attempt back; it is ours to do (with item C1).
+8. From Codex: ~~poster fallback test~~ (t70 passes), ~~t43 quirk~~ (fixed); the "Bad Day" Continue watching entry is still there — Tony decides.
+9. ~~Russian trailers with English sound~~ — 13 Dec: trailer memory was not per language; fixed (t69). Tony to listen once on the TV.
 
-## FIRST — learn from Lampa's own screens
+## FIRST — learn from Lampa's own screens — **started 13 Dec**: read Lampa's code, measured our picture store (kept), posters now 3 rows ahead (0 pictures seen loading, was 3–5%). Details in PLAN-performance.md.
 How Lampa's own pages always have posters ready: picture sizes, when a card gets its picture, memory, how many cards at once; whether our picture store slows pictures down; page weight. Then change Lampa N where Lampa does better, measured and tried by hand.
 
 ## A. Smooth as butter — never see loading

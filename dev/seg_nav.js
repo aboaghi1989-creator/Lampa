@@ -109,12 +109,14 @@
         setTimeout(function () { app.classList.remove('n-snap'); }, 60);
     }
 
-    // Netflix proportions: closed rows show posters too, so the row on screen below the focus needs them early
+    // Netflix proportions: closed rows show posters too. Like Lampa's own screens (pictures for everything within
+    // about two screens), the three rows below the focus and the one above get theirs early, so fast Down finds
+    // them drawn
     function nearPosters() {
         if (!NAPP.view || propName() !== 'netflix') return;
-        var act = NAPP.view.querySelector('.n-row.is-act'), n = act ? act.nextElementSibling : NAPP.view.querySelector('.n-row');
-        while (n && !n.classList.contains('n-row')) n = n.nextElementSibling;
-        if (n) loadPosters(n);
+        var act = NAPP.view.querySelector('.n-row.is-act'), n = act ? act.nextElementSibling : NAPP.view.querySelector('.n-row'), k = 0;
+        for (; n && k < 3; n = n.nextElementSibling) if (n.classList.contains('n-row')) { if (!n.n_pl) loadPosters(n); k++; }
+        for (n = act && act.previousElementSibling; n; n = n.previousElementSibling) if (n.classList.contains('n-row')) { if (!n.n_pl) loadPosters(n); break; }
     }
 
     function loadPosters(row) {

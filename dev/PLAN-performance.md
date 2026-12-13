@@ -134,6 +134,22 @@ before anything else on these lists. Lampa's code is public (github.com/yumata/l
    pictures slower (an extra read step on the shared thread) instead of faster? Measure both on the TCL: time from
    asking for a picture to it on screen, going down fast.
 3. Compare page weight: elements per tile/card, layers, what runs while moving.
+   **Read 13 Dec (lampa-source main):** a card gets its picture the moment it is within **2 screens** of the view in
+   any direction (`core/layer.js` frameVisible: grid of screen-sized cells, `intersectedGrid(..., 2)`), set straight
+   as `img.src` = TMDB address (`interaction/card/module/card.js`: poster default size, wide cards w780, collection
+   w500); no copy step, no own store: TMDB answers `cache-control: public, max-age=31919000` (a year), so the web
+   view's own cache keeps them. Cards further than 2 screens get `visibility:hidden` (a blank of the same size
+   stands in). A failed picture is retried (2 s) and after 3 failures shows a "broken" mark. A card is ~7 elements
+   (Lampa N tile ~9-11): page weight is not the big difference — Lampa asks for pictures earlier and more simply.
+   **Measured 13 Dec on the Chromecast (3.19, temporary probe counting pictures on screen not yet drawn; restart, 60 s,
+   then twice: 14 x Down at 0.3 s, back up, 6 rows of Down + 3 x Right):**
+   - Our picture store on / off: on 3.8% and 3.4% of pictures seen loading; off 2.8% and 18.9%. The store is not
+     slower; without it the result swings with the network. **Kept.**
+   - All the late ones were posters of rows below: only the row below the focus got its posters. Now the 3 rows below
+     and 1 above get them (Lampa's own "2 screens"): **0 of 361 and 0 of 357 seen loading** (old way 4.9% and 3.4%).
+     Fast 10 x Down: frames 65/67 (old 72/83), P50 20/24 ms (old 19/27), P90 69/89 ms (old 48/61) — slightly heavier.
+   - Memory after the same browsing: 441 MB with today's changes, 459 MB without (no increase). 12-minute browsing
+     run: 240 MB at start, then 445–514 MB, no growth, no crash.
 4. Then change Lampa N the way Lampa does it where that is better — measured on the TCL and tried by Tony by hand
    (moving down and right fast) before anything stays. Lesson from 2.91–3.03: numbers alone are not enough.
 
