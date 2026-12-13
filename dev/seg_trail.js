@@ -153,7 +153,7 @@
     }
 
     // a trailer may start only while Lampa N is what the viewer looks at: two videos at once make the TCL close the app
-    function playerOn() { try { return !!(TP.el || (Lampa.Player && Lampa.Player.opened && Lampa.Player.opened())); } catch (e) { return !!TP.el; } }
+    function playerOn() { try { return !!(TP.el || PVF.on || (Lampa.Player && Lampa.Player.opened && Lampa.Player.opened())); } catch (e) { return !!TP.el; } }
     function canPlay() { return NAPP.visible && !NAPP.saverOn && !playerOn(); }
 
     // the Trailer button: the answer counts only if no other key was pressed meanwhile
@@ -161,7 +161,7 @@
         var tok = NAPP.keyTok;
         trailerFor(d, function (v) {
             if (tok !== NAPP.keyTok || !canPlay()) return;
-            if (v) playTrailer(v); else Lampa.Noty.show(L('Трейлер не найден', 'No trailer found'));
+            if (v) { if (!PVF.open(d, v)) playTrailer(v); } else Lampa.Noty.show(L('Трейлер не найден', 'No trailer found'));
         });
     }
 
@@ -283,6 +283,7 @@
     };
     OwnPlayer.prototype.next = function (why) {
         dbg('trailer ' + this.key + ' ' + why);
+        if (!this.playing && this.key) TRBAD.add(this.key, /^error (2|5|100|101|150|152|153)$/.test(String(why)));
         var alt = this.alts.shift();
         if (alt && alt.key) { this.key = alt.key; this.vurl = alt.url || ''; this.playing = false; if (!this.vurl && !this.ready) { this.pending = true; return; } this.send(); return; }
         var cb = this.cb;
@@ -339,7 +340,7 @@
                 // YouTube draws a pause mark in the middle for ~3 s after a start: tiny on a tile, plain to see on the
                 // big home picture or a details page, so those keep their picture until it is gone
                 };
-                this.reveal = setTimeout(this.show, this.vurl ? 60 : (what === 'tile' ? (this.frameGate ? 100 : 1700) : 2800));
+                this.reveal = setTimeout(this.show, this.vurl ? 60 : (what === 'tile' || what === 'full' ? (this.frameGate ? 100 : 1700) : 2800));
             }
             if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
         }
@@ -380,6 +381,36 @@
     });
 
     // The shared preview player sits under the app and shows through the tile that plays
+    // Trailers that never start on this TV (Tony, 13 Dec: some tiles never showed theirs, e.g. a wrong video the search
+    // found for "Amazing Night" stalled every time): after two failures, or one refusal from YouTube, a video is skipped
+    // for 7 days, so the TV goes straight to another trailer of the title, or keeps the picture, instead of waiting again
+    var TRBAD = {
+        m: null,
+        mem: function () {
+            if (!this.m) { try { this.m = JSON.parse(localStorage.getItem('ln_tr_bad') || '{}') || {}; } catch (e) { this.m = {}; } }
+            return this.m;
+        },
+        has: function (k) { var x = this.mem()[k]; return !!(x && x.n >= 2 && Date.now() - x.t < 7 * 86400000); },
+        add: function (k, sure) {
+            var m = this.mem(), x = m[k];
+            if (!x || Date.now() - x.t > 7 * 86400000) x = { n: 0 };
+            m[k] = { n: sure ? 2 : x.n + 1, t: Date.now() };
+            var ks = Object.keys(m);
+            if (ks.length > 100) { ks.sort(function (a, b) { return m[a].t - m[b].t; }); ks.slice(0, ks.length - 100).forEach(function (z) { delete m[z]; }); }
+            try { localStorage.setItem('ln_tr_bad', JSON.stringify(m)); } catch (e) {}
+        },
+        // the video to play: this one, or the first of its alternatives that has not failed; null when none is left
+        pick: function (video) {
+            if (!video || !this.has(video.key)) return video;
+            var me = this, alts = (video.alts || []).filter(function (a) { return a && a.key && !me.has(a.key); });
+            if (!alts.length) return null;
+            var v = {}, k;
+            for (k in video) v[k] = video[k];
+            v.key = alts[0].key; v.url = alts[0].url || ''; v.alts = alts.slice(1);
+            return v;
+        }
+    };
+
     var PV = {
         p: null, el: null, owner: null,
         init: function () {
@@ -417,7 +448,8 @@
         // the second player: holds the next tile's trailer, loaded and paused, out of sight
         q: null,
         prepare: function (video) {
-            if (!this.el || !this.p) return;
+            video = TRBAD.pick(video);
+            if (!this.el || !this.p || !video) return;
             if (!this.q) {
                 this.q = new OwnPlayer('lnpv2');
                 this.q.mount(this.el.querySelector('.n-pv__in'));
@@ -451,6 +483,7 @@
             // middle 79% of the picture's height shows; wide boxes (hero) crop more and need no zoom
             var L = this.lay();
             var k = this.direct ? Math.max(r.width / L.w, r.height / L.h) : Math.max(r.width / L.w, r.height / (L.h * 0.79));
+            // full screen (details → Trailer) is cropped the same way: YouTube's title bar and "More videos" show there too
             var vw = L.w * k, vh = L.h * k;
             var tx = (r.width - vw) / 2, ty = (r.height - vh) / 2 + vh * 0.006;
             this.p.frame.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + k.toFixed(4) + ')';
@@ -494,6 +527,8 @@
         },
         play: function (target, owner, video, opt, onShown) {
             if (!canPlay()) return; // a late answer: Lampa N is hidden, or a film, a trailer or the screensaver is on
+            video = TRBAD.pick(video);
+            if (!video) return;
             var me = this;
             NAPP.busyUntil = Date.now() + 4000;
             this.direct = !!video.url;
@@ -535,6 +570,108 @@
             this.owner = null;
             if (this.el) this.el.classList.remove('on');
             if (this.p) this.p.stop(true);
+        }
+    };
+
+    // Details → Trailer, full screen with sound, in the preview player that is already loaded (often already playing
+    // this very trailer on the details page). The old way built a new YouTube player from nothing for every press:
+    // slow on the Chromecast (Tony, 13 Dec). If this one fails before it shows anything, the old way is tried.
+    var PVF = {
+        on: false, box: null, shown: false, paused: false, base: 0, at: 0, keep: null, prev: '',
+        open: function (d, video) {
+            if (field('ln_trailer_mode') !== 'clean' || /^dd:/.test(String(video.key)) || !NAPP.el) return false;
+            if (!PV.p || !PV.usable()) return false;
+            var me = this;
+            try { if (NAPP.detPlayer) { stopPlayer(NAPP.detPlayer); NAPP.detPlayer = null; } } catch (e) {}
+            try { this.prev = Lampa.Controller.enabled().name; } catch (e) { this.prev = ''; }
+            var box = document.createElement('div'), still = '';
+            box.className = 'n-pvf';
+            try { var im = NAPP.over && NAPP.over.querySelector('.n-det__media img, .n-dp img'); still = im ? (im.currentSrc || im.src) : ''; } catch (e) {}
+            box.innerHTML = (still ? '<img src="' + esc(still) + '" alt="">' : '') + '<div class="n-pvf__spin"></div>';
+            NAPP.el.appendChild(box);
+            this.box = box; this.shown = false; this.paused = false; this.base = 0; this.at = Date.now();
+            PV.full = true;
+            PV.el.classList.add('is-full');
+            var same = PV.has(d) && PV.p.key === video.key && PV.p.playing;
+            if (same) {
+                // already running: it only grows, starts again from the beginning and gets its sound
+                clearInterval(PV.fol);
+                if (PV.owner) PV.owner.classList.remove('is-play');
+                NAPP.el.classList.remove('n-over-play');
+                PV.owner = box;
+                PV.place(box);
+                PV.p.opt.loop = false; PV.p.opt.what = 'full';
+                PV.p.cb = this.cb(PV.cbFor(box), video);
+                PV.p.post('seek', { time: 0 });
+                PV.p.post('unmute', { volume: 100 });
+                PV.p.post('play', { loop: false });
+                PV.el.classList.add('on');
+                this.started();
+            } else {
+                PV.play(box, box, video, { muted: false, volume: 100, loop: false, start: 0, what: 'full', t0: Date.now() });
+                if (PV.owner !== box) { this.close(true); return false; }
+                PV.p.cb = this.cb(PV.p.cb, video);
+            }
+            this.on = true;
+            this.keys();
+            return true;
+        },
+        cb: function (inner, video) {
+            var me = this, box = this.box;
+            return function (on) {
+                if (me.box !== box) return;
+                if (inner) inner(on);
+                if (on) { me.started(); return; }
+                // ended, or never played: back to the details page (the old player gets a try if nothing showed)
+                var never = !me.shown;
+                me.close();
+                if (never) { try { TP.open(video); } catch (e) {} }
+            };
+        },
+        started: function () {
+            if (this.shown) return;
+            this.shown = true; this.base = 0; this.at = Date.now();
+            if (this.box) this.box.classList.add('is-play');
+        },
+        time: function () { return this.base + (this.paused || !this.shown ? 0 : (Date.now() - this.at) / 1000); },
+        seek: function (t) {
+            if (!PV.p) return;
+            t = Math.max(0, t);
+            PV.p.post('seek', { time: t });
+            this.base = t; this.at = Date.now();
+        },
+        keys: function () {
+            var me = this;
+            Lampa.Controller.add('ln_pvtrailer', {
+                invisible: true,
+                toggle: function () {},
+                enter: function () {
+                    if (!PV.p) return;
+                    if (me.paused) { PV.p.post('play', { loop: false }); me.at = Date.now(); }
+                    else { me.base = me.time(); PV.p.post('pause'); }
+                    me.paused = !me.paused;
+                },
+                right: function () { me.seek(me.time() + 10); },
+                left: function () { me.seek(me.time() - 10); },
+                up: function () {}, down: function () {},
+                gone: function () { me.close(true); },
+                back: function () { me.close(); }
+            });
+            Lampa.Controller.toggle('ln_pvtrailer');
+            clearInterval(this.keep);
+            this.keep = setInterval(function () { try { if (Lampa.Screensaver && Lampa.Screensaver.resetTimer) Lampa.Screensaver.resetTimer(); } catch (e) {} }, 5000);
+        },
+        close: function (silent) {
+            var box = this.box;
+            if (!box) return;
+            this.box = null; this.on = false;
+            clearInterval(this.keep);
+            PV.full = false;
+            PV.stop();
+            PV.el.classList.remove('is-full');
+            box.classList.add('off');
+            setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 300);
+            if (!silent && this.prev) { try { Lampa.Controller.toggle(this.prev); } catch (e) {} }
         }
     };
 

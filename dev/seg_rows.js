@@ -43,7 +43,7 @@
                     PV.play(media, el, v, { muted: true, start: 3, volume: trVolume(), t0: t0, tl: Date.now() - t0, what: 'tile', loop: false }, function () { prepareNext(el); });
                     return;
                 }
-                var holder = el.querySelector('.n-tile__vid');
+                var holder = tilePart(el, 'n-tile__vid');
                 if (!holder) return;
                 NAPP.tilePlayer = playIn(holder, v, el, function (on) { el.classList.toggle('is-play', on); });
                 NAPP.tilePlayer.waitFrame = true;
@@ -282,6 +282,23 @@
 
     /* ── tiles and rows ── */
 
+    // Lighter cards (13 Dec): a card is drawn with fewer elements. The badge box is there only when the card has badges,
+    // the old fallback player's holder only when that player is used, and the shade is drawn by the frame (app.css).
+    function bdgsBox(d) {
+        var h = badgesHtml(d, 1);
+        return h ? '<div class="n-tile__bdgs">' + h + '</div>' : '';
+    }
+    function tilePart(el, cls) {
+        var media = el.querySelector('.n-tile__media'), part = media && media.querySelector('.' + cls);
+        if (part || !media) return part;
+        part = document.createElement('div');
+        part.className = cls;
+        var name = media.querySelector('.n-tile__name');
+        if (cls === 'n-tile__vid') media.insertBefore(part, name);
+        else media.insertBefore(part, name ? name.nextSibling : null);
+        return part;
+    }
+
     function tileHtml(d, opt) {
         opt = opt || {};
         var top = TOP.info(d);
@@ -289,9 +306,8 @@
         return '<div class="n-tile__media' + (b && (b[0] === 'new' || b[0] === 'soon') ? ' has-strip' : '') + '">' +
             '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
             (poster(d) ? '<img class="n-tile__po" data-src="' + esc(poster(d)) + '" alt="">' : '') +
-            '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
             '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '">' + esc(titleOf(d)) + '</div>' +
-            '<div class="n-tile__bdgs">' + badgesHtml(d, 1) + '</div>' +
+            bdgsBox(d) +
             (b ? '<div class="n-strip n-strip--' + b[0] + '">' + esc(b[0] === 'top' ? L('Топ-10', 'Top 10') : b[0] === 'wk' ? L('Топ-10', 'Top 10') : b[0] === 'soon' ? L('Скоро', 'Coming') : L('Новинка', 'New')) + '</div>' : '') +
             (top && (!b || b[0] !== 'top') ? '<div class="n-t10"><span>TOP</span><b>10</b></div>' : '') +
             (inList(d) ? '<div class="n-tick">' + ICONS.check + '</div>' : '') +
@@ -345,13 +361,12 @@
 
     function makeRank(d, rank) {
         var el = document.createElement('div');
-        el.className = 'n-rank n-f';
+        el.className = 'n-rank n-f' + (String(rank).length > 1 ? ' n-rank--2' : '');
         el.innerHTML = '<span class="n-rank__num">' + rank + '</span>' +
             '<div class="n-rank__box"><div class="n-tile__media">' +
             '<img class="n-tile__bd" src="' + esc(PIC.src(backdrop(d, 'w300'))) + '" alt="">' +
             (poster(d) ? '<img class="n-tile__po" src="' + esc(PIC.src(poster(d))) + '" alt="">' : '') +
-            '<div class="n-tile__vid"></div><div class="n-tile__shade"></div>' +
-            '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '">' + esc(titleOf(d)) + '</div><div class="n-tile__bdgs">' + badgesHtml(d, 1) + '</div>' +
+            '<div class="n-tile__name" data-kind="' + esc(isTv(d) ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '">' + esc(titleOf(d)) + '</div>' + bdgsBox(d) +
             badges(d).filter(function (b) { return b[0] === 'new' || b[0] === 'soon'; }).slice(0, 1).map(function (b) { return '<div class="n-strip n-strip--' + b[0] + '">' + esc(b[0] === 'soon' ? L('Скоро', 'Coming') : L('Новинка', 'New')) + '</div>'; }).join('') + '</div></div>';
         wireCardImageFallback(el, d);
         el.n_data = d;
@@ -380,7 +395,7 @@
                         if (j.overview && !d.overview) d.overview = j.overview;
                         if (!d.genre_ids && j.genres) d.genre_ids = j.genres.map(function (g) { return g.id; });
                         d.n_len = lengthBits(j, isTv(d));
-                        if (isTv(d) && (d.n_air = airBadge(j))) { var bb = el.querySelector('.n-tile__bdgs'); if (bb) bb.innerHTML = badgesHtml(d, 1); }
+                        if (isTv(d) && (d.n_air = airBadge(j))) { var bb = tilePart(el, 'n-tile__bdgs'); if (bb) bb.innerHTML = badgesHtml(d, 1); }
                         if (info.n_data === d) draw();
                     });
                 }, d.overview ? 600 : 50);

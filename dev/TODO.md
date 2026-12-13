@@ -10,6 +10,12 @@ Device for now: **Google TV Chromecast** (TCL later). Details of each item: `dev
 - Codex's 3.09–3.16 fixes published (Top 10 rank 10, last big picture kept, no zoom on Coming soon/Search, no YouTube app on a failed trailer, tile trailers wait for a real picture and end on the poster, poster when a wide picture fails).
 - Trailers: new trailer page live; the tile video is shown ~0.5 s after it starts (was 1.7 s).
 
+## New from Tony (13 Dec, evening) — fixed in 3.20
+- ~~Top 10 rank "10" showed only "0", part of it inside the playing trailer.~~ The two digits sit closer and tuck behind the card, so "10" starts where the other numbers start; while a trailer plays, the part behind the card is cut off. Seen on the Chromecast; t58 passes.
+- ~~Some tile trailers never start.~~ Measured on the Chromecast, 12 s on each of 19 tiles: 18 played 1.3–3.4 s after the tile timer. "Amazing Night" never did: the service's YouTube search had found a wrong video (a game fan teaser) that stalls. A video that fails twice (or that YouTube refuses) is now skipped for 7 days (t73). **Still to do:** stricter matching of search results in the service (only new searches; the wrong saved answer stays until removed).
+- ~~Details → Trailer very slow.~~ It built a new YouTube player for every press; now the warm preview player goes full screen with sound: 0.11–0.15 s on the Chromecast (was several seconds), Back returns to the details page; the old player is the backup (t72, t63).
+- Lighter cards (A5) are in 3.20 (Tony: "a bit better"; very fast presses still slow down).
+
 ## Open from today
 1. ~~Black tile while a trailer plays~~ — Tony sees the video on the TV (13 Dec): the black is only in screenshots.
 2. **Trailer start is 2.7–4.3 s on tiles, 4.6 s on the big picture** (measured). The slow part is YouTube loading the video. To try one at a time: a smaller tile player (720p starts faster), start at 0 s instead of 3 s, get the next tile's trailer ready (needs a check that the Chromecast takes two videos at once).
@@ -29,7 +35,7 @@ How Lampa's own pages always have posters ready: picture sizes, when a card gets
 2. Surface cache: pictures near the focus unpacked ahead; memory limit only on 2 GB TVs.
 3. ~~Fewer rows at first~~ (removed).
 4. Check every screen against the rule (details, episodes, search, New & popular, My list, category pages).
-5. Lighter tiles (~3 elements instead of ~10, same look).
+5. Lighter tiles — **in 3.20.** Built 13 Dec: ~9 → ~6 elements a card (2,620 → 1,946 on Home), same look pixel for pixel.** TV: 15–20% more frames drawn during fast Down (6 of 6 runs), wait per press unchanged, Right maybe a touch slower. Tony: "a bit better". Not pushed yet.
 6. Canvas rows — one test row first.
 7. Picture priority levels P0–P3.
 8. Direction and speed of the remote decide what is prepared first.
@@ -54,7 +60,7 @@ Rule: pictures and rows never wait for the remote to rest.
 Not doing: learnt skips, skip forward/back changes, advert skipping.
 
 ## C. Your key service (your Cloudflare, your keys — you put them in)
-1. Russian trailers (YouTube search through the service, kept for good). **Built 13 Dec (3.19)**: service `lampa-n` is live on your Cloudflare (`service/`), already answers from EMBER's saved trailers, Lampa N asks it when TMDB has no trailer in your language (seen on the Chromecast). **Waiting for you:** `cd service && npx wrangler secret put YT_KEY` so it can search new titles (40 a day). Checked: PoiskKino gives no trailers; kinopoiskapiunofficial has the official Russian dubbed trailers but only as Kinopoisk's own player (adverts), so not used.
+1. Russian trailers (YouTube search through the service, kept for good). **Built 13 Dec (3.19)**: service `lampa-n` is live on your Cloudflare (`service/`), already answers from EMBER's saved trailers, Lampa N asks it when TMDB has no trailer in your language (seen on the Chromecast). Tony put in YT_KEY and KPU_KEY (13 Dec); searches work (40 a day). Checked: PoiskKino gives no trailers; kinopoiskapiunofficial has the official Russian dubbed trailers but only as Kinopoisk's own player (adverts), so not used.
 2. **Kinopoisk** in Lampa N's own screens: Kinopoisk rating, Russian descriptions/titles where TMDB has none (your kinopoiskapiunofficial / PoiskKino keys).
 3. IMDb / Rotten Tomatoes ratings, only where Netflix's look has room.
 Kinopoisk extensions on GitHub checked (13 Dec): they draw only on classic Lampa's screens, which Lampa N covers, so installing one changes nothing in Lampa N. Best of them: nb557 "rating.js" (Kinopoisk + IMDb on Lampa's own card page, shared built-in key).
@@ -71,6 +77,13 @@ Native Lampa N browsing app; Lampa + MODS's find the film out of sight; our play
 - `dev/NETFLIX_TV.md` rows still marked todo (row icons, service icon on posters, rating icons, profile screen).
 - Filmix / BWA episode deep link; season-pack torrents pick the episode file.
 - Lampa's "No network connection" notice over the N avatar: restyle.
+- Switch off unused Lampa extensions to lighten start-up and browsing (Tony's idea; on the TCL Logos and CUB Collections were switched off, no proven gain; Chromecast not done). The lampa.run `tmdbproxy.js` extension: Tony may switch it off.
+- Start-up: the TV is busy ~3.5 s after Lampa N opens.
+- Player: the "Next episode" card from the preview.
+- Loader: confirm the start-up loader reaches every TV; maybe a GitHub Pages loader address.
+- For Tony by hand: listen once to a Russian trailer's sound; judge YouTube's small pause mark on tiles.
+- Hour-long memory run.
+- End of day: check GitHub has the final version, then set the Chromecast back to the GitHub loader in Lampa → Extensions.
 
 ## Trailer speed (13 Dec, 3.19, Chromecast, Settings → About, same 7 tiles of Top 10 series)
 - Before: shown 2.4–3.2 s after resting on a tile (average 2.8). After: 2.0–3.2 s (average 2.4).

@@ -126,7 +126,11 @@ body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}
 .n-tile__media{position:absolute;left:0;top:0;right:0;bottom:0}
 .n-tile__media img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
 .n-tile__po{opacity:var(--closedPosterOpacity)}
-.n-tile__shade{position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,0));opacity:0;transition:opacity .3s}
+/* the dark shade under the title is drawn by the picture frame itself (one element less per card, 13 Dec); the red strip,
+   Top 10 corner, tick and progress line are lifted so they stay above the shade as before. No isolation on the frame:
+   it made Right slower on the Chromecast and changed how a playing Top 10 card looks */
+.n-app .n-tile__media::after{content:'';position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(0deg,rgba(0,0,0,.75),rgba(0,0,0,0));opacity:0;transition:opacity .3s;pointer-events:none}
+.n-app .n-tile__media>.n-strip,.n-app .n-tile__media>.n-t10,.n-app .n-tile__media>.n-tick,.n-app .n-tile__media>.n-prog{z-index:1}
 .n-tile__name{position:absolute;left:8px;right:8px;bottom:6px;font-weight:800;font-size:var(--closedNameFontSize);line-height:1.1;text-transform:uppercase;text-shadow:0 1px 6px rgba(0,0,0,.9)}
 .n-tile__name.has-logo{bottom:14px}
 .n-tile__name.has-logo img{position:static;width:auto;height:auto;display:block;max-width:58%;max-height:var(--tileLogoHeight);object-fit:contain;object-position:left bottom;filter:drop-shadow(0 2px 8px rgba(0,0,0,.6))}
@@ -153,7 +157,7 @@ body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}
 .n-row.is-act .n-tile.is-f{width:var(--backdropWidth);box-shadow:0 0 0 var(--focusFrame) #fff;border-radius:8px}
 .n-row.is-act .n-tile.is-f .n-tile__po{opacity:0}
 .n-row.is-act .n-tile.is-f .n-tile__name{opacity:1;left:16px;right:40%;bottom:16px;font-size:var(--titleFontSize);line-height:1}
-.n-row.is-act .n-tile.is-f .n-tile__shade{opacity:1}
+.n-row.is-act .n-tile.is-f .n-tile__media::after{opacity:1}
 .n-row.is-act .n-tile.is-f .n-tile__bdgs{display:flex}
 .n-row.is-act .n-tile.is-f .n-tick{opacity:1}
 /* Netflix move: the new title's picture and its description fade in inside the fixed frame */
@@ -163,7 +167,7 @@ body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}
 .n-row.is-act .n-tile.is-f,.n-row.is-act .n-rank.is-f{z-index:2}
 .n-tile.is-play .n-tile__vid{opacity:1}
 .n-tile__name,.n-tile__bdgs{z-index:1}
-.n-tile.is-play .n-tile__shade{opacity:.6}
+.n-tile.is-play .n-tile__media::after{opacity:.6}
 
 /* Top 10 rows */
 .n-rank{position:relative;flex:none;display:flex;align-items:var(--rankNumberAlign)}
@@ -175,10 +179,19 @@ body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}
 .n-row.is-act .n-rank__box{width:var(--posterWidth);height:var(--posterHeight);transition:width .24s cubic-bezier(.25,.8,.25,1)}
 .n-row.is-act .n-rank.is-f .n-rank__box{width:var(--backdropWidth);box-shadow:0 0 0 var(--focusFrame) #fff;border-radius:8px}
 .n-row.is-act .n-rank.is-f .n-rank__num{-webkit-text-stroke-color:#fff}
+/* "10" (Tony's photo, 13 Dec): two digits were 90 px wider than the others, so with the card kept in its place the "1"
+   went off the screen's left edge. Netflix's way: the digits sit closer and the 0 tucks further behind the card; the
+   item keeps the width of the others, so the card before it stays out of sight */
+.n-rank--2 .n-rank__num{letter-spacing:calc(var(--closedRankSpacing) - .2em);margin-right:calc(var(--closedRankShift) - .12em);min-width:calc(var(--closedRankWidth) + .12em)}
+.n-row.is-act .n-rank--2 .n-rank__num{letter-spacing:calc(-16px - .2em);margin-right:calc(var(--rankShift) - .12em);min-width:calc(var(--rankWidth) + .12em)}
+/* while a trailer plays the card is see-through (the video is underneath), so the part of the number behind the card
+   is cut off there instead of showing inside the trailer */
+.n-rank.is-play .n-rank__num{clip-path:polygon(-50% -50%,calc(100% + var(--rankShift)) -50%,calc(100% + var(--rankShift)) 150%,-50% 150%)}
+.n-rank--2.is-play .n-rank__num{clip-path:polygon(-50% -50%,calc(100% + var(--rankShift) - .12em) -50%,calc(100% + var(--rankShift) - .12em) 150%,-50% 150%)}
 .n-row.is-act .n-rank.is-f .n-tile__po{opacity:0}
 .n-row.is-act .n-rank.is-f .n-tile__bd,.n-row.is-act .n-rank.is-f .n-tile__name{opacity:1}
 .n-row.is-act .n-rank.is-f .n-tile__name{left:16px;right:40%;bottom:16px;font-size:var(--titleFontSize);line-height:1}
-.n-row.is-act .n-rank.is-f .n-tile__shade{opacity:1}
+.n-row.is-act .n-rank.is-f .n-tile__media::after{opacity:1}
 .n-row.is-act .n-rank.is-f .n-tile__bdgs{display:flex}
 .n-rank.is-play .n-tile__vid{opacity:1}
 .n-rank .n-tile__media img{transition:opacity .25s}
@@ -741,3 +754,10 @@ body.ln-pl-up .player-video__subtitles{transform:translateY(-140px)}
 .n-cat{flex:none;height:96px;min-width:190px;padding:0 30px;border-radius:16px;display:flex;align-items:center;justify-content:center;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.16));box-shadow:inset 0 1px 0 rgba(255,255,255,.22);font-size:24px;font-weight:800;text-transform:uppercase;color:#f4f4f5;white-space:nowrap}
 .n-cat.is-f{box-shadow:0 0 0 3px #fff,inset 0 1px 0 rgba(255,255,255,.3);background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(255,255,255,.24));color:#fff}
 .n-catpage__h{padding:8px 0 14px var(--screenPadding);font-size:34px;font-weight:800;letter-spacing:-.5px}
+/* details → Trailer full screen in the warm preview player (PVF) */
+.n-pvf{position:absolute;left:0;top:0;right:0;bottom:0;z-index:40;background:#000;transition:opacity .3s}
+.n-pvf.off{opacity:0}
+.n-pvf img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;opacity:.45}
+.n-pvf__spin{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border:4px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:nSpin 1s linear infinite}
+.n-pvf.is-play .n-pvf__spin{display:none}
+.n-app .n-pv.is-full{z-index:41;border-radius:0!important}
