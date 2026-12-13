@@ -1,0 +1,71 @@
+# Lampa N — the full to-do list (13 Dec 2026, for Tony to review)
+
+Device for now: **Google TV Chromecast** (TCL later). Details of each item: `dev/PLAN-performance.md`.
+
+## Done today (3.17–3.18, on GitHub)
+- Rows drifted left when moving right (Big Mouth tile out of line) — fixed, checked on the Chromecast (frame stays at 64 px after 12 steps).
+- New & popular: focused "Coming soon" pill cut flat on the left; first card's white frame cut at the top — fixed, checked.
+- Fast Up to the top menu left the page stuck halfway — fixed, checked.
+- Posters showed a broken-picture icon after a long time away from a row — fixed, checked.
+- Codex's 3.09–3.16 fixes published (Top 10 rank 10, last big picture kept, no zoom on Coming soon/Search, no YouTube app on a failed trailer, tile trailers wait for a real picture and end on the poster, poster when a wide picture fails).
+- Trailers: new trailer page live; the tile video is shown ~0.5 s after it starts (was 1.7 s).
+
+## Open from today
+1. **Black tile while a trailer plays — Tony to look at the TV.** On the Chromecast a playing video shows as black in screenshots (hardware layer), so only your eyes can tell.
+2. **Trailer start is 2.7–4.3 s on tiles, 4.6 s on the big picture** (measured). The slow part is YouTube loading the video. To try one at a time: a smaller tile player (720p starts faster), start at 0 s instead of 3 s, get the next tile's trailer ready (needs a check that the Chromecast takes two videos at once).
+3. **Fast Up to the top is still heavy** (~10 frames in 3 s): the big picture and its trailer start there.
+4. A hero trailer showed subtitle text at the bottom (may be printed into the video itself) — check.
+5. Memory after browsing: 354 MB on the Chromecast (Codex saw 265–305) — long-run memory test.
+6. The Chromecast loads Lampa N from this Mac (Codex's local server). Move it back to the normal address in Lampa → Extensions (your OK first: if the Mac sleeps, Lampa N won't load there).
+7. My real-Lampa tests (r1–r9) need their setup rebuilt (the scratch folder was cleared).
+8. From Codex: test the poster fallback with a failed picture; a "Bad Day" Continue watching entry made by Codex's test; the t43 test quirk.
+9. **Russian trailers**: with Russian chosen, English audio was heard (Avengers: Doomsday). Codex rolled his attempt back; it is ours to do (with item C1).
+
+## FIRST — learn from Lampa's own screens
+How Lampa's own pages always have posters ready: picture sizes, when a card gets its picture, memory, how many cards at once; whether our picture store slows pictures down; page weight. Then change Lampa N where Lampa does better, measured and tried by hand.
+
+## A. Smooth as butter — never see loading
+1. Films / Series big picture ready in advance (no black top on a tab change).
+2. Surface cache: pictures near the focus unpacked ahead; memory limit only on 2 GB TVs.
+3. ~~Fewer rows at first~~ (removed).
+4. Check every screen against the rule (details, episodes, search, New & popular, My list, category pages).
+5. Lighter tiles (~3 elements instead of ~10, same look).
+6. Canvas rows — one test row first.
+7. Picture priority levels P0–P3.
+8. Direction and speed of the remote decide what is prepared first.
+9. Settings from what the TV measures, not its name.
+10. More measurements, incl. a long-run memory test.
+11. Never black: keep the last big picture until the new one is ready; tabs kept built.
+12. Big picture changes only after the focus rests (EMBER: 400–900 ms).
+13. Unpacking queue: 2 pictures at a time, big pictures in their own queue.
+14. YouTube warm-up on a newly made player.
+Rule: pictures and rows never wait for the remote to rest.
+
+## B. Player (look and controls stay exactly as built)
+1. Refresh rate matched to the film (not possible on the TCL; the Chromecast offers 24/25/30/50/60 Hz — check).
+2. Sound output check / passthrough.
+3. Honest Dev-mode info (decoder, HDR, dropped frames, sound).
+4. Dolby Vision check.
+5. Reliability tests (long film, many opens/closes, internet drop).
+6. Picture filter via Media3 effects (from EMBER Vision), strong TVs only.
+7. Format labels exactly like Netflix (4K box, Dolby Vision · Atmos), plus a TS box for cinema copies.
+Not doing: learnt skips, skip forward/back changes, advert skipping.
+
+## C. Your key service (your Cloudflare, your keys — you put them in)
+1. Russian trailers (YouTube search through the service, kept for good).
+2. **Kinopoisk** in Lampa N's own screens: Kinopoisk rating, Russian descriptions/titles where TMDB has none (your kinopoiskapiunofficial / PoiskKino keys).
+3. IMDb / Rotten Tomatoes ratings, only where Netflix's look has room.
+Kinopoisk extensions on GitHub checked (13 Dec): they draw only on classic Lampa's screens, which Lampa N covers, so installing one changes nothing in Lampa N. Best of them: nb557 "rating.js" (Kinopoisk + IMDb on Lampa's own card page, shared built-in key).
+
+## D. Later (your order)
+Native Lampa N browsing app; Lampa + MODS's find the film out of sight; our player plays it.
+
+## Older open items
+- Fire TV check; Chromecast check of Bigger catalogue (now in use).
+- r2 test: "the episode starts from the list" fails.
+- English sound not yet seen on the TV.
+- Torrents: find parser servers that work from Ireland.
+- MODS's screens in the approved MODS / MODSVoice design.
+- `dev/NETFLIX_TV.md` rows still marked todo (row icons, service icon on posters, rating icons, profile screen).
+- Filmix / BWA episode deep link; season-pack torrents pick the episode file.
+- Lampa's "No network connection" notice over the N avatar: restyle.

@@ -44,7 +44,15 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v3.03 + the native player 1.6, 11 Dec 2026) — read this first
+## State (v3.18, 13 Dec 2026) — read this first
+
+**Device now: Google TV Chromecast** (`adb-11121HFDD1T4LB-WDCBMp._adb-tls-connect._tcp`, sabrina, Android 14, ~2 GB, 1920x1080). It loads Lampa N from this Mac (`http://192.168.1.12:18765/lampa-n.js`, a server Codex left running in the repo folder), so a rebuilt `lampa-n.js` reaches it on a Lampa restart without a push. Moving it back to the public loader needs Tony's OK.
+- Codex did 3.06–3.16 on the Chromecast (reports: `AUDIT-REPORT-CHROMECAST-3.09.md`, `CLAUDE-CODE-HANDOFF-CHROMECAST-3.16.md`; evidence in `dev/test/evidence/`, mp4s not in git). 3.17–3.18 published them plus Tony's defects (row drift, New & popular pill/frame cut, fast Up stuck halfway, broken-picture icon after freed picture copies, trailer page v=13).
+- **On the Chromecast a playing video is black in `screencap`** (Amlogic hardware video layer): never judge a black trailer from screenshots; ask Tony.
+- Measured (Dev mode About): tile trailers shown 2.7–4.3 s after focus, hero 4.6 s; YouTube's video load is the slow part.
+- Full to-do list for Tony: `dev/TODO.md`. Playwright now runs with plain `python3` (scratchpad venv and rel.sh were cleared); release by hand: build, tests, `git add` explicit paths (never `-A`: 371 MB evidence), commit, push.
+
+## Earlier state (v3.03 + the native player 1.6, 11 Dec 2026)
 
 **2.91–2.98 (11 Dec): smoother remote** (Tony's "MASTER SMOOTH PERFORMANCE ENGINE"). Audit, numbers and what is left: `dev/PLAN-performance.md`.
 - Dev mode has a **performance recorder** (`dev/seg_perf.js`, `PERF`): box bottom right with key→frame, waiting, frames, long tasks (ours / trailer frame), page size, time per function, layout time. Nothing leaves the TV. Dev mode was switched on on the TCL for this (Tony had it off).
