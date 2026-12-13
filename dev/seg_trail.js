@@ -174,7 +174,7 @@
     }
     OwnPlayer.prototype.url = function () {
         var base = Lampa.Storage.get('ln_yt_page', '') || 'https://aboaghi1989-creator.github.io/Lampa/ln-yt.html';
-        return base + '?v=12&id=' + encodeURIComponent(this.id) + (this.ytDelay ? '&yd=' + this.ytDelay : '');
+        return base + '?v=13&id=' + encodeURIComponent(this.id) + (this.ytDelay ? '&yd=' + this.ytDelay : '');
     };
     OwnPlayer.prototype.mount = function (holder) {
         var f = document.createElement('iframe');
