@@ -274,6 +274,7 @@
        PIC.get(url, cb): the stored copy when there is one (read from storage), else the web address;
        a picture not stored yet is fetched and kept in the background. Oldest removed first over 300 MB. */
     var PIC = {
+        ON: false,
         db: null, keys: {}, mem: {}, q: [], busy: 0, total: 0, LIMIT: 300 * 1024 * 1024, opened: false,
         waits: [],
         t0: Date.now(),
@@ -285,6 +286,18 @@
             function cb() { PIC.ready = true; var w = PIC.waits; PIC.waits = []; w.forEach(function (f) { try { f(); } catch (e) {} }); }
             try {
                 if (!window.indexedDB) return cb && cb();
+                // Switched off (Tony, 13 Dec): measured on the Chromecast, 6 runs each, the store made Down no faster
+                // (on ~240 ms, off ~232 ms per key) and posters no earlier (both ~1% seen loading), while it downloaded
+                // every new picture a second time and once froze the page 0.35 s handing a picture over. The TV's own web
+                // cache keeps TMDB pictures (they are sent with a one-year lifetime). The old copies are removed once.
+                // Set PIC.ON = true to bring it back.
+                if (!PIC.ON) {
+                    if (localStorage.getItem('ln_pic_total') !== null) {
+                        try { indexedDB.deleteDatabase('ln_pics'); } catch (e) {}
+                        try { localStorage.removeItem('ln_pic_total'); } catch (e) {}
+                    }
+                    return cb && cb();
+                }
                 var rq = indexedDB.open('ln_pics', 1);
                 rq.onupgradeneeded = function () {
                     var st = rq.result.createObjectStore('p', { keyPath: 'u' });
@@ -412,7 +425,7 @@
             } catch (e) { PIC.trimming = false; }
         },
         // how much is stored (for Settings → About)
-        info: function () { return Object.keys(PIC.keys).length + ' / ' + Math.round(PIC.total / 1048576) + ' MB'; },
+        info: function () { return PIC.ON ? Object.keys(PIC.keys).length + ' / ' + Math.round(PIC.total / 1048576) + ' MB' : L('выключено', 'off'); },
         clear: function () {
             try { if (PIC.db) PIC.db.transaction('p', 'readwrite').objectStore('p').clear(); } catch (e) {}
             PIC.keys = {}; PIC.total = 0;
