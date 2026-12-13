@@ -87,4 +87,9 @@ Method: restart, 60 s to settle, then the same bursts (9 Right + 9 Left ×3 in T
 - Per Down press our own code is ~85 ms (closing the old row 27, opening the new one 55); the rest is the TV redrawing (paint, layer sorting).
 - In 12–14 s the page's main thread was busy 9–10 s: drawing frames 4.3–5.4 s, scripts ~4 s, YouTube's messages 0.5–0.75 s.
 - ~~Next: the picture store.~~ It hands over few pictures (4–7 in 14 s), but one hand-over blocked the page 349 ms and another 57 ms (BlobURLStore::Register). **Tested on/off, 6 runs each, alternated (13 Dec): kept.** Down per key, store on 238/234/351/240/241/249 ms (middle ~240), off 222/235/230/234/214/242 (middle ~232). Posters seen loading, on 0.7/0/14.6/3.4/1.3/0 %, off 3.7/1.4/1.4/0.7/9.8/0.3 %. Off is ~3% faster on Down: too small to count, and a bad run came up with each (14.6% on, 9.8% off). **Then switched off (Tony, 13 Dec):** no gain, while it downloaded every picture twice and could freeze the page. `PIC.ON = false` in seg_head; the old copies are removed once; About says "off".
-- Also next: layer sorting (Layerize) 0.7–1.1 s per trace, so fewer separate layers; cookie reads from YouTube's messages ~50–90 ms.
+- ~~Fewer separate layers~~ — tried 13 Dec, none kept (Down / Right per key, typical run):
+  - T1, titles in the focused row not their own layers: Down 260/257 vs saved 282/261. No gain.
+  - T2, T1 + only the focused row's strip a layer: Down 211/204/208/239 vs saved 282/261/208/199 (not reliable); Right worse in all 4 runs (72–91 vs 66–80 ms).
+  - T3, title layers kept, only the focused row's strip a layer: Down 193/229/221 vs 245/230/215; Right worse in all 3 (71–87 vs 66–68).
+  - Since the store went off, the saved build's Down runs read 199–245 ms (before: 234–282). A hint only.
+- Left for Down (~200–240 ms per key): lighter tiles (a card is ~7 elements; aim ~3), measured the same way. Cookie reads from YouTube's messages ~50–90 ms per trace.
