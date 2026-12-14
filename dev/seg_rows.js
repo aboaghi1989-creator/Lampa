@@ -1144,6 +1144,18 @@
                 var btns = document.createElement('div');
                 btns.className = 'n-set__btns';
                 btns.appendChild(all[0]); btns.appendChild(cl[0]);
+                // Dev mode: the loader tries a test copy from the developer's Mac first, for 24 hours at most
+                if (bool(field('ln_dev'))) {
+                    var testOn = function () { try { var t = JSON.parse(localStorage.getItem('ln_test_src') || 'null'); return !!(t && t.until > Date.now()); } catch (e) { return false; } };
+                    var tb = $('<div class="n-btn n-f"></div>');
+                    var tbPaint = function () { tb.text(L('Тестовая копия с Mac: ', 'Test copy from the Mac: ') + (testOn() ? L('вкл.', 'on') : L('выкл.', 'off')) + (window.lampa_n_test ? L(' (идёт)', ' (running)') : '')); };
+                    tb.on('n:enter', function () {
+                        try { if (testOn()) localStorage.removeItem('ln_test_src'); else localStorage.setItem('ln_test_src', JSON.stringify({ url: 'http://192.168.1.12:18765/lampa-n.js', until: Date.now() + 24 * 3600000 })); } catch (e) {}
+                        tbPaint();
+                    });
+                    tbPaint();
+                    btns.appendChild(tb[0]);
+                }
                 about.appendChild(btns);
                 list.appendChild(about);
                 return;

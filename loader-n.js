@@ -39,6 +39,16 @@
         if (c && c.parentNode) c.parentNode.removeChild(c);
     }
 
+    // Developer only (Lampa N Settings -> About in Dev mode): a test copy from the developer's computer is tried
+    // first for at most 24 hours. It is never saved, so the stored copy stays the published one.
+    var TEST = null;
+    try {
+        TEST = JSON.parse(localStorage.getItem('ln_test_src') || 'null');
+        if (TEST && TEST.url && TEST.until > Date.now() && TEST.until < Date.now() + 25 * 3600000) SOURCES.unshift(TEST.url);
+        else TEST = null;
+    } catch (e) { TEST = null; }
+    var testing = !!TEST;
+
     var started = false;
 
     function run(code) {
@@ -72,17 +82,19 @@
         }
 
         var url = SOURCES[i] + '?t=' + Date.now();
+        var test = !!TEST && i === 0;
         var x = new XMLHttpRequest();
         x.open('GET', url, true);
-        x.timeout = 10000;
+        x.timeout = test ? 4000 : 10000;
         x.onload = function () {
             var code = x.responseText || '';
             if (x.status === 200 && code.indexOf('Lampa N') >= 0) {
-                save(code);
+                if (test) window.lampa_n_test = true; else save(code);
+                testing = false;
                 run(code); // does nothing if the saved copy already started
-            } else get(i + 1);
+            } else { testing = false; get(i + 1); }
         };
-        x.onerror = x.ontimeout = function () { get(i + 1); };
+        x.onerror = x.ontimeout = function () { testing = false; get(i + 1); };
         try { x.send(); } catch (e) { get(i + 1); }
     }
 
@@ -94,7 +106,7 @@
     try {
         if (!window.appready && window.Lampa && Lampa.Listener) {
             Lampa.Listener.follow('app', function (e) {
-                if (e.type === 'ready' && !started) fromSaved();
+                if (e.type === 'ready' && !started && !testing) fromSaved();
             });
         }
     } catch (e) {}

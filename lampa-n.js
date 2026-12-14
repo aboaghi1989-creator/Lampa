@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.26
+ * Lampa N v3.27
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.26';
+    var VERSION = '3.27';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -5041,6 +5041,18 @@
                 var btns = document.createElement('div');
                 btns.className = 'n-set__btns';
                 btns.appendChild(all[0]); btns.appendChild(cl[0]);
+                // Dev mode: the loader tries a test copy from the developer's Mac first, for 24 hours at most
+                if (bool(field('ln_dev'))) {
+                    var testOn = function () { try { var t = JSON.parse(localStorage.getItem('ln_test_src') || 'null'); return !!(t && t.until > Date.now()); } catch (e) { return false; } };
+                    var tb = $('<div class="n-btn n-f"></div>');
+                    var tbPaint = function () { tb.text(L('\u0422\u0435\u0441\u0442\u043e\u0432\u0430\u044f \u043a\u043e\u043f\u0438\u044f \u0441 Mac: ', 'Test copy from the Mac: ') + (testOn() ? L('\u0432\u043a\u043b.', 'on') : L('\u0432\u044b\u043a\u043b.', 'off')) + (window.lampa_n_test ? L(' (\u0438\u0434\u0451\u0442)', ' (running)') : '')); };
+                    tb.on('n:enter', function () {
+                        try { if (testOn()) localStorage.removeItem('ln_test_src'); else localStorage.setItem('ln_test_src', JSON.stringify({ url: 'http://192.168.1.12:18765/lampa-n.js', until: Date.now() + 24 * 3600000 })); } catch (e) {}
+                        tbPaint();
+                    });
+                    tbPaint();
+                    btns.appendChild(tb[0]);
+                }
                 about.appendChild(btns);
                 list.appendChild(about);
                 return;
