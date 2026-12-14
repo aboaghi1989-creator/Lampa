@@ -107,20 +107,18 @@ Kinopoisk extensions on GitHub checked (13 Dec): they draw only on classic Lampa
 Native Lampa N browsing app; Lampa + MODS's find the film out of sight; our player plays it.
 
 ## Older open items
+- **Skipped for now (Tony, 14 Dec): MODS's screens in the approved MODS / MODSVoice design; Filmix / BWA episode links (and season-pack torrents picking the episode file); the `dev/NETFLIX_TV.md` rows still marked todo (row icons, service icon on posters, rating icons, profile screen).** Don't start them until Tony brings them back.
 - Fire TV check; Chromecast check of Bigger catalogue (now in use).
 - ~~r2 test: "the episode starts from the list" fails~~ — passes on 3.22 (13 Dec).
 - English sound not yet seen on the TV.
-- MODS's screens in the approved MODS / MODSVoice design.
-- `dev/NETFLIX_TV.md` rows still marked todo (row icons, service icon on posters, rating icons, profile screen).
-- Filmix / BWA episode deep link; season-pack torrents pick the episode file.
 - ~~Lampa's "No network connection" notice over the N avatar~~ — was already restyled in 2.30 (dark pop-up at the bottom centre); checked in real Lampa 13 Dec (test r10).
 - Switch off unused Lampa extensions to lighten start-up and browsing (Tony's idea; on the TCL Logos and CUB Collections were switched off, no proven gain; Chromecast not done). The lampa.run `tmdbproxy.js` extension: Tony may switch it off.
 - Start-up: the TV is busy ~3.5 s after Lampa N opens.
 - Player: the "Next episode" card from the preview.
 - Loader: confirm the start-up loader reaches every TV; maybe a GitHub Pages loader address.
 - For Tony by hand: listen once to a Russian trailer's sound; judge YouTube's small pause mark on tiles.
-- Hour-long memory run.
-- End of day: check GitHub has the final version, then set the Chromecast back to the GitHub loader in Lampa → Extensions.
+- ~~Hour-long memory run~~ — done 13 Dec (Lampa) and 14 Dec (player, B5).
+- ~~Chromecast back to the GitHub loader~~ — done 14 Dec morning (GitHub Pages loader).
 
 ## Trailer speed (13 Dec, 3.19, Chromecast, Settings → About, same 7 tiles of Top 10 series)
 - Before: shown 2.4–3.2 s after resting on a tile (average 2.8). After: 2.0–3.2 s (average 2.4).
