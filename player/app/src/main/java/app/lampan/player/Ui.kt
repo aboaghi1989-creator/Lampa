@@ -164,7 +164,7 @@ class Ui(c: Context, val k: Kit, val film: Film) : FrameLayout(c) {
     val info = k.column(); val menu = k.column()
     val style = k.column(); val sample = k.text(30, 600); val styleRow = k.row(44)
     val card = k.row(12)
-    val dev = k.column(); val devLive = k.text(15, 700, 0xFF4ADE80.toInt(), lines = 3)
+    val dev = k.column(); val devLive = k.text(15, 700, 0xFF4ADE80.toInt(), lines = 5)
     val age = k.row(14); private val ageLine = View(c)
 
     init {

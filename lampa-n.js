@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.31
+ * Lampa N v3.32
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.31';
+    var VERSION = '3.32';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -6978,6 +6978,8 @@
         end: function (r) {
             var me = this, data = this.data, d = NP.d, ep = NP.ep, done = r.end === 'next' && r.dur && r.pos > r.dur * .85 || r.end === 'ended', next = r.end === 'next' && !GO.direct ? this.following() : null, x;
             this.on = false; clearTimeout(this.pollT); Lampa.Storage.set('ln_nv_open', {});
+            // the player's version also from its last answer: on some TVs (Chromecast) Lampa's timers stand still while it plays, so its 'playing' answers are never read
+            if (r.v && Lampa.Storage.get('ln_nv_ver', '') != r.v) Lampa.Storage.set('ln_nv_ver', r.v);
             LNT.play = LNT.play || {};
             LNT.play.fmt = r.fmt; if (r.shown) { LNT.play.ms = r.ms; LNT.play.fa = r.frames + r.lost; LNT.play.fd = r.lost; }
             // the player went on to later episodes by itself

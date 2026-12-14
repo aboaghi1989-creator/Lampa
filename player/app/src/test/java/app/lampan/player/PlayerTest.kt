@@ -79,5 +79,16 @@ class PlayerTest {
         assertTrue(!Dub.ukrainian("English 5.1", "en"))
         assertTrue(!Dub.ukrainian("Quality 4K"))
     }
+    @Test fun honestPicture() {
+        assertEquals("Dolby Vision file 8 → on screen HDR10 (this TV has no Dolby Vision)", Honest.picture("video/dolby-vision", "dvhe.08.06", 6, "c2.amlogic.hevc.decoder", false, false))
+        assertEquals("on screen: Dolby Vision", Honest.picture("video/dolby-vision", "dvhe.08.06", 6, "c2.amlogic.dolby-vision.dvhe.decoder", true, false))
+        assertTrue(Honest.picture("video/dolby-vision", "dvhe.05.06", -1, "c2.amlogic.hevc.decoder", false, false).contains("colours will be wrong"))
+        assertEquals("on screen: HDR10", Honest.picture("video/hevc", "hvc1.2.4.L153", 6, "c2.amlogic.hevc.decoder", false, false))
+        assertEquals("on screen: SDR", Honest.picture("video/avc", "avc1.640028", 3, "c2.amlogic.avc.decoder", false, false))
+    }
+    @Test fun honestSound() {
+        assertEquals("EAC3 5.1 sent to the TV as it is", Honest.sound("EAC3", 6, "", false))
+        assertEquals("AAC 2.0 decoded here", Honest.sound("AAC", 2, "c2.android.aac.decoder", false))
+    }
     @Test fun clock() { assertEquals("1:02:03", PlayerActivity.clock(3723000)); assertEquals("0:05", PlayerActivity.clock(5000)) }
 }

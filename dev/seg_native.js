@@ -210,6 +210,8 @@
         end: function (r) {
             var me = this, data = this.data, d = NP.d, ep = NP.ep, done = r.end === 'next' && r.dur && r.pos > r.dur * .85 || r.end === 'ended', next = r.end === 'next' && !GO.direct ? this.following() : null, x;
             this.on = false; clearTimeout(this.pollT); Lampa.Storage.set('ln_nv_open', {});
+            // the player's version also from its last answer: on some TVs (Chromecast) Lampa's timers stand still while it plays, so its 'playing' answers are never read
+            if (r.v && Lampa.Storage.get('ln_nv_ver', '') != r.v) Lampa.Storage.set('ln_nv_ver', r.v);
             LNT.play = LNT.play || {};
             LNT.play.fmt = r.fmt; if (r.shown) { LNT.play.ms = r.ms; LNT.play.fa = r.frames + r.lost; LNT.play.fd = r.lost; }
             // the player went on to later episodes by itself

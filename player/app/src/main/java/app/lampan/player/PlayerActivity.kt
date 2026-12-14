@@ -439,12 +439,28 @@ class PlayerActivity : Activity() {
 
     private val retry = Runnable { if (!asleep && !closed) p?.let { it.source(url, position(), it.playWhenReady) } }
     // the decoder's own count; a new one starts after Home or another quality
+    // Dev mode's honest line: the decoders really in use ("" for sound = sent on to the TV as it is)
+    private var vDec = ""; private var aDec = ""
+    private fun tvDv() = runCatching { @Suppress("DEPRECATION") (display?.hdrCapabilities?.supportedHdrTypes ?: intArrayOf()).contains(android.view.Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION) }.getOrDefault(false)
+    private fun honest(): String {
+        val pl = p ?: return ""; val v = pl.videoFormat; val s = pl.audioFormat
+        val hz = runCatching { display?.refreshRate ?: 0f }.getOrDefault(0f)
+        val shownFrames = pl.videoDecoderCounters?.let { it.ensureUpdated(); it.renderedOutputBufferCount } ?: 0
+        return listOfNotNull(
+            v?.let { Honest.picture(it.sampleMimeType, it.codecs, it.colorInfo?.colorTransfer ?: -1, vDec, tvDv(), film.ru) + (if (vDec.isNotEmpty()) " · " + vDec.removePrefix("c2.").removePrefix("OMX.") else "") },
+            if (hz > 0) film.tr("экран ", "screen ") + "%.2f Hz".format(hz).replace(".00 ", " ").replace(",", ".") else null,
+            s?.let { Honest.sound(short(it), it.channelCount, aDec, film.ru) },
+            film.tr("кадров показано ", "pictures shown ") + shownFrames + film.tr(", потеряно ", ", lost ") + lost()
+        ).joinToString(" · ")
+    }
+
     private fun lost(): Int { val c = p?.videoDecoderCounters ?: return dropped; c.ensureUpdated(); return maxOf(dropped, c.droppedBufferCount) }
 
     private val counts = object : AnalyticsListener {
         override fun onDroppedVideoFrames(t: AnalyticsListener.EventTime, n: Int, ms: Long) { if (shown) dropped += n }
-        override fun onVideoDecoderInitialized(t: AnalyticsListener.EventTime, name: String, at: Long, ms: Long) { Log.i(TAG, "video decoder $name") }
-        override fun onAudioDecoderInitialized(t: AnalyticsListener.EventTime, name: String, at: Long, ms: Long) { Log.i(TAG, "audio decoder $name") }
+        override fun onVideoDecoderInitialized(t: AnalyticsListener.EventTime, name: String, at: Long, ms: Long) { vDec = name; Log.i(TAG, "video decoder $name") }
+        override fun onAudioDecoderInitialized(t: AnalyticsListener.EventTime, name: String, at: Long, ms: Long) { aDec = name; Log.i(TAG, "audio decoder $name") }
+        override fun onAudioDecoderReleased(t: AnalyticsListener.EventTime, name: String) { if (aDec == name) aDec = "" }
     }
 
     /** The first picture: the window stops being see-through and the film is there. */
@@ -458,6 +474,7 @@ class PlayerActivity : Activity() {
         ui.visibility = View.VISIBLE
         makeIcons(); makeChips()
         p?.videoFormat?.let { Log.i(TAG, "first picture after $readyMs ms: ${it.width}x${it.height} ${it.sampleMimeType} ${if (hdr(it)) "HDR" else "SDR"} ${it.frameRate} fps") }
+        h.postDelayed({ if (!closed) Log.i(TAG, "honest: " + honest()) }, 3000)
         report("play", "")
         h.postDelayed({ ageNote() }, 1000)
         if (film.dev.isNotEmpty()) { devUntil = SystemClock.elapsedRealtime() + 15_000; devCard() }
@@ -471,9 +488,9 @@ class PlayerActivity : Activity() {
         val a = if (on) 1f else 0f
         if (ui.dev.alpha != a) ui.dev.alpha = a
         if (!on) return
-        val pl = p ?: return; val v = pl.videoFormat; val s = pl.audioFormat
-        val t = listOfNotNull(film.voice.ifEmpty { null }, v?.let { "${it.width}x${it.height} ${short(it)}${if (hdr(it)) " HDR" else ""}" + (if (it.frameRate > 0) " ${"%.0f".format(it.frameRate)} fps" else "") + (if (it.bitrate > 0) " ${it.bitrate / 1_000_000} Mbit/s" else "") },
-            s?.let { "${short(it)} ${it.channelCount} ch" }, now?.head?.total?.takeIf { it > 0 }?.let { "%.1f GB".format(it / 1e9) }, film.tr("старт ", "started in ") + "%.1f s".format(readyMs / 1000f), film.tr("запас ", "buffer ") + "${(pl.totalBufferedDuration / 1000)} s", film.tr("потеряно кадров ", "pictures lost ") + lost()).joinToString(" · ")
+        val pl = p ?: return; val v = pl.videoFormat
+        val t = listOfNotNull(film.voice.ifEmpty { null }, v?.let { "${it.width}x${it.height} ${short(it)}" + (if (it.frameRate > 0) " ${"%.0f".format(it.frameRate)} fps" else "") + (if (it.bitrate > 0) " ${it.bitrate / 1_000_000} Mbit/s" else "") },
+            now?.head?.total?.takeIf { it > 0 }?.let { "%.1f GB".format(it / 1e9) }, film.tr("старт ", "started in ") + "%.1f s".format(readyMs / 1000f), film.tr("запас ", "buffer ") + "${(pl.totalBufferedDuration / 1000)} s").joinToString(" · ") + "\n" + honest()
         if (ui.devLive.text.toString() != t) ui.devLive.text = t
     }
 
