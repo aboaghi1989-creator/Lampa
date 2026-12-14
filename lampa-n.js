@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.32
+ * Lampa N v3.33
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.32';
+    var VERSION = '3.33';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -6541,6 +6541,8 @@
         Lampa.Storage.set(k, o);
     }
     // the texts inside an element, kept apart ("FHD" + "Winmedia" must not become one word)
+    // a copy filmed in a cinema (or from its projector): marked down when choosing, shown as a TS box in the player
+    var CAM = /(^|[^a-z\u0430-\u044f])(ts|hdts|tc|hdtc|cam|camrip|hdcam|telesync|telecine|\u044d\u043a\u0440\u0430\u043d\u043a\S*)([^a-z\u0430-\u044f]|$)/i;
     function words(el) {
         var out = [];
         (function walk(n) { for (var c = n.firstChild; c; c = c.nextSibling) { if (c.nodeType === 3) { var t = c.nodeValue.trim(); if (t) out.push(t); } else if (c.nodeType === 1) walk(c); } })(el);
@@ -6873,7 +6875,7 @@
                 t: this.t, id: d.id ? (tv ? 't' : 'm') + d.id : '', title: titleOf(d) || this.clean(data.title), logo: logo || '', line: '', heading: '', tag: '',
                 meta: bits(metaHtml(full || d) + (full ? lengthBits(full, tv).filter(function (x) { return x.indexOf('n-age') < 0; }).join('') : '')), age: /^\d+$/.test(age) ? age + '+' : age, ageWhy: full && age ? ageWhy(full, tv) : '', text: d.overview || '',
                 pos: GO.at != null && GO.direct ? GO.at : NP.resume || 0, max: this.max(0), hdr: String(field('ln_hdr') || 'std'), voices: voices, voice: voice, dubs: dubs, queue: queue,
-                lang: soundLangs(voice, full || d), subsOn: subsWanted().on, subLang: subsWanted().lang, episodes: !!(ep && mine), moreLike: mine,
+                lang: soundLangs(voice, full || d), cam: CAM.test((GO.direct ? GO.line || '' : '') + ' ' + (data.voice_name || '') + ' ' + String(data.title || '').split(titleOf(d) || '\u0000').join(' ')), subsOn: subsWanted().on, subLang: subsWanted().lang, episodes: !!(ep && mine), moreLike: mine,
                 more: !!(GO.direct && SRC.more()), wait: GO.direct && SRC.first() ? 45 : 0, min: GO.direct ? SRC.floor() : 0, short: !GO.direct || !!(full && full.runtime && full.runtime < 5), ru: L('ru', 'en') === 'ru', ui: LANG.code()
             }, this.part(data), ep ? this.epInfo(ep) : {});
             // is there anything after the source's list: the next season
@@ -7065,7 +7067,7 @@
         on: false, d: null, ctx: null, obj: null, voices: [], dubs: [], dub: '',
         // keep: the same search goes on at another provider
         start: function (d, ctx, prov, keep) {
-            this.on = true; this.d = d; this.ctx = ctx && ctx.episode != null ? ctx : null; this.obj = null; this.voices = []; this.dubs = []; this.dub = this.want = ''; this.ext = 0;
+            this.on = true; this.d = d; this.ctx = ctx && ctx.episode != null ? ctx : null; this.obj = null; this.voices = []; this.dubs = []; this.dub = this.want = this.line = ''; this.ext = 0;
             this.t0 = Date.now(); this.direct = true;
             if (!keep) { this.tf = this.t0; this.full = null; LNT.play = { src: prov, how: 'looking', t: [] }; }
             SRC.begin(prov, keep);
@@ -7165,7 +7167,7 @@
                 }
                 if (pick) {
                     // the page may still be building: the same line must be there twice
-                    if (seen++ > 0) { me.readDubs(R); me.press(pick, R); if (!/folder/.test(pick.className)) return; pick.n_old = true; seen = 0; setTimeout(look, 1500); return; }
+                    if (seen++ > 0) { me.readDubs(R); me.line = words(pick); me.press(pick, R); if (!/folder/.test(pick.className)) return; pick.n_old = true; seen = 0; setTimeout(look, 1500); return; }
                 }
                 else if (dirs.length && !files.length && ++n > 12) { SRC.next('none'); return; }
                 if (++n < (files.length ? 70 : 50)) setTimeout(look, 200);
@@ -7257,7 +7259,7 @@
                 if (SRC.first() && size && fit && fit.size === size && is(t, fit.n)) s += 1500;
                 var gb = w.match(/(\d+(?:[.,]\d+)?)\s*(gb|\u0433\u0431|tb|\u0442\u0431)/i);
                 if (gb && size && parseFloat(gb[1].replace(',', '.')) * (/t|\u0442/i.test(gb[2]) ? 1000 : 1) > size) s -= 2500;
-                if (/(^|[^a-z])(ts|cam|camrip|telesync)([^a-z]|$)/i.test(w)) s -= 600;
+                if (CAM.test(w)) s -= 600;
                 if (/\u0434\u0443\u0431\u043b|dub/.test(l)) s += 40;
                 if (/\u0434\u0443\u0431\u043b|dub/.test(n)) s += 20;
                 if (/\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original|\beng\b/.test(n)) s += LANG.audio() === 'ru' ? -80 : 400;

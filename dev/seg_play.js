@@ -31,7 +31,7 @@
         on: false, d: null, ctx: null, obj: null, voices: [], dubs: [], dub: '',
         // keep: the same search goes on at another provider
         start: function (d, ctx, prov, keep) {
-            this.on = true; this.d = d; this.ctx = ctx && ctx.episode != null ? ctx : null; this.obj = null; this.voices = []; this.dubs = []; this.dub = this.want = ''; this.ext = 0;
+            this.on = true; this.d = d; this.ctx = ctx && ctx.episode != null ? ctx : null; this.obj = null; this.voices = []; this.dubs = []; this.dub = this.want = this.line = ''; this.ext = 0;
             this.t0 = Date.now(); this.direct = true;
             if (!keep) { this.tf = this.t0; this.full = null; LNT.play = { src: prov, how: 'looking', t: [] }; }
             SRC.begin(prov, keep);
@@ -131,7 +131,7 @@
                 }
                 if (pick) {
                     // the page may still be building: the same line must be there twice
-                    if (seen++ > 0) { me.readDubs(R); me.press(pick, R); if (!/folder/.test(pick.className)) return; pick.n_old = true; seen = 0; setTimeout(look, 1500); return; }
+                    if (seen++ > 0) { me.readDubs(R); me.line = words(pick); me.press(pick, R); if (!/folder/.test(pick.className)) return; pick.n_old = true; seen = 0; setTimeout(look, 1500); return; }
                 }
                 else if (dirs.length && !files.length && ++n > 12) { SRC.next('none'); return; }
                 if (++n < (files.length ? 70 : 50)) setTimeout(look, 200);
@@ -223,7 +223,7 @@
                 if (SRC.first() && size && fit && fit.size === size && is(t, fit.n)) s += 1500;
                 var gb = w.match(/(\d+(?:[.,]\d+)?)\s*(gb|гб|tb|тб)/i);
                 if (gb && size && parseFloat(gb[1].replace(',', '.')) * (/t|т/i.test(gb[2]) ? 1000 : 1) > size) s -= 2500;
-                if (/(^|[^a-z])(ts|cam|camrip|telesync)([^a-z]|$)/i.test(w)) s -= 600;
+                if (CAM.test(w)) s -= 600;
                 if (/дубл|dub/.test(l)) s += 40;
                 if (/дубл|dub/.test(n)) s += 20;
                 if (/оригинал|original|\beng\b/.test(n)) s += LANG.audio() === 'ru' ? -80 : 400;

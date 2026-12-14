@@ -15,6 +15,8 @@
         Lampa.Storage.set(k, o);
     }
     // the texts inside an element, kept apart ("FHD" + "Winmedia" must not become one word)
+    // a copy filmed in a cinema (or from its projector): marked down when choosing, shown as a TS box in the player
+    var CAM = /(^|[^a-z\u0430-\u044f])(ts|hdts|tc|hdtc|cam|camrip|hdcam|telesync|telecine|\u044d\u043a\u0440\u0430\u043d\u043a\S*)([^a-z\u0430-\u044f]|$)/i;
     function words(el) {
         var out = [];
         (function walk(n) { for (var c = n.firstChild; c; c = c.nextSibling) { if (c.nodeType === 3) { var t = c.nodeValue.trim(); if (t) out.push(t); } else if (c.nodeType === 1) walk(c); } })(el);

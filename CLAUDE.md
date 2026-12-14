@@ -44,7 +44,12 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v3.32 + player 1.10, 14 Dec 2026, afternoon) — read this first
+## State (v3.33 + player 1.11, 14 Dec 2026, afternoon) — read this first
+
+- **Player 1.11: format labels** over a stopped film (`Labels.kt`, `tags` row in `details()`): TS / 4K·HD / HDR / Dolby VISION·ATMOS / 5.1·7.1, only what really plays (see dev/TODO.md B7). Age on its own line with `ageWhy`. Lampa N 3.33 sends `cam` (pressed line or dub name matches `CAM` in seg_src; `GO.line` = words of the pressed line).
+- B2 (sound out) checked: the Chromecast's HDMI takes AC3, E-AC3 and Atmos as they are; DTS/TrueHD are decoded in the player.
+
+## State (v3.32 + player 1.10, 14 Dec 2026, afternoon)
 
 - **Player 1.10: Picture Enhance** (`player/.../Enhance.kt`, wiring in PlayerActivity under "Picture Enhance"): chip Off/Low/High in the player's bottom row, saved in the player's prefs (`enhance`), default Off. Media3 effects can only be set before the video renderer is enabled: the decision is made in the track selector's `selectVideoTrack` (player thread) and `setVideoEffects` is called on the renderer captured in `buildVideoRenderers` (nextlib does not go through `createRenderers`). Bypassed for 4K/HDR/DV/DRM/FFmpeg. Safety net: non-network error with it on → off + new player at the same second. Speed guard per kind of picture (`enhcap 1080p60`). Release builds need `-keep class androidx.media3.effect.**` (Media3 loads it by name). REDRAW of a paused picture is not allowed by ExoPlayer (replayable cache off) — don't use it. Small GPUs: reads per pixel must be few and their positions computed in the vertex shader; `flat` is a reserved word in GLSL.
 - Measuring smoothness on the Chromecast: `dumpsys SurfaceFlinger --latency '<SurfaceView…(BLAST)#id>'` (frames that reached the screen); scratchpad `enh3.sh`. Public test films: Blender's bbb_sunflower_1080p_30fps/60fps_normal.mp4. Started with `am start -n app.lampan.player/.PlayerActivity --es film '{"url":…,"title":…,"pos":30}'`. With the GL path on, screencap shows the film (without it, black).

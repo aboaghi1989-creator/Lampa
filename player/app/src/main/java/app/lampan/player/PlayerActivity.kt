@@ -988,6 +988,7 @@ class PlayerActivity : Activity() {
 
     /* ── Back or a long pause: the film stands still, its details come over it ── */
 
+    private val tags by lazy { k.row(10) }
     private fun details() {
         p?.pause()
         val box = ui.info
@@ -1005,12 +1006,23 @@ class PlayerActivity : Activity() {
             }
             val meta = k.row(10)
             film.meta.forEachIndexed { i, m -> if (i > 0) meta.addView(k.text(16, 700, 0xFF8C8C91.toInt(), "•")); meta.addView(k.text(16, 600, SOFT, m)) }
-            if (film.age.isNotEmpty()) meta.addView(k.text(13, 700, SOFT, film.age).apply { setPadding(k.d(6), k.d(2), k.d(6), k.d(3)); background = k.round(0, 3).apply { setStroke(k.d(1), 0xFF8C8C91.toInt()) } })
+            // the format labels (Labels.kt): what really plays, filled in each time
+            meta.addView(tags, k.lin(Kit.W, Kit.W, l = 2))
             box.addView(meta, k.lin(Kit.W, Kit.W))
+            // the age on its own line with its reasons, as Netflix does
+            if (film.age.isNotEmpty()) box.addView(k.row(8).apply {
+                addView(k.text(13, 800, s = film.age).apply { setPadding(k.d(5), k.d(2), k.d(5), k.d(3)); background = k.round(0x99A3A8B8.toInt(), 3) })
+                if (film.ageWhy.isNotEmpty()) addView(k.text(15, 600, SOFT, film.ageWhy))
+            }, k.lin(Kit.W, Kit.W, t = 5))
             if (film.heading.isNotEmpty()) box.addView(k.text(20, 800, s = film.heading), k.lin(550, Kit.W, t = 20))
             if (film.text.isNotEmpty()) box.addView(k.text(18, 500, 0xFFF4F4F5.toInt(), film.text, 4).apply { setLineSpacing(0f, 1.25f) }, k.lin(550, Kit.W, t = 12))
             box.addView(ui.menu, k.lin(Kit.W, Kit.W, t = 24))
         }
+        tags.removeAllViews()
+        p?.let { pl -> pl.videoFormat?.let { v -> val a = pl.audioFormat
+            Labels.views(this, k, Labels.of(v.width, v.height, v.sampleMimeType, v.codecs, v.colorInfo?.colorTransfer ?: -1, vDec,
+                a?.sampleMimeType, a?.channelCount ?: 0, aDec, film.cam)).forEach { tags.addView(it) } } }
+        tags.visibility = if (tags.childCount > 0) View.VISIBLE else View.GONE
         ui.menu.removeAllViews(); menu.clear()
         menu += ui.menuLine(Icons.play, film.tr("Продолжить", "Resume") + film.tag) { p?.play(); set(""); h.postDelayed({ ageNote() }, 1000) }
         menu += ui.menuLine(Icons.again, film.tr("Смотреть сначала", "Watch from the beginning")) { restart() }

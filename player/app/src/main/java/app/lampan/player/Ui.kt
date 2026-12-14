@@ -112,7 +112,7 @@ class Kit(val c: Context, val px: Float) {
     private val faces = HashMap<Int, Typeface>()
     fun d(v: Number) = (v.toFloat() * px + .5f).toInt()
 
-    private fun face(w: Int): Typeface = faces.getOrPut(w) {
+    fun face(w: Int): Typeface = faces.getOrPut(w) {
         runCatching { Typeface.Builder(c.assets, "manrope.ttf").setFontVariationSettings("'wght' $w").setWeight(w).build() }.getOrNull() ?: Typeface.DEFAULT
     }
     fun text(size: Number, weight: Int, color: Int = Color.WHITE, s: String = "", lines: Int = 1) = TextView(c).apply {

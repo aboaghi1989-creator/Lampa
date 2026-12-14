@@ -70,6 +70,16 @@ class PlayerTest {
         assertTrue(!Dub.same("NewStudio", "HDrezka"))
         assertTrue(!Dub.same("MVO 5.1", "DVO 5.1") || Dub.norm("MVO 5.1") == Dub.norm("DVO 5.1"))
     }
+    @Test fun formatLabelsOnlyWhatPlays() {
+        // MODS's 4K Dolby Vision 8.1 + Atmos on the Chromecast (no DV on its screen, E-AC3 JOC sent on): 4K, HDR, Atmos
+        assertEquals(listOf("4K", "HDR", "ATMOS"), Labels.of(3840, 1600, "video/hevc", "dvhe.08.06", 6, "OMX.amlogic.hevc.decoder.awesome2", "audio/eac3-joc", 6, "", false))
+        // the same on a TV with a Dolby Vision decoder: one mark VISION·ATMOS
+        assertEquals(listOf("4K", "DV", "ATMOS"), Labels.of(3840, 2160, "video/dolby-vision", "dvhe.08.06", 6, "OMX.amlogic.dolby.vision.decoder", "audio/eac3-joc", 6, "", false))
+        // Atmos decoded here is only 5.1; 1080p SDR is HD; a cinema copy gets TS first
+        assertEquals(listOf("TS", "HD", "5.1"), Labels.of(1920, 1080, "video/avc", "avc1.640028", 3, "c2.amlogic.avc.decoder", "audio/eac3-joc", 6, "ffmpeg", true))
+        assertEquals(listOf("HD", "7.1"), Labels.of(1280, 720, "video/avc", "", -1, "x", "audio/true-hd", 8, "ffmpeg", false))
+        assertEquals(emptyList<String>(), Labels.of(720, 400, "video/avc", "", -1, "x", "audio/mp4a-latm", 2, "c2.android.aac.decoder", false))
+    }
     @Test fun enhanceOnlyWhereSafe() {
         val avc = "video/avc"; val hevc = "video/hevc"
         assertEquals(null, Enhance.refuse(avc, "avc1.640028", 1920, 1080, 3, false, true))

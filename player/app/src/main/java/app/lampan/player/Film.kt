@@ -70,6 +70,7 @@ class Film(private val o: JSONObject) {
     val brighter: Boolean = o.optString("hdr") == "bright"
     /** Fewer lines than this and the page has a better source: it is told before anything shows. */
     val min: Int = o.optInt("min")
+    val cam: Boolean = o.optBoolean("cam")         // a copy filmed in a cinema (TS, CAM…): a TS box in the details
     val short: Boolean = o.optBoolean("short")      // really a short film: a small length is not a "not available" clip
     /** Dev mode: source, promise, dub, then every step of the page's engine. */
     val dev: List<String> = strings("dev")
