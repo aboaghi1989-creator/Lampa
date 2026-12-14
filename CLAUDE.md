@@ -69,7 +69,7 @@ Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz 
 - Tried, not kept: trailers from 0 s (first trailer 7.5–10.6 s), two Down ideas, fewer drawn tiles, search re-ranking. Numbers in dev/TODO.md.
 - Measuring on the TV: temporary probe builds (scratchpad only, never committed) that show numbers in a box, read by screenshot; A/B always alternated (A B B A or 6 pairs). Shell is zsh: run loops that use `set -- $pair` inside a bash script, and quote `*`.
 
-Next on the list (dev/TODO.md): start-up big picture trailer (~7.6 s, waits for YouTube's player), A2/A7/A8/A9/A13, player items B1–B7 (B1: the Chromecast offers 24/25/30/50/60 Hz), Kinopoisk/IMDb (Tony's keys), MODS's screens, torrents from Ireland. Tony to decide: Bad Day / Avengers: Doomsday in Continue watching; listen to one Russian trailer.
+Next on the list (dev/TODO.md): start-up big picture trailer (~7.6 s, waits for YouTube's player), A2/A7/A8/A9/A13, player items B1–B7 (B1: the Chromecast offers 24/25/30/50/60 Hz), Kinopoisk/IMDb (Tony's keys), MODS's screens. Tony to decide: Bad Day / Avengers: Doomsday in Continue watching; listen to one Russian trailer.
 
 ## State (v3.18, 13 Dec 2026)
 
@@ -237,7 +237,7 @@ Asked by Tony on 9 Dec 2026 for the next session (do these first):
 - **Keep pictures on the TV**: first check whether the image server's cache headers let the WebView keep them. Then save picture files on the TV's storage (IndexedDB blobs → object URLs; page is http://lampa.mx, so no Cache API / service worker), a few hundred MB, oldest removed first, survives restarts. Preload ahead: next tiles and rows below, hero list, the focused tile's details picture, the screensaver's next pictures.
 - **MODS's screens in the preview's MODS / MODSVoice design** (item 3 below). Tony is clear: everything must look one-to-one with the preview.
 - **Re-read all of Tony's messages of 9 Dec** and write one complete checklist (done / not done) before starting; he feels things are missing from the list.
-- **Torrents don't work**: the parser servers set in Lampa (Settings → Parser, type Jackett, "Use link: Main") all fail from Tony's network (checked 9 Dec from the Mac): spawn.pp.ua:59117 refuses, jac-red.ru search API times out (site itself 200), jac.red gives 403 (likely geo-block). Find public parsers that work from Ireland; have Lampa N try several in turn and use the first that answers.
+- (Removed from the list by Tony, 14 Dec: finding parser servers that work from Ireland.) **Torrents don't work**: the parser servers set in Lampa (Settings → Parser, type Jackett, "Use link: Main") all fail from Tony's network (checked 9 Dec from the Mac): spawn.pp.ua:59117 refuses, jac-red.ru search API times out (site itself 200), jac.red gives 403 (likely geo-block). Find public parsers that work from Ireland; have Lampa N try several in turn and use the first that answers.
 - Lampa's "No network connection - …" notice shows top-left over the N avatar inside Lampa N: move/restyle it to fit Lampa N.
 - About still showed "loader –" on 9 Dec evening: the new loader-n.js has still not reached the TV (jsDelivr). Check again; consider a GitHub Pages loader URL.
 - **Screensaver in 4K-quality pictures**: use TMDB `original` (often 3840 wide) for the screensaver too, pick the widest backdrop from the images list; it holds only two pictures at a time, so it fits the 2 GB TCL. Same for hero and details (item above).

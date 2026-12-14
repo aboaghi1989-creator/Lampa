@@ -102,7 +102,6 @@ Native Lampa N browsing app; Lampa + MODS's find the film out of sight; our play
 - Fire TV check; Chromecast check of Bigger catalogue (now in use).
 - ~~r2 test: "the episode starts from the list" fails~~ — passes on 3.22 (13 Dec).
 - English sound not yet seen on the TV.
-- Torrents: find parser servers that work from Ireland.
 - MODS's screens in the approved MODS / MODSVoice design.
 - `dev/NETFLIX_TV.md` rows still marked todo (row icons, service icon on posters, rating icons, profile screen).
 - Filmix / BWA episode deep link; season-pack torrents pick the episode file.
