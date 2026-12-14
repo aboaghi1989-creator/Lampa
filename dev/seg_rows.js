@@ -630,6 +630,9 @@
 
     function pumpRowPaint() {
         ROW_PAINT.raf = 0;
+        // the start-up splash is lifting: rows further down wait that moment, so it isn't held up behind them
+        // (each new row is ~0.2 s of drawing on the Chromecast; splash told to go -> gone 0.2-0.5 s vs 0.9-1.4 s, 14 Dec)
+        if (NAPP.rowHold) { ROW_PAINT.raf = setTimeout(pumpRowPaint, 60); return; }
         while (ROW_PAINT.q.length) {
             ROW_PAINT.q.sort(rowPaintOrder);
             var task = ROW_PAINT.q.shift();

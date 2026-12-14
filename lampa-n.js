@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.28
+ * Lampa N v3.29
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.28';
+    var VERSION = '3.29';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -4533,6 +4533,9 @@
 
     function pumpRowPaint() {
         ROW_PAINT.raf = 0;
+        // the start-up splash is lifting: rows further down wait that moment, so it isn't held up behind them
+        // (each new row is ~0.2 s of drawing on the Chromecast; splash told to go -> gone 0.2-0.5 s vs 0.9-1.4 s, 14 Dec)
+        if (NAPP.rowHold) { ROW_PAINT.raf = setTimeout(pumpRowPaint, 60); return; }
         while (ROW_PAINT.q.length) {
             ROW_PAINT.q.sort(rowPaintOrder);
             var task = ROW_PAINT.q.shift();
@@ -8061,11 +8064,14 @@
     function hideSplash() {
         if (!NAPP.splash || NAPP.splash.classList.contains('off')) return;
         mark('hero');
+        // rows still arriving would hold up the splash's short timer below (see pumpRowPaint)
+        NAPP.rowHold = true;
+        setTimeout(function () { NAPP.rowHold = false; }, 2500); // never longer than this
         setTimeout(function () {
             NAPP.splash.classList.add('off'); mark('home');
             // once faded out it leaves the page: its pulsing N and spinning ring otherwise run for ever, hidden,
             // and keep the TV drawing every frame (measured on the Chromecast, 13 Dec)
-            setTimeout(function () { NAPP.splash.style.display = 'none'; }, 300);
+            setTimeout(function () { NAPP.splash.style.display = 'none'; NAPP.rowHold = false; }, 300);
             setTimeout(function () { PV.init(); mark('pv'); }, bool(field('ln_dd')) ? 200 : 1500);
         }, 150);
     }

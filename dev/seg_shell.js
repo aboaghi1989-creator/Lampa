@@ -47,11 +47,14 @@
     function hideSplash() {
         if (!NAPP.splash || NAPP.splash.classList.contains('off')) return;
         mark('hero');
+        // rows still arriving would hold up the splash's short timer below (see pumpRowPaint)
+        NAPP.rowHold = true;
+        setTimeout(function () { NAPP.rowHold = false; }, 2500); // never longer than this
         setTimeout(function () {
             NAPP.splash.classList.add('off'); mark('home');
             // once faded out it leaves the page: its pulsing N and spinning ring otherwise run for ever, hidden,
             // and keep the TV drawing every frame (measured on the Chromecast, 13 Dec)
-            setTimeout(function () { NAPP.splash.style.display = 'none'; }, 300);
+            setTimeout(function () { NAPP.splash.style.display = 'none'; NAPP.rowHold = false; }, 300);
             setTimeout(function () { PV.init(); mark('pv'); }, bool(field('ln_dd')) ? 200 : 1500);
         }, 150);
     }
