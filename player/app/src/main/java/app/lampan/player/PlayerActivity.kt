@@ -86,6 +86,13 @@ class PlayerActivity : Activity() {
     private var url = ""
     private var usedReserve = false
     private var retries = 0
+    private var broken = 0; private var step = 0; private var skipTo = 0L     // damaged pieces stepped over in this film
+    private var offline = 0L   // since when the internet has been gone in the middle of the film
+    /** Is there internet at all? Any answer from Google's check page counts. */
+    private fun online(then: (Boolean) -> Unit) = thread(name = "online?") {
+        val up = runCatching { http.newCall(Request.Builder().url(PROBE).build()).execute().use { it.code in 200..399 } }.getOrDefault(false)
+        h.post { if (!closed) then(up) }
+    }
     private var shown = false           // the first picture is on the screen
     private var closed = false
     private var startAt = 0L
@@ -234,7 +241,7 @@ class PlayerActivity : Activity() {
     private fun play(f: Film, at: Long, u: String = "") {
         film = f
         url = u.ifEmpty { f.qualities.firstOrNull { picked.isNotEmpty() && it.name == picked }?.url ?: f.url }
-        usedReserve = url != f.url; retries = 0; recalled = false; stalls.clear(); jumped = SystemClock.elapsedRealtime(); rough = 0
+        usedReserve = url != f.url; retries = 0; broken = 0; step = 0; skipTo = 0; offline = 0; recalled = false; stalls.clear(); jumped = SystemClock.elapsedRealtime(); rough = 0
         listOf(busy, stuck, retry, look, rest).forEach(h::removeCallbacks)
         scout?.release(); scout = null; pics.clear()
         headers()
@@ -419,7 +426,7 @@ class PlayerActivity : Activity() {
             when (state) {
                 Player.STATE_BUFFERING -> h.postDelayed(busy, 450)
                 Player.STATE_READY -> {
-                    ui.ring.show(false); h.removeCallbacks(stuck); if (shown) retries = 0
+                    ui.ring.show(false); h.removeCallbacks(stuck); if (shown) { retries = 0; offline = 0 }
                     val d = duration()
                     if (!shown && d in 1..150_000 && !film.short) { leave("fail", "no film"); return }
                     // sound only, or a picture this TV can't decode
@@ -452,11 +459,28 @@ class PlayerActivity : Activity() {
             }
             val at = position()
             if (!usedReserve && film.reserve.startsWith("http") && film.reserve != url) { usedReserve = true; url = film.reserve; pl.source(url, at, pl.playWhenReady); return }
+            // one damaged piece of the file (seen: Blender's own test film at 10:24) must not end the film: step over it
+            // (also before the first picture when it started partway in: a file that is junk from its start still fails at once)
+            val fresh = at > skipTo + 30_000   // a new damaged place, not the one just stepped over
+            if ((shown || at > 5_000) && e.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED && broken < 12 && (fresh || step < 4)) {
+                broken++; step = if (fresh) 1 else step + 1; val d = duration()
+                if (d > 0 && d - at < 20_000) { Log.w(TAG, "damaged piece ${(d - at) / 1000} s before the end: taken as the end"); if (film.next) next() else leave("ended"); return }
+                // the damage may lie further on than the picture on screen (the file is read ahead): 3, 6, 12, 24 s past the last try
+                skipTo = (if (fresh) at else maxOf(at, skipTo)) + 3_000L * (1 shl (step - 1))
+                Log.w(TAG, "damaged piece after ${at / 1000} s: going on from ${skipTo / 1000} s"); pl.source(url, skipTo, pl.playWhenReady); return
+            }
             // the line dropped in the middle of the film: wait for it; a source that never started: the next one
             val net = e.errorCode in 2000..2999
             // a server that is down or refuses says so at once: no use asking it again before the first picture
             val no = !shown && film.more && (e.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED || e.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)
             if (net && !no && retries < (if (shown) 6 else 1)) { retries++; if (mode != "info") ui.ring.show(true); h.removeCallbacks(retry); h.postDelayed(retry, if (shown) 2000L * retries else 800); return }
+            // still nothing in the middle of the film: if the internet itself is gone (router restarting), wait for it up to 10 minutes;
+            // if the internet works, the source is the trouble and the next one goes on
+            if (net && shown) { online { up ->
+                if (up) { offline = 0; leave("fail", e.errorCodeName.removePrefix("ERROR_CODE_").lowercase()) }
+                else if (offline > 0 && SystemClock.elapsedRealtime() - offline > 600_000) leave("fail", "no internet")
+                else { if (offline == 0L) offline = SystemClock.elapsedRealtime(); Log.w(TAG, "no internet: waiting for it"); if (mode != "info") ui.ring.show(true); h.removeCallbacks(retry); h.postDelayed(retry, 10_000) }
+            }; return }
             leave("fail", e.errorCodeName.removePrefix("ERROR_CODE_").lowercase())
         }
     }
@@ -1077,6 +1101,7 @@ class PlayerActivity : Activity() {
     private fun short(f: Format) = f.sampleMimeType.orEmpty().substringAfter('/').removePrefix("vnd.").uppercase()
 
     companion object {
+        const val PROBE = "https://connectivitycheck.gstatic.com/generate_204"
         private const val TAG = "LampaNPlayer"
         private const val UA = "Mozilla/5.0 (Linux; Android 11) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
         private const val START = 96L * 1024 * 1024

@@ -47,6 +47,7 @@ Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz 
 ## State (v3.33 + player 1.11, 14 Dec 2026, afternoon) — read this first
 
 - **Player 1.11: format labels** over a stopped film (`Labels.kt`, `tags` row in `details()`): TS / 4K·HD / HDR / Dolby VISION·ATMOS / 5.1·7.1, only what really plays (see dev/TODO.md B7). Age on its own line with `ageWhy`. Lampa N 3.33 sends `cam` (pressed line or dub name matches `CAM` in seg_src; `GO.line` = words of the pressed line).
+- **Player 1.12:** steps over a damaged bit of a file instead of ending the film (`broken`/`step`/`skipTo` in onPlayerError); in the middle of a film with no internet at all (`online()` asks `PROBE`, Google's generate_204) it waits up to 10 min instead of giving up after ~40 s. Test kit in the session scratchpad: `tools/dropsrv.py` (a film from the Mac whose server can be switched to hang/refuse via a MODE file), `tools/drop.sh`, `tools/longrun.sh`, `tools/join` (joins a film N times with AVFoundation; no ffmpeg on this Mac).
 - B2 (sound out) checked: the Chromecast's HDMI takes AC3, E-AC3 and Atmos as they are; DTS/TrueHD are decoded in the player.
 
 ## State (v3.32 + player 1.10, 14 Dec 2026, afternoon)
