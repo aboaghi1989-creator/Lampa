@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.27
+ * Lampa N v3.28
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.27';
+    var VERSION = '3.28';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -3423,7 +3423,12 @@
         this.cb = cb;
         this.playing = false;
         this.prepared = false;
-        if (!this.ready && !(this.vurl && this.dready)) { this.pending = true; return; }
+        if (!this.ready && !(this.vurl && this.dready)) {
+            this.pending = true;
+            // a YouTube trailer is wanted now: the page loads YouTube's player at once instead of after its start-up pause
+            if (!this.vurl && this.dready) this.post('yt');
+            return;
+        }
         this.pending = false;
         this.send();
     };
@@ -3480,6 +3485,7 @@
             // the page can play plain video files at once (YouTube's player may still be starting)
             this.dready = true; this.ok = true; this.frameGate = !!d.frameGate;
             if (this.pending && this.key && this.vurl) { this.pending = false; this.send(); }
+            else if (this.pending && this.key) this.post('yt');
             return;
         }
         if (m.type === 'fail') { if (!this.dready) this.ok = false; return; }

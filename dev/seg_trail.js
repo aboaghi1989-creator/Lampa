@@ -286,7 +286,12 @@
         this.cb = cb;
         this.playing = false;
         this.prepared = false;
-        if (!this.ready && !(this.vurl && this.dready)) { this.pending = true; return; }
+        if (!this.ready && !(this.vurl && this.dready)) {
+            this.pending = true;
+            // a YouTube trailer is wanted now: the page loads YouTube's player at once instead of after its start-up pause
+            if (!this.vurl && this.dready) this.post('yt');
+            return;
+        }
         this.pending = false;
         this.send();
     };
@@ -343,6 +348,7 @@
             // the page can play plain video files at once (YouTube's player may still be starting)
             this.dready = true; this.ok = true; this.frameGate = !!d.frameGate;
             if (this.pending && this.key && this.vurl) { this.pending = false; this.send(); }
+            else if (this.pending && this.key) this.post('yt');
             return;
         }
         if (m.type === 'fail') { if (!this.dready) this.ok = false; return; }
