@@ -282,6 +282,9 @@
         try { Lampa.Listener.follow('menu', function () { setTimeout(menuEntry, 0); }); } catch (e) {}
         var tries = 0, mt = setInterval(function () { menuEntry(); if (++tries > 20) clearInterval(mt); }, 1000);
         checkReminders();
+        // Tony (14 Dec): Lampa's own background is not wanted. Its setting is switched off once, so Lampa neither
+        // draws nor blurs pictures for it on its own screens either; it can be switched on again in Lampa's settings.
+        try { if (!localStorage.getItem('ln_bg_off_m')) { localStorage.setItem('ln_bg_off_m', '1'); Lampa.Storage.set('background', false); } } catch (e) {}
         if (bool(field('ln_app'))) {
             // Lampa picks its first screen 0.5 s after "ready" and checks a start link first: make Lampa N that
             // first screen, so Lampa does not build its classic home underneath (saves ~1-3 s of TV work)

@@ -60,10 +60,10 @@ How Lampa's own pages always have posters ready: picture sizes, when a card gets
 8. Direction and speed of the remote decide what is prepared first.
 9. Settings from what the TV measures, not its name.
 10. More measurements, incl. a long-run memory test.
-11. Never black: keep the last big picture until the new one is ready; tabs kept built.
+11. ~~Never black~~ — 14 Dec: the big picture already keeps the old picture until the new one is unpacked (two picture slots). Checked tab changes on the Chromecast with the counter: on the first opening of Series / Films after a start, 7 / 4 of 14 pictures on screen came late; most had arrived already but stayed hidden (a card picture waits for its "loaded" signal so no blurry half-picture shows, and the busy page sent that signal late). **3.25:** a picture that has arrived once is shown at once, and the first rows of Films and Series are got ready with their big picture. 4 runs each: Series 5 late in all vs 28, Films 11 vs 16; "arrived but hidden" 0 in every run. Tabs are still rebuilt each time (not kept built).
 12. Big picture changes only after the focus rests (EMBER: 400–900 ms).
 13. Unpacking queue: 2 pictures at a time, big pictures in their own queue.
-14. YouTube warm-up on a newly made player.
+14. YouTube warm-up on a newly made player. Measured 14 Dec (Chromecast): finding a tile's trailer and sending it takes ~0.26 s; YouTube then needs 1.7–2.8 s. The first video on a fresh player needs ~1 s more (2.9–3.4 s). At start the big picture's trailer waits for YouTube's player until ~4 s and shows at ~7.6 s.
 15. ~~Measure tile widths once per row~~ — tried 13 Dec, not kept. Timed on the Chromecast (32 Right presses): a row move takes 16 ms, reading the widths 1.8 ms of it. Saving under 2 ms isn't worth bringing back the row drift Tony saw.
 16. ~~`decoding="async"` on tile pictures~~ — tried 13 Dec, not kept. Three runs each, alternating: fast Down 47/19/17 frames with it vs 6/14/44 without; fast Right 47/40/42 vs 79/43/24. No clear gain, and it can show a tile empty for a frame.
 Rule: pictures and rows never wait for the remote to rest.
@@ -125,5 +125,6 @@ Method: restart, 60 s to settle, then the same bursts (9 Right + 9 Left ×3 in T
   - T3, title layers kept, only the focused row's strip a layer: Down 193/229/221 vs 245/230/215; Right worse in all 3 (71–87 vs 66–68).
   - Since the store went off, the saved build's Down runs read 199–245 ms (before: 234–282). A hint only.
 - **Kept (14 Dec, 3.24): Lampa's own background is hidden while Lampa N covers the screen.** Lampa keeps three full-screen picture layers (darkened) under our page; nobody can see them, but the TV still drew them. Down per key, 6 pairs alternated: hidden 174/178/163/163/219/176 ms, shown 229/176/191/176/237/177 (hidden faster or equal in every pair; middle 175 vs 184, average 179 vs 198); slowest tenth 292–424 vs 376–420. Right the same (58–74 vs 59–62). The background comes back whenever Lampa's own screens are shown.
+- **Lampa's background switched off for good (Tony, 14 Dec, 3.25):** Lampa's own setting (Settings → Interface → Background) is turned off once by Lampa N, so Lampa no longer draws or blurs pictures for it on its own screens either. Seen on the Chromecast: Lampa's home and a film card on plain black, everything readable. It can be switched on again in Lampa's settings.
 - Start-up probe (14 Dec, Chromecast): in the first 40 s the page is busy ~10 s; Lampa's app.min.js 2.4 s, Lampa N 0.9 s, jQuery 0.5–0.65 s, BWA 0.25 s, a 3D library (three.js) and gauge.js loaded by an extension. Installed: Lampa N, MODS's.
 - Left for Down (~200–240 ms per key): lighter tiles (a card is ~7 elements; aim ~3), measured the same way. Cookie reads from YouTube's messages ~50–90 ms per trace.

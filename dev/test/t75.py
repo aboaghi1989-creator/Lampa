@@ -39,7 +39,12 @@ async def main():
         print('button:', btn, '| home hero:', home['title'], '| category 0.12 s after opening:', cat, '| errors:', errs)
         await b.close()
         if not cat['cat']: raise AssertionError('category page did not open')
-        if cat['skel'] or not cat['title'] or not cat['drawn'] or cat['src'] == home['src']:
+        # the picture must be the category's own film's (the fake data may pick the same film as Home, so the
+        # address alone can't tell an old picture from a new one; the film's number is in both title and address)
+        import re
+        num = (re.findall(r'\d+', cat['title'] or '') or ['?'])[-1]
+        own = ('/b%s.jpg' % num) in (cat['src'] or '')
+        if cat['skel'] or not cat['title'] or not cat['drawn'] or not own or (cat['src'] == home['src'] and cat['title'] != home['title']):
             raise AssertionError('category page showed no picture of its own at once')
         if errs: raise AssertionError(errs)
         print('PASS')

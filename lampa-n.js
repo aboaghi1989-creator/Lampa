@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.24
+ * Lampa N v3.25
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.24';
+    var VERSION = '3.25';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -3892,10 +3892,16 @@
     // TMDB's pictures are progressive JPEGs: while one is still arriving the TV draws a coarse, blurry copy first
     // (Tony, 13 Dec: "posters blurry for less than a second"). A card picture stays hidden until it has fully arrived;
     // the dark card shows meanwhile. One already in memory shows at once.
+    // A picture that has fully arrived once (this session) is not held: measured on the Chromecast (14 Dec), when
+    // Series opened 5 of 7 'late' posters had arrived already but stayed hidden until the busy page got round to
+    // their load event.
+    var PIC_OK = {};
     function holdPic(img) {
-        if (!img || !img.getAttribute('src') || (img.complete && img.naturalWidth)) return;
+        var src = img && img.getAttribute('src');
+        if (!src) return;
+        if (PIC_OK[src] || (img.complete && img.naturalWidth)) { PIC_OK[src] = 1; return; }
         img.classList.add('n-ld');
-        img.addEventListener('load', function () { img.classList.remove('n-ld'); });
+        img.addEventListener('load', function () { PIC_OK[src] = 1; img.classList.remove('n-ld'); });
     }
     function holdPics(el) {
         var a = el.querySelectorAll('.n-tile__bd,.n-tile__po');
@@ -4881,8 +4887,22 @@
         catFeed(scroll, 'home');
         // the other tabs' big pictures, once Home is up and its own trailer has started
         clearTimeout(NAPP.tabPrep);
-        NAPP.tabPrep = setTimeout(function () { heroPrepare('movie/popular'); heroPrepare('tv/popular', true); }, 9000);
+        NAPP.tabPrep = setTimeout(function () { heroPrepare('movie/popular'); heroPrepare('tv/popular', true); tabRowsPrepare('movies'); tabRowsPrepare('series'); }, 9000);
     };
+
+    // The first rows a tab shows under its big picture, ready too: measured on the Chromecast (14 Dec), on the first
+    // opening of Series / Films after a start 7 of 14 and 4 of 14 pictures on screen came late (later visits 2 of 26).
+    // Their lists are asked now (kept in tmdb's memory) and their first pictures loaded (the web view keeps them).
+    function tabRowsPrepare(kind) {
+        var tv = kind === 'series', want = [['discover/' + (tv ? 'tv' : 'movie') + '?sort_by=popularity.desc', 8], ['trending/' + (tv ? 'tv' : 'movie') + '/day', 5]];
+        want.forEach(function (w) {
+            tmdb(w[0], function (j) {
+                ((j && j.results) || []).filter(function (r) { return r && r.id && r.backdrop_path; }).slice(0, w[1]).forEach(function (r) {
+                    [backdrop(r, 'w300'), poster(r)].forEach(function (u) { if (u && !PIC.mem[u]) PIC.get(u, function (x) { var im = new Image(); im.onload = function () { PIC_OK[x] = 1; }; im.src = x; }); });
+                });
+            });
+        });
+    }
 
     function genreScreen(kind) {
         var tv = kind === 'series';
@@ -8245,6 +8265,9 @@
         try { Lampa.Listener.follow('menu', function () { setTimeout(menuEntry, 0); }); } catch (e) {}
         var tries = 0, mt = setInterval(function () { menuEntry(); if (++tries > 20) clearInterval(mt); }, 1000);
         checkReminders();
+        // Tony (14 Dec): Lampa's own background is not wanted. Its setting is switched off once, so Lampa neither
+        // draws nor blurs pictures for it on its own screens either; it can be switched on again in Lampa's settings.
+        try { if (!localStorage.getItem('ln_bg_off_m')) { localStorage.setItem('ln_bg_off_m', '1'); Lampa.Storage.set('background', false); } } catch (e) {}
         if (bool(field('ln_app'))) {
             // Lampa picks its first screen 0.5 s after "ready" and checks a start link first: make Lampa N that
             // first screen, so Lampa does not build its classic home underneath (saves ~1-3 s of TV work)
