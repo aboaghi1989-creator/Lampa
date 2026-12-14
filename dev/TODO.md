@@ -108,7 +108,8 @@ Native Lampa N browsing app; Lampa + MODS's find the film out of sight; our play
 
 ## Older open items
 - **Skipped for now (Tony, 14 Dec): MODS's screens in the approved MODS / MODSVoice design; Filmix / BWA episode links (and season-pack torrents picking the episode file); the `dev/NETFLIX_TV.md` rows still marked todo (row icons, service icon on posters, rating icons, profile screen).** Don't start them until Tony brings them back.
-- Fire TV check; Chromecast check of Bigger catalogue (now in use).
+- Fire TV check.
+- ~~Chromecast check of Bigger catalogue~~ — **done 14 Dec (3.33, fresh Lampa start).** 130 × Right in "Only on Netflix": every tile had its picture (checked at 30/60/90/130). 90 × Down: every row and picture there (Korean dramas, Drama of the 2010s, Thriller of the 80s…), no sticking. 24 quick tab openings (OK on Films/Series/Home): Films page right. Category Thrillers: own big picture and rows; Back → its top, Back → Home on the Thrillers button. 35 × Right round the buttons: goes round. Memory (Lampa / its page): start 243 / 213 MB; after Right 407 / 209; peak during Down 499 / 350; after a minute's rest at the end 239 / 243 MB. No crash, no restart (same processes all 11 min). Note: tabs open on OK, not on focus.
 - ~~r2 test: "the episode starts from the list" fails~~ — passes on 3.22 (13 Dec).
 - English sound not yet seen on the TV.
 - ~~Lampa's "No network connection" notice over the N avatar~~ — was already restyled in 2.30 (dark pop-up at the bottom centre); checked in real Lampa 13 Dec (test r10).
