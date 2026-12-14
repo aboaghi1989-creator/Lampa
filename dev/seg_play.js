@@ -4,6 +4,17 @@
        GO presses the right line there. If it can't, the user is back in Lampa N with a choice. */
     function srcName() { var v = (LN_PARAMS.ln_play_src.values || {})[playSource()]; return v || playSource(); }
     function normName(s) { return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ').trim(); }
+    // a dub's own name, without the words every dub has: "MVO [NewStudio]" and "NewStudio" are the same dub
+    var DUB_WORDS = ' mvo dvo avo vo rus ru eng en ukr ua многоголосый многоголосая многоголосое двухголосый двухголосая одноголосый одноголосая закадровый закадровая профессиональный профессиональная любительский любительская озвучка озвучание перевод ac3 eac3 aac dts truehd atmos kbps ch ';
+    function dubKey(s) { return normName(s).split(' ').filter(function (w) { return w && DUB_WORDS.indexOf(' ' + w + ' ') < 0 && !/^\d+$/.test(w); }).join(' '); }
+    function sameDub(a, b) {
+        if (!a || !b) return false;
+        if (normName(a) === normName(b)) return true;
+        var x = dubKey(a), y = dubKey(b), s = x.length < y.length ? x : y, l = s === x ? y : x;
+        return !!s && (' ' + l + ' ').indexOf(' ' + s + ' ') >= 0;
+    }
+    // Ukrainian sound: only when there is nothing else (Tony). "+UKR" is a Russian dub with a Ukrainian track besides
+    function isUkr(s) { s = String(s || ''); return /укра|україн|ukr|(^|[^a-z])ua([^a-z]|$)/i.test(s) && !/\+\s*(ukr|укр|ua)/i.test(s); }
 
     // while a film is starting only Back works: other keys would move and press things on the source's hidden page
     (function () {
@@ -161,7 +172,7 @@
             if (/lostfilm|newstudio|tvshows|hdrezka|rezka|кубик|кураж|coldfilm|jask|alexfilm|амедиа|amedia|baibako/i.test(n)) s += 30;
             // Russian sound: original voice-overs go down; English or original sound: they come first
             if (/оригинал|original|\beng\b/i.test(n)) s += LANG.audio() === 'ru' ? -80 : 400;
-            if (/укра|ukr|\bua\b/i.test(n)) s -= 150;
+            if (isUkr(n)) s -= 3000;
             return s;
         },
         // the one to change to, or null when the right one is on
@@ -171,14 +182,21 @@
             l.forEach(function (x) { if (x.c > max) max = x.c; });
             l.forEach(function (x, i) {
                 var n = normName(x.n); x.s = me.dubScore(x.n) - i + (x.on ? 5 : 0) - (x.c < max ? 70 : 0);
-                if (w && n === w) x.s += 5000;
-                if (n === saved['t' + me.d.id]) x.s += 1000;
-                if (n === saved.last) x.s += 300;
+                // the one asked for, else this series' own dub, also when this source spells it another way
+                if (w && sameDub(n, w)) x.s += 5000 + (n === w ? 10 : 0);
+                if (sameDub(n, saved['t' + me.d.id])) x.s += 1000 + (n === saved['t' + me.d.id] ? 10 : 0);
+                if (sameDub(n, saved.last)) x.s += 300;
                 if (!top || x.s > top.s) top = x;
             });
             return top && !top.on ? top : null;
         },
-        keepVoice: function (name) { var v = store('ln_voice'), n = normName(name); v[(isTv(this.d || NP.d) ? 't' : 'm') + (this.d || NP.d).id] = n; v.last = n; Lampa.Storage.set('ln_voice', v); },
+        // auto: the dub a series played in by itself becomes its dub, unless it has one already (never a Ukrainian one)
+        keepVoice: function (name, auto) {
+            var v = store('ln_voice'), d = this.d || NP.d, k = (isTv(d) ? 't' : 'm') + d.id, n = normName(name);
+            if (!n || auto && (v[k] || isUkr(name))) return;
+            v[k] = n; if (!auto) v.last = n;
+            Lampa.Storage.set('ln_voice', v);
+        },
         seasonShown: function (tile, s) {
             var R = tile.closest('.activity') || document, txt = (this.label(tile) + ' ' + $(R).find('.filter--filter').text()), m = txt.match(/(?:сезон|season|s)\s*(\d+)/i) || txt.match(/(\d+)\s*(?:сезон|season)/i);
             return m ? +m[1] === +s : +s === 1;
@@ -210,7 +228,7 @@
                 if (/дубл|dub/.test(n)) s += 20;
                 if (/оригинал|original|\beng\b/.test(n)) s += LANG.audio() === 'ru' ? -80 : 400;
                 // Ukrainian only; "+UKR" is the dub with a Ukrainian track besides: more languages
-                if (/укра|ukr/.test(n) && !/\+\s*(ukr|укр)/i.test(me.label(t) + ' ' + w)) s -= 150;
+                if (/укра|ukr/.test(n) && !/\+\s*(ukr|укр)/i.test(me.label(t) + ' ' + w)) s -= 3000;
                 // sound the web view can't decode by itself; at equal quality the AAC one is safer
                 if (!NV.can() && /ac3|ac-3|eac3|dts|truehd/.test(l) && !/aac/.test(l)) s -= 30;
                 why.push(me.label(t) + ' ' + Math.round(s));

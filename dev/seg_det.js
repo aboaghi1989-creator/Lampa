@@ -265,6 +265,7 @@
         seasons.forEach(function (s) {
             var plain = /^(season|сезон)\s*\d+$/i.test(s.name || '') || !s.name;
             var e = item(plain ? L('Сезон ', 'Season ') + s.season_number : s.name, count(s.episode_count, 'серия', 'серии', 'серий', 'episode'), s.season_number === cur, function () { load(s.season_number); });
+            e.n_season = s.season_number;
             if (s.season_number === cur) first = e;
         });
         setFocus(first || side.firstChild);
@@ -274,6 +275,21 @@
             if (!vids.length || !box.classList.contains('n-es') || !box.contains(side)) return;
             item(L('Трейлеры и другое', 'Trailers & more'), L(vids.length + ' видео', vids.length + (vids.length === 1 ? ' video' : ' videos')), false, function () { videos(vids); });
         });
+        // back from the player, which went on to a later episode by itself: stand on that one (its season first if needed)
+        var goTo = null;
+        function goNow() {
+            var r = goTo && $(list).children('.n-ep').filter(function () { return this.n_ep && this.n_ep.s === goTo.s && this.n_ep.e === goTo.e; })[0];
+            if (!r) return false;
+            goTo = null; list.n_last = r; setFocus(r);
+            return true;
+        }
+        box.n_goto = function (s, e) {
+            if (!box.classList.contains('n-es') || box.n_show !== show) return;
+            goTo = { s: +s, e: +e }; nx = goTo;
+            if (goNow()) return;
+            var it = $(side).children('.n-es__s').filter(function () { return this.n_season === goTo.s; })[0];
+            if (it && !it.classList.contains('is-on') && it.n_pick) { clearTimeout(box.n_seasonT); it.n_pick(); }
+        };
         function reset() { list.innerHTML = ''; list.style.transform = ''; list.n_last = null; list.n_start = null; }
         function row(pic, tag, title, text, len, over, go) {
             var sec = document.createElement('section');
@@ -315,6 +331,7 @@
                 // back from this episode's torrents: stand on it again
                 if (at && list.n_start && NAPP.focusEl === first) setFocus(list.n_start);
                 at = null;
+                goNow();
             });
         }
         load(cur);

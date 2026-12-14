@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.29
+ * Lampa N v3.31
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.29';
+    var VERSION = '3.31';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -6084,6 +6084,7 @@
         seasons.forEach(function (s) {
             var plain = /^(season|\u0441\u0435\u0437\u043e\u043d)\s*\d+$/i.test(s.name || '') || !s.name;
             var e = item(plain ? L('\u0421\u0435\u0437\u043e\u043d ', 'Season ') + s.season_number : s.name, count(s.episode_count, '\u0441\u0435\u0440\u0438\u044f', '\u0441\u0435\u0440\u0438\u0438', '\u0441\u0435\u0440\u0438\u0439', 'episode'), s.season_number === cur, function () { load(s.season_number); });
+            e.n_season = s.season_number;
             if (s.season_number === cur) first = e;
         });
         setFocus(first || side.firstChild);
@@ -6093,6 +6094,21 @@
             if (!vids.length || !box.classList.contains('n-es') || !box.contains(side)) return;
             item(L('\u0422\u0440\u0435\u0439\u043b\u0435\u0440\u044b \u0438 \u0434\u0440\u0443\u0433\u043e\u0435', 'Trailers & more'), L(vids.length + ' \u0432\u0438\u0434\u0435\u043e', vids.length + (vids.length === 1 ? ' video' : ' videos')), false, function () { videos(vids); });
         });
+        // back from the player, which went on to a later episode by itself: stand on that one (its season first if needed)
+        var goTo = null;
+        function goNow() {
+            var r = goTo && $(list).children('.n-ep').filter(function () { return this.n_ep && this.n_ep.s === goTo.s && this.n_ep.e === goTo.e; })[0];
+            if (!r) return false;
+            goTo = null; list.n_last = r; setFocus(r);
+            return true;
+        }
+        box.n_goto = function (s, e) {
+            if (!box.classList.contains('n-es') || box.n_show !== show) return;
+            goTo = { s: +s, e: +e }; nx = goTo;
+            if (goNow()) return;
+            var it = $(side).children('.n-es__s').filter(function () { return this.n_season === goTo.s; })[0];
+            if (it && !it.classList.contains('is-on') && it.n_pick) { clearTimeout(box.n_seasonT); it.n_pick(); }
+        };
         function reset() { list.innerHTML = ''; list.style.transform = ''; list.n_last = null; list.n_start = null; }
         function row(pic, tag, title, text, len, over, go) {
             var sec = document.createElement('section');
@@ -6134,6 +6150,7 @@
                 // back from this episode's torrents: stand on it again
                 if (at && list.n_start && NAPP.focusEl === first) setFocus(list.n_start);
                 at = null;
+                goNow();
             });
         }
         load(cur);
@@ -6623,7 +6640,7 @@
                 if (r && now - r.t < 30 * day && (!q || r.h < q)) q = r.h;
                 o.q = Math.min(q || 1080, Math.max(cap, 720));
                 // a list that names its languages, and Russian isn't one of them (or a source with UA in its name)
-                o.far = lang ? !/\u0440\u0443\u0441|rus/.test(lang) : /^ua|[( ]ua[) ]?$|^uk/i.test(name);
+                o.far = (lang ? !/\u0440\u0443\u0441|rus/.test(lang) : /^ua|[( ]ua[) ]?$|^uk/i.test(name)) || /uaflix|eneida|uakino|kinoukr|ashdi|tortuga|uafilm/i.test(name);
                 o.weak = !!(st && now - st.t < 7 * day && st.bad > (st.ok || 0));
                 o.won = !!(best && best.s === k);
                 o.ord = order.indexOf(normName(name)); if (me.E.prov !== 'mods' || o.ord < 0) o.ord = 10 + i;
@@ -6636,7 +6653,8 @@
                 o.line = (o.ord === 1 || o.ord === 2) && !o.far && !me.failed(o.k) ? 3 - o.ord : 0;
                 return o;
             }).sort(function (a, b) {
-                return (a.last - b.last) || (b.top - a.top) || (b.line - a.line) || (b.won - a.won) || (a.far - b.far) || (b.q - a.q) || (a.weak - b.weak) || (a.ord - b.ord);
+                // Ukrainian sound only when nothing else is left (Tony), even after a source that worked last time
+                return (a.far - b.far) || (a.last - b.last) || (b.top - a.top) || (b.line - a.line) || (b.won - a.won) || (a.far - b.far) || (b.q - a.q) || (a.weak - b.weak) || (a.ord - b.ord);
             });
         },
 
@@ -6973,6 +6991,8 @@
             if (r.shown || r.again) this.save(data.timeline, r.pos, r.dur, done);
             if (r.fit && d && d.id) { var ft = store('ln_fit'); ft[d.id] = { n: normName(r.fit), size: srcSize(), t: Date.now() }; storeSet('ln_fit', ft, 100); }
             if (r.voice && r.voice !== this.voice && r.voice !== r.fit && d && d.id) GO.keepVoice(r.voice);
+            // a series keeps the dub it played in: the next episodes and any source taking over look for the same one
+            else if (r.shown && ep && d && d.id && (r.voice || this.voice)) GO.keepVoice(r.voice || this.voice, true);
             if (d && d.id && this.hadList != null && r.inList !== this.hadList && inList(d) !== r.inList) toggleList(d);
             if (r.shown && r.end !== 'fail') SRC.good(r.height);
             var from = GO.at; GO.at = null;
@@ -7000,7 +7020,8 @@
                 if (!page()) openDetails(d);
                 (function wait() {
                     var pg = page();
-                    if (NAPP.eps.classList.contains('on')) return;
+                    // the list is open already (the episode was picked there): it moves to where the player stopped
+                    if (NAPP.eps.classList.contains('on')) { if (ep && NAPP.eps.n_goto && NAPP.eps.n_show && NAPP.eps.n_show.id === d.id) NAPP.eps.n_goto(ep.s, ep.e); return; }
                     if (pg && r.end === 'more') return openMore(pg, pg.n_data);
                     if (pg && pg.n_full) return openEps(pg.n_full, ep ? { s: ep.s, e: ep.e } : null);
                     if (++n < 50) setTimeout(wait, 100);
@@ -7015,6 +7036,17 @@
        GO presses the right line there. If it can't, the user is back in Lampa N with a choice. */
     function srcName() { var v = (LN_PARAMS.ln_play_src.values || {})[playSource()]; return v || playSource(); }
     function normName(s) { return String(s || '').toLowerCase().replace(/\u0451/g, '\u0435').replace(/[^a-z\u0430-\u044f0-9]+/g, ' ').trim(); }
+    // a dub's own name, without the words every dub has: "MVO [NewStudio]" and "NewStudio" are the same dub
+    var DUB_WORDS = ' mvo dvo avo vo rus ru eng en ukr ua \u043c\u043d\u043e\u0433\u043e\u0433\u043e\u043b\u043e\u0441\u044b\u0439 \u043c\u043d\u043e\u0433\u043e\u0433\u043e\u043b\u043e\u0441\u0430\u044f \u043c\u043d\u043e\u0433\u043e\u0433\u043e\u043b\u043e\u0441\u043e\u0435 \u0434\u0432\u0443\u0445\u0433\u043e\u043b\u043e\u0441\u044b\u0439 \u0434\u0432\u0443\u0445\u0433\u043e\u043b\u043e\u0441\u0430\u044f \u043e\u0434\u043d\u043e\u0433\u043e\u043b\u043e\u0441\u044b\u0439 \u043e\u0434\u043d\u043e\u0433\u043e\u043b\u043e\u0441\u0430\u044f \u0437\u0430\u043a\u0430\u0434\u0440\u043e\u0432\u044b\u0439 \u0437\u0430\u043a\u0430\u0434\u0440\u043e\u0432\u0430\u044f \u043f\u0440\u043e\u0444\u0435\u0441\u0441\u0438\u043e\u043d\u0430\u043b\u044c\u043d\u044b\u0439 \u043f\u0440\u043e\u0444\u0435\u0441\u0441\u0438\u043e\u043d\u0430\u043b\u044c\u043d\u0430\u044f \u043b\u044e\u0431\u0438\u0442\u0435\u043b\u044c\u0441\u043a\u0438\u0439 \u043b\u044e\u0431\u0438\u0442\u0435\u043b\u044c\u0441\u043a\u0430\u044f \u043e\u0437\u0432\u0443\u0447\u043a\u0430 \u043e\u0437\u0432\u0443\u0447\u0430\u043d\u0438\u0435 \u043f\u0435\u0440\u0435\u0432\u043e\u0434 ac3 eac3 aac dts truehd atmos kbps ch ';
+    function dubKey(s) { return normName(s).split(' ').filter(function (w) { return w && DUB_WORDS.indexOf(' ' + w + ' ') < 0 && !/^\d+$/.test(w); }).join(' '); }
+    function sameDub(a, b) {
+        if (!a || !b) return false;
+        if (normName(a) === normName(b)) return true;
+        var x = dubKey(a), y = dubKey(b), s = x.length < y.length ? x : y, l = s === x ? y : x;
+        return !!s && (' ' + l + ' ').indexOf(' ' + s + ' ') >= 0;
+    }
+    // Ukrainian sound: only when there is nothing else (Tony). "+UKR" is a Russian dub with a Ukrainian track besides
+    function isUkr(s) { s = String(s || ''); return /\u0443\u043a\u0440\u0430|\u0443\u043a\u0440\u0430\u0457\u043d|ukr|(^|[^a-z])ua([^a-z]|$)/i.test(s) && !/\+\s*(ukr|\u0443\u043a\u0440|ua)/i.test(s); }
 
     // while a film is starting only Back works: other keys would move and press things on the source's hidden page
     (function () {
@@ -7172,7 +7204,7 @@
             if (/lostfilm|newstudio|tvshows|hdrezka|rezka|\u043a\u0443\u0431\u0438\u043a|\u043a\u0443\u0440\u0430\u0436|coldfilm|jask|alexfilm|\u0430\u043c\u0435\u0434\u0438\u0430|amedia|baibako/i.test(n)) s += 30;
             // Russian sound: original voice-overs go down; English or original sound: they come first
             if (/\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original|\beng\b/i.test(n)) s += LANG.audio() === 'ru' ? -80 : 400;
-            if (/\u0443\u043a\u0440\u0430|ukr|\bua\b/i.test(n)) s -= 150;
+            if (isUkr(n)) s -= 3000;
             return s;
         },
         // the one to change to, or null when the right one is on
@@ -7182,14 +7214,21 @@
             l.forEach(function (x) { if (x.c > max) max = x.c; });
             l.forEach(function (x, i) {
                 var n = normName(x.n); x.s = me.dubScore(x.n) - i + (x.on ? 5 : 0) - (x.c < max ? 70 : 0);
-                if (w && n === w) x.s += 5000;
-                if (n === saved['t' + me.d.id]) x.s += 1000;
-                if (n === saved.last) x.s += 300;
+                // the one asked for, else this series' own dub, also when this source spells it another way
+                if (w && sameDub(n, w)) x.s += 5000 + (n === w ? 10 : 0);
+                if (sameDub(n, saved['t' + me.d.id])) x.s += 1000 + (n === saved['t' + me.d.id] ? 10 : 0);
+                if (sameDub(n, saved.last)) x.s += 300;
                 if (!top || x.s > top.s) top = x;
             });
             return top && !top.on ? top : null;
         },
-        keepVoice: function (name) { var v = store('ln_voice'), n = normName(name); v[(isTv(this.d || NP.d) ? 't' : 'm') + (this.d || NP.d).id] = n; v.last = n; Lampa.Storage.set('ln_voice', v); },
+        // auto: the dub a series played in by itself becomes its dub, unless it has one already (never a Ukrainian one)
+        keepVoice: function (name, auto) {
+            var v = store('ln_voice'), d = this.d || NP.d, k = (isTv(d) ? 't' : 'm') + d.id, n = normName(name);
+            if (!n || auto && (v[k] || isUkr(name))) return;
+            v[k] = n; if (!auto) v.last = n;
+            Lampa.Storage.set('ln_voice', v);
+        },
         seasonShown: function (tile, s) {
             var R = tile.closest('.activity') || document, txt = (this.label(tile) + ' ' + $(R).find('.filter--filter').text()), m = txt.match(/(?:\u0441\u0435\u0437\u043e\u043d|season|s)\s*(\d+)/i) || txt.match(/(\d+)\s*(?:\u0441\u0435\u0437\u043e\u043d|season)/i);
             return m ? +m[1] === +s : +s === 1;
@@ -7221,7 +7260,7 @@
                 if (/\u0434\u0443\u0431\u043b|dub/.test(n)) s += 20;
                 if (/\u043e\u0440\u0438\u0433\u0438\u043d\u0430\u043b|original|\beng\b/.test(n)) s += LANG.audio() === 'ru' ? -80 : 400;
                 // Ukrainian only; "+UKR" is the dub with a Ukrainian track besides: more languages
-                if (/\u0443\u043a\u0440\u0430|ukr/.test(n) && !/\+\s*(ukr|\u0443\u043a\u0440)/i.test(me.label(t) + ' ' + w)) s -= 150;
+                if (/\u0443\u043a\u0440\u0430|ukr/.test(n) && !/\+\s*(ukr|\u0443\u043a\u0440)/i.test(me.label(t) + ' ' + w)) s -= 3000;
                 // sound the web view can't decode by itself; at equal quality the AAC one is safer
                 if (!NV.can() && /ac3|ac-3|eac3|dts|truehd/.test(l) && !/aac/.test(l)) s -= 30;
                 why.push(me.label(t) + ' ' + Math.round(s));

@@ -736,13 +736,28 @@ class PlayerActivity : Activity() {
 
     private var recalled = false
     private fun recall() {
-        if (recalled || film.key.isEmpty() || tracks(C.TRACK_TYPE_AUDIO).isEmpty()) return
+        val t = tracks(C.TRACK_TYPE_AUDIO)
+        if (recalled || t.isEmpty()) return
         recalled = true
-        mem.getString(film.key + ":a", null)?.let { n -> audio().firstOrNull { it.name == n && !it.on }?.go?.invoke() }
+        sound(t)
+        if (film.key.isEmpty()) return
         val keptSub = mem.getString(film.key + ":s", null)
         keptSub?.takeIf { it != "-" }?.let { n -> subs().firstOrNull { it.name == n && !it.on }?.go?.invoke() }
         // nothing chosen for this film yet and Lampa's subtitles are on: the ones in the wanted language, if the film has them
         if (keptSub == null && film.subsOn) subs().let { s -> if (s.size > 1) s.drop(1).firstOrNull { subIs(it.name, film.subLang) && !Regex("forced|форс", RegexOption.IGNORE_CASE).containsMatchIn(it.name) }?.go?.invoke() }
+    }
+    /** The sound: the one kept for this title (the same dub under another name counts), never Ukrainian while there is
+     *  another (Tony's rule), and a series keeps the sound it plays in for its next episodes. */
+    private fun sound(t: List<Triple<Tracks.Group, Int, String>>) {
+        fun uk(x: Triple<Tracks.Group, Int, String>) = Dub.ukrainian(x.third, x.first.getTrackFormat(x.second).language)
+        val kept = if (film.key.isNotEmpty()) mem.getString(film.key + ":a", null) else null
+        val on = t.firstOrNull { it.first.isTrackSelected(it.second) }
+        var pick = kept?.let { n -> t.firstOrNull { it.third == n } ?: t.firstOrNull { Dub.same(it.third, n) } }
+        if (pick == null && (on == null || uk(on)))
+            pick = film.languages.firstNotNullOfOrNull { l -> t.firstOrNull { !uk(it) && it.first.getTrackFormat(it.second).language?.lowercase()?.startsWith(l) == true } } ?: t.firstOrNull { !uk(it) }
+        if (pick != null && pick !== on) { use(pick.first, pick.second, C.TRACK_TYPE_AUDIO); if (on != null && uk(on)) Log.i(TAG, "sound: not the Ukrainian track") }
+        val now = pick ?: on
+        if (kept == null && film.season > 0 && t.size > 1 && now != null && !uk(now)) keep(":a", now.third)
     }
     /** Does a subtitle's name say it is in this language ("English", "Английский", "eng", "Русские"…)? */
     private fun subIs(name: String, lang: String): Boolean {

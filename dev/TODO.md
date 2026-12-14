@@ -6,6 +6,12 @@ Device for now: **Google TV Chromecast** (TCL later). Details of each item: `dev
 - 3.23 memory stays level over long use (trailer page swapped every 30 videos); 3.24 Up/Down ~10% faster (Lampa's background hidden under Lampa N); 3.25 Lampa's background off everywhere (Tony), Series/Films posters ready on first opening; 3.26 the first trailer after a swap ~0.8 s quicker. Numbers below (items 2, 5, A11, A14, speed study).
 - ~~Tomorrow first: switch the Chromecast to the GitHub Pages loader~~ — **done 14 Dec morning**: Extensions has `https://aboaghi1989-creator.github.io/Lampa/loader-n.js`, the Mac entry is deleted, checked with the Mac server off.
 
+## Done 14 Dec, midday (3.29–3.31, player 1.7)
+- 3.29: home rows wait while the splash goes (HERO→home 0.2–0.5 s vs 0.9–1.4 s, 8 runs; t78).
+- 3.30: Episodes & more after the player went on to later episodes now stands on the episode that was playing (was: the one picked in the list). Seen on the Chromecast (E5 → Next → Episodes & more → E6).
+- 3.31 + player 1.7: the same-dub rule (B0).
+- Tony's report "Episodes & more freezes": on the Chromecast (player 1.5 and 1.6) it worked every time (5 tries). The TCL's log (11:22–11:23) shows the player opening again by itself within 1 s after Episodes & more, twice; cause not found yet (TCL runs Fast start; its log kept too little). To do with Tony on the TCL.
+
 ## Done 14 Dec, day (3.27–3.28, on GitHub)
 - 3.27: Dev mode → About → "Test copy from the Mac": trial builds reach the Chromecast without being published (24 h at most, never saved). Dev mode is on on the Chromecast while testing (Tony had it off: back off when done).
 - **Start-up big picture trailer** (Chromecast, About, seconds after the hero gets the focus): today's build 15.9–17.1 (12 runs, middle ~16.4). Cause found: with Clean trailers (Digital Digest) on, the trailer page holds YouTube back 4 s on purpose, and the big picture's Russian trailer is a YouTube one. **3.28: a YouTube trailer that is wanted makes the page load YouTube at once**: 14.6 / 15.1 / 15.5 / 16.6, later 15.4 / 14.6 / 14.7 (middle ~15.1, ~1.3 s sooner). Test t77.
@@ -80,6 +86,7 @@ How Lampa's own pages always have posters ready: picture sizes, when a card gets
 Rule: pictures and rows never wait for the remote to rest.
 
 ## B. Player (look and controls stay exactly as built)
+0. ~~**Same dub for the whole series**~~ — built 14 Dec (3.31 + player 1.7): a series remembers the dub it plays in (also when chosen by itself; a hand choice always wins), other sources and files find it under other spellings ("MVO [NewStudio] 5.1" = "NewStudio"), Ukrainian sites (UaFlix, Eneida, …) go to the very end of the source order even after "worked last time", Ukrainian dubs/lines get −3000, the player never starts on a Ukrainian track while another exists. Seen on the Chromecast: NewStudio chosen in E6 kept in E7; UaFlix/Eneida last. Not seen yet: a real mid-episode break to a Ukrainian source (can't be caused on purpose). Tony's words: **Same dub for the whole series (Tony, 14 Dec).** Once a series is playing in a dub/voice-over, every next episode keeps that same dub, also when the source breaks mid-episode and another source takes over, and also when the episode is opened again. Ukrainian sound is never chosen while any other choice exists (only when there is no alternative at all). Seen on the TCL: a series broke mid-episode, started loading, came back from another source with a Ukrainian track, and reopening the episode never offered the old dub again.
 1. Refresh rate matched to the film (not possible on the TCL; the Chromecast offers 24/25/30/50/60 Hz — check).
 2. Sound output check / passthrough.
 3. Honest Dev-mode info (decoder, HDR, dropped frames, sound).

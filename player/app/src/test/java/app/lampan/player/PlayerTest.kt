@@ -63,5 +63,21 @@ class PlayerTest {
         assertEquals("""{"state":"end"}""", Report.answer("GET /r/abcdefgh1?x=1 HTTP/1.1"))
         assertEquals("""{"state":"none"}""", Report.answer("GET /r/other HTTP/1.1")); assertEquals("""{"state":"none"}""", Report.answer(""))
     }
+    @Test fun sameDub() {
+        assertTrue(Dub.same("rus MVO [NewStudio] 5.1", "NewStudio"))
+        assertTrue(Dub.same("Многоголосый закадровый | LostFilm", "LostFilm"))
+        assertTrue(Dub.same("HDrezka Studio", "rus MVO [HDrezka Studio] / EAC3"))
+        assertTrue(!Dub.same("NewStudio", "HDrezka"))
+        assertTrue(!Dub.same("MVO 5.1", "DVO 5.1") || Dub.norm("MVO 5.1") == Dub.norm("DVO 5.1"))
+    }
+    @Test fun ukrainianSound() {
+        assertTrue(Dub.ukrainian("Украинский · MVO"))
+        assertTrue(Dub.ukrainian("ukr DVO [Postmodern]"))
+        assertTrue(Dub.ukrainian("Track 3", "uk"))
+        assertTrue(Dub.ukrainian("UA dub"))
+        assertTrue(!Dub.ukrainian("rus MVO [NewStudio]", "ru"))
+        assertTrue(!Dub.ukrainian("English 5.1", "en"))
+        assertTrue(!Dub.ukrainian("Quality 4K"))
+    }
     @Test fun clock() { assertEquals("1:02:03", PlayerActivity.clock(3723000)); assertEquals("0:05", PlayerActivity.clock(5000)) }
 }

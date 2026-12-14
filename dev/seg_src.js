@@ -114,7 +114,7 @@
                 if (r && now - r.t < 30 * day && (!q || r.h < q)) q = r.h;
                 o.q = Math.min(q || 1080, Math.max(cap, 720));
                 // a list that names its languages, and Russian isn't one of them (or a source with UA in its name)
-                o.far = lang ? !/рус|rus/.test(lang) : /^ua|[( ]ua[) ]?$|^uk/i.test(name);
+                o.far = (lang ? !/рус|rus/.test(lang) : /^ua|[( ]ua[) ]?$|^uk/i.test(name)) || /uaflix|eneida|uakino|kinoukr|ashdi|tortuga|uafilm/i.test(name);
                 o.weak = !!(st && now - st.t < 7 * day && st.bad > (st.ok || 0));
                 o.won = !!(best && best.s === k);
                 o.ord = order.indexOf(normName(name)); if (me.E.prov !== 'mods' || o.ord < 0) o.ord = 10 + i;
@@ -127,7 +127,8 @@
                 o.line = (o.ord === 1 || o.ord === 2) && !o.far && !me.failed(o.k) ? 3 - o.ord : 0;
                 return o;
             }).sort(function (a, b) {
-                return (a.last - b.last) || (b.top - a.top) || (b.line - a.line) || (b.won - a.won) || (a.far - b.far) || (b.q - a.q) || (a.weak - b.weak) || (a.ord - b.ord);
+                // Ukrainian sound only when nothing else is left (Tony), even after a source that worked last time
+                return (a.far - b.far) || (a.last - b.last) || (b.top - a.top) || (b.line - a.line) || (b.won - a.won) || (a.far - b.far) || (b.q - a.q) || (a.weak - b.weak) || (a.ord - b.ord);
             });
         },
 

@@ -223,6 +223,8 @@
             if (r.shown || r.again) this.save(data.timeline, r.pos, r.dur, done);
             if (r.fit && d && d.id) { var ft = store('ln_fit'); ft[d.id] = { n: normName(r.fit), size: srcSize(), t: Date.now() }; storeSet('ln_fit', ft, 100); }
             if (r.voice && r.voice !== this.voice && r.voice !== r.fit && d && d.id) GO.keepVoice(r.voice);
+            // a series keeps the dub it played in: the next episodes and any source taking over look for the same one
+            else if (r.shown && ep && d && d.id && (r.voice || this.voice)) GO.keepVoice(r.voice || this.voice, true);
             if (d && d.id && this.hadList != null && r.inList !== this.hadList && inList(d) !== r.inList) toggleList(d);
             if (r.shown && r.end !== 'fail') SRC.good(r.height);
             var from = GO.at; GO.at = null;
@@ -250,7 +252,8 @@
                 if (!page()) openDetails(d);
                 (function wait() {
                     var pg = page();
-                    if (NAPP.eps.classList.contains('on')) return;
+                    // the list is open already (the episode was picked there): it moves to where the player stopped
+                    if (NAPP.eps.classList.contains('on')) { if (ep && NAPP.eps.n_goto && NAPP.eps.n_show && NAPP.eps.n_show.id === d.id) NAPP.eps.n_goto(ep.s, ep.e); return; }
                     if (pg && r.end === 'more') return openMore(pg, pg.n_data);
                     if (pg && pg.n_full) return openEps(pg.n_full, ep ? { s: ep.s, e: ep.e } : null);
                     if (++n < 50) setTimeout(wait, 100);

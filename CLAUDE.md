@@ -44,6 +44,12 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
+## State (v3.31 + player 1.7, 14 Dec 2026, midday) — read this first
+
+- 3.29 start-up rows, 3.30 Episodes & more lands on the playing episode, 3.31 + player 1.7 **same dub for a whole series** (Tony's rule): `sameDub`/`dubKey`/`isUkr` in seg_play, `GO.keepVoice(name, auto)`, Ukrainian sources last in `SRC.read` (`o.far` first in the sort), player `Dub.kt` + `sound()` in PlayerActivity (kept track per title, matched loosely; never a Ukrainian track while another exists; a series keeps what it plays).
+- Player releases: bump `player/VERSION`, `./gradlew :app:testDebugUnitTest :app:assembleRelease`, release `player-N` with asset `lampan-player.apk` (`gh release create`). It is signed with this Mac's debug key (same as 1.6; check with apksigner). TVs update through Lampa N Settings → Watching → Lampa N player (Tony does that).
+- Open: on the TCL, Episodes & more twice reopened the player by itself (11:22–11:23, 14 Dec); not seen on the Chromecast. Find it with Tony on the TCL.
+
 ## State (v3.28, 14 Dec 2026, day) — read this first
 
 **The Chromecast loads Lampa N from GitHub now** (done 14 Dec morning): Lampa → Extensions has `https://aboaghi1989-creator.github.io/Lampa/loader-n.js` (the GitHub Pages copy of loader-n.js, updates within a minute of a push); the old Mac entry is deleted; checked with the Mac server off. Releasing = push to `main`, then restart Lampa (twice to be sure).
