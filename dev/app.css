@@ -1,4 +1,4 @@
-body.n-app-on .wrap,body.n-app-on .head{visibility:hidden}
+body.n-app-on .wrap,body.n-app-on .head,body.n-app-on .background{visibility:hidden}
 .n-app{position:fixed;left:0;top:0;right:0;bottom:0;z-index:19;background:var(--pageBackground);color:#fff;font-family:Manrope,Roboto,sans-serif;display:none;overflow:hidden;font-size:16px}
 .n-app.on{display:block}
 .n-app *{box-sizing:border-box}
