@@ -44,7 +44,25 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v3.18, 13 Dec 2026) — read this first
+## State (v3.26, 14 Dec 2026, night) — read this first
+
+**FIRST tomorrow (Tony agreed): switch the Chromecast back to a GitHub loader.** It still loads Lampa N from this Mac (`http://192.168.1.12:18765/lampa-n.js`, my python http.server on port 18765 in the repo folder; if the Mac sleeps, the Chromecast opens Lampa without Lampa N). Steps, all through Lampa's own screens:
+1. Lampa N → avatar → Classic Lampa → Up to the top bar → Right ×2 to the gear → Settings → Down to **Extensions** → OK.
+2. **Add Plugin** → type `https://aboaghi1989-creator.github.io/Lampa/loader-n.js` (GitHub Pages copy of loader-n.js, checked identical; no "@" needed; the capital L is the only shift). Then remove the `http://192.168.1.12:18765/lampa-n.js` entry. Restart Lampa twice, check Settings → Lampa N shows 3.26.
+3. Lampa's on-screen keyboard ignores `adb shell input text`; drive it with arrows. Reliable route: Left to the left-edge key, Up/Down along the left edge (those keys line up), then Right to the key. Going straight up/down lands on unexpected keys. Layout (main layer): `#+ 1 2 3 4 5 6 7 8 9 0 - + = ⌫` / `🌐 q w e r t y u i o p` / `a s d f g h j k l / ↵` / `⇧ z x c v b n m , . : http://` / space. Script: `dev/tvkeyboard.py` (state file = current key). Check every batch with a screenshot.
+4. Then stop the Mac server (only the one I started).
+
+**Released 14 Dec (all on GitHub, Mac tests 24/24 + measure SAME each time):**
+- 3.23: the trailer page (YouTube) is swapped for a fresh one after 30 videos at a quiet moment — the hour run showed the page's memory 205 → 500+ MB with trailers, ~250 flat without; now level (t76).
+- 3.24: Lampa's background hidden while Lampa N covers the screen: Down per key 179 vs 198 ms (6 pairs). Tony: "looks a bit quicker".
+- 3.25: Lampa's background setting switched off once for good (Tony: not wanted; seen on Lampa's home and card page, plain black). Card pictures that arrived once are shown without waiting for their load event + Films/Series first rows prepared with their big picture: late pictures on first opening Series 5 vs 28, Films 11 vs 16 (4 runs each). t75 false failures fixed.
+- 3.26: a freshly swapped trailer page is warmed once (last trailer loaded silently to its first picture, then stopped): first trailer after a swap ~2.1 s vs ~2.9 s of YouTube time (t76).
+- Tried, not kept: trailers from 0 s (first trailer 7.5–10.6 s), two Down ideas, fewer drawn tiles, search re-ranking. Numbers in dev/TODO.md.
+- Measuring on the TV: temporary probe builds (scratchpad only, never committed) that show numbers in a box, read by screenshot; A/B always alternated (A B B A or 6 pairs). Shell is zsh: run loops that use `set -- $pair` inside a bash script, and quote `*`.
+
+Next on the list (dev/TODO.md): start-up big picture trailer (~7.6 s, waits for YouTube's player), A2/A7/A8/A9/A13, player items B1–B7 (B1: the Chromecast offers 24/25/30/50/60 Hz), Kinopoisk/IMDb (Tony's keys), MODS's screens, torrents from Ireland. Tony to decide: Bad Day / Avengers: Doomsday in Continue watching; listen to one Russian trailer.
+
+## State (v3.18, 13 Dec 2026)
 
 **Device now: Google TV Chromecast** (`adb-11121HFDD1T4LB-WDCBMp._adb-tls-connect._tcp`, sabrina, Android 14, ~2 GB, 1920x1080). It loads Lampa N from this Mac (`http://192.168.1.12:18765/lampa-n.js`, a server Codex left running in the repo folder), so a rebuilt `lampa-n.js` reaches it on a Lampa restart without a push. Moving it back to the public loader needs Tony's OK.
 - Codex did 3.06–3.16 on the Chromecast (reports: `AUDIT-REPORT-CHROMECAST-3.09.md`, `CLAUDE-CODE-HANDOFF-CHROMECAST-3.16.md`; evidence in `dev/test/evidence/`, mp4s not in git). 3.17–3.18 published them plus Tony's defects (row drift, New & popular pill/frame cut, fast Up stuck halfway, broken-picture icon after freed picture copies, trailer page v=13).

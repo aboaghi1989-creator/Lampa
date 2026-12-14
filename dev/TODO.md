@@ -2,7 +2,11 @@
 
 Device for now: **Google TV Chromecast** (TCL later). Details of each item: `dev/PLAN-performance.md`.
 
-## Done today (3.17–3.18, on GitHub)
+## Done 14 Dec (3.23–3.26, on GitHub)
+- 3.23 memory stays level over long use (trailer page swapped every 30 videos); 3.24 Up/Down ~10% faster (Lampa's background hidden under Lampa N); 3.25 Lampa's background off everywhere (Tony), Series/Films posters ready on first opening; 3.26 the first trailer after a swap ~0.8 s quicker. Numbers below (items 2, 5, A11, A14, speed study).
+- **Tomorrow first:** switch the Chromecast to the GitHub Pages loader (`https://aboaghi1989-creator.github.io/Lampa/loader-n.js`) in Lampa → Settings → Extensions and remove the Mac address (Tony agreed; steps in CLAUDE.md).
+
+## Done 13 Dec (3.17–3.18, on GitHub)
 - Rows drifted left when moving right (Big Mouth tile out of line) — fixed, checked on the Chromecast (frame stays at 64 px after 12 steps).
 - New & popular: focused "Coming soon" pill cut flat on the left; first card's white frame cut at the top — fixed, checked.
 - Fast Up to the top menu left the page stuck halfway — fixed, checked.
