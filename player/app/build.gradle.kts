@@ -33,6 +33,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-dash:$media3")
     implementation("androidx.media3:media3-datasource-okhttp:$media3")
     implementation("androidx.media3:media3-ui:$media3")
+    implementation("androidx.media3:media3-effect:$media3")
     // DTS, DTS-HD, TrueHD, E-AC3… in software where the TV has no decoder of its own (GPL-3.0)
     implementation("io.github.anilbeesetti:nextlib-media3ext:1.11.1-0.19.0")
     implementation("androidx.core:core-ktx:1.19.1")

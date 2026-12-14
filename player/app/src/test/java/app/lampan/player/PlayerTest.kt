@@ -70,6 +70,25 @@ class PlayerTest {
         assertTrue(!Dub.same("NewStudio", "HDrezka"))
         assertTrue(!Dub.same("MVO 5.1", "DVO 5.1") || Dub.norm("MVO 5.1") == Dub.norm("DVO 5.1"))
     }
+    @Test fun enhanceOnlyWhereSafe() {
+        val avc = "video/avc"; val hevc = "video/hevc"
+        assertEquals(null, Enhance.refuse(avc, "avc1.640028", 1920, 1080, 3, false, true))
+        assertEquals(null, Enhance.refuse(avc, null, 1280, 720, -1, false, true))
+        assertEquals(null, Enhance.refuse(hevc, null, 1920, 800, 3, false, true))
+        assertEquals("protected (DRM)", Enhance.refuse(avc, null, 1920, 1080, 3, true, true))
+        assertEquals("not the TV's decoder", Enhance.refuse(avc, null, 1920, 1080, 3, false, false))
+        assertEquals("Dolby Vision", Enhance.refuse("video/dolby-vision", null, 1920, 1080, 6, false, true))
+        assertEquals("Dolby Vision", Enhance.refuse(hevc, "dvhe.08.06", 1920, 1080, 6, false, true))
+        assertEquals("HDR", Enhance.refuse(hevc, null, 1920, 1080, 6, false, true))
+        assertEquals("HDR", Enhance.refuse(hevc, null, 1920, 1080, 7, false, true))
+        assertEquals("10-bit, maybe HDR", Enhance.refuse(hevc, "hvc1.2.4.L150", 1920, 1080, -1, false, true))
+        assertEquals("bigger than Full HD", Enhance.refuse(avc, null, 3840, 1600, 3, false, true))
+        assertEquals("size unknown", Enhance.refuse(avc, null, -1, -1, 3, false, true))
+        assertEquals("1080p60", Enhance.kind(1920, 1080, 60f)); assertEquals("1080p30", Enhance.kind(1920, 800, 23.976f))
+        assertEquals("720p30", Enhance.kind(1280, 720, -1f)); assertEquals("576p30", Enhance.kind(720, 576, 25f))
+        assertEquals(0f, Enhance.look(Enhance.OFF).sharp); assertTrue(Enhance.look(Enhance.HIGH).sharp > Enhance.look(Enhance.LOW).sharp)
+        assertEquals(0f, Enhance.look(Enhance.LOW).pop); assertEquals("Off", Enhance.name(3, false))
+    }
     @Test fun keptDubLanguage() {
         assertEquals("ru", Dub.guessLang("MVO [NewStudio] 5.1"))
         assertEquals("ru", Dub.guessLang("Дубляж"))

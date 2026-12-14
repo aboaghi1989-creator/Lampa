@@ -42,6 +42,12 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.trackselection.ExoTrackSelection
+import androidx.media3.exoplayer.trackselection.MappingTrackSelector
+import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
+import androidx.media3.exoplayer.video.VideoRendererEventListener
+import androidx.media3.common.VideoFrameProcessingException
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -333,8 +339,20 @@ class PlayerActivity : Activity() {
         // the TV's own decoders first (they draw on the panel); ours for sound the TV doesn't know
         val renderers = object : NextRenderersFactory(this@PlayerActivity) {
             override fun getCodecAdapterFactory() = Hdr(super.getCodecAdapterFactory(), { film.brighter }) { Log.i(TAG, it) }
+            // the TV's own video renderer: the one Picture Enhance can work with
+            override fun buildVideoRenderers(c: android.content.Context, mode: Int, sel: androidx.media3.exoplayer.mediacodec.MediaCodecSelector, fallback: Boolean, h: android.os.Handler, l: VideoRendererEventListener, join: Long, out: ArrayList<Renderer>) {
+                super.buildVideoRenderers(c, mode, sel, fallback, h, l, join, out)
+                // video renderers come first in the player's list, so the index here is the player's renderer index
+                vIdx = out.indexOfFirst { it is MediaCodecVideoRenderer }; vRen = out.getOrNull(vIdx) as? MediaCodecVideoRenderer
+            }
         }.setEnableDecoderFallback(true).setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
-        val select = DefaultTrackSelector(this).apply {
+        enhOn = false; enhWhy = "not decided"
+        val select = object : DefaultTrackSelector(this) {
+            // runs on the player's own thread once the film's pictures are known and before the video renderer starts:
+            // the only moment Media3 lets video effects be set up
+            override fun selectVideoTrack(info: MappingTrackSelector.MappedTrackInfo, supports: Array<Array<IntArray>>, mixed: IntArray, params: Parameters, audio: String?): android.util.Pair<ExoTrackSelection.Definition, Int>? =
+                super.selectVideoTrack(info, supports, mixed, params, audio).also { r -> enhDecide(r?.first?.let { d -> d.tracks.map { d.group.getFormat(it) }.maxByOrNull { it.height } }, r?.second ?: -1) }
+        }.apply {
             setParameters(buildUponParameters()
                 // always the film's best picture: never fitted to the 1080p menus, never lowered by itself
                 .clearViewportSizeConstraints().clearVideoSizeConstraints().setForceHighestSupportedBitrate(true)
@@ -426,6 +444,12 @@ class PlayerActivity : Activity() {
             val pl = p ?: return
             if (closed) return
             Log.w(TAG, "error ${e.errorCodeName} (${e.cause?.javaClass?.simpleName})" + (now?.let { " · ahead ${it.about()}" } ?: ""))
+            // with the effect on, anything but the network going wrong may be the effect: the film goes on without it
+            if (enhOn && (e.errorCode !in 2000..2999 || generateSequence<Throwable>(e) { it.cause }.any { it is VideoFrameProcessingException })) {
+                enhLevel = Enhance.OFF; mem.edit().putInt("enhance", Enhance.OFF).apply()
+                Log.w(TAG, "enhance: the TV's graphics refused it, switched off: ${e.cause}")
+                rebuild("effect failed"); return
+            }
             val at = position()
             if (!usedReserve && film.reserve.startsWith("http") && film.reserve != url) { usedReserve = true; url = film.reserve; pl.source(url, at, pl.playWhenReady); return }
             // the line dropped in the middle of the film: wait for it; a source that never started: the next one
@@ -435,6 +459,78 @@ class PlayerActivity : Activity() {
             if (net && !no && retries < (if (shown) 6 else 1)) { retries++; if (mode != "info") ui.ring.show(true); h.removeCallbacks(retry); h.postDelayed(retry, if (shown) 2000L * retries else 800); return }
             leave("fail", e.errorCodeName.removePrefix("ERROR_CODE_").lowercase())
         }
+    }
+
+    /* ── Picture Enhance (Enhance.kt): an SDR film up to Full HD on the TV's decoder, never 4K, HDR, Dolby Vision or DRM ── */
+
+    @Volatile private var vRen: MediaCodecVideoRenderer? = null
+    @Volatile private var vIdx = -1
+    @Volatile private var enhOn = false            // this player's pictures go through the effect
+    @Volatile private var enhWhy = "not decided"   // "" = this film can be enhanced
+    @Volatile private var enhLevel = -1
+    private fun enhance(): Int { if (enhLevel < 0) enhLevel = mem.getInt("enhance", Enhance.OFF); return enhLevel }
+    @Volatile private var enhCap = Enhance.HIGH   // lowered by the guard when this TV can't keep up
+    @Volatile private var enhClass = ""            // e.g. "1080p60": what the guard learnt is kept per size and speed
+    private fun enhNow() = minOf(enhance(), enhCap)
+    private val enhEffect by lazy { Enhance.Effect { if (enhWhy.isEmpty()) enhNow() else Enhance.OFF } }
+    /** Performance safety: pictures lost while the effect works (over 5% in two 2-second looks running) → one step down. */
+    private var gSeen = 0; private var gGone = 0; private var gBad = 0; private var gFrom = 0L
+    private val guard = object : Runnable {
+        override fun run() {
+            if (closed) return
+            val pl = p; val c = pl?.videoDecoderCounters
+            if (enhOn && c != null && pl.isPlaying && !asleep) {
+                c.ensureUpdated()
+                val shownD = c.renderedOutputBufferCount - gSeen; val lostD = c.droppedBufferCount - gGone
+                gSeen = c.renderedOutputBufferCount; gGone = c.droppedBufferCount
+                val l = enhNow()
+                if (shownD >= 0 && lostD >= 0 && SystemClock.elapsedRealtime() > gFrom && l > Enhance.OFF && lostD > 2 && lostD * 20 > shownD + lostD) {
+                    if (++gBad >= 2) {
+                        enhCap = l - 1; gBad = 0; mem.edit().putInt("enhcap $enhClass", enhCap).apply(); gFrom = SystemClock.elapsedRealtime() + 4000
+                        Log.i(TAG, "enhance: this TV can't keep up ($lostD of ${shownD + lostD} pictures lost), ${Enhance.name(enhCap, false)} for this film")
+                        if (mode == "ctl" || mode == "") makeChips()
+                    }
+                } else gBad = 0
+            }
+            h.postDelayed(this, 2000)
+        }
+    }
+    private fun enhDecide(f: Format?, renderer: Int) {
+        val ren = vRen ?: return
+        val why = if (f == null) "no picture" else Enhance.refuse(f.sampleMimeType, f.codecs, f.width, f.height, f.colorInfo?.colorTransfer ?: -1, f.drmInitData != null, renderer == vIdx)
+        if ((why ?: "") == enhWhy) return    // the same answer again (tracks chosen anew): nothing to do
+        enhWhy = why ?: ""
+        if (why != null) {
+            Log.i(TAG, "enhance: not used ($why)")
+            // a picture that must not go through the effect after one that did (another episode): a fresh player
+            if (enhOn) h.post { if (!closed) rebuild("$why after an enhanced picture") }
+        } else if (enhance() > Enhance.OFF && !enhOn) {
+            enhClass = Enhance.kind(f!!.width, f.height, f.frameRate); enhCap = mem.getInt("enhcap $enhClass", Enhance.HIGH)
+            if (enhCap == Enhance.OFF) { enhWhy = "this TV was too slow for $enhClass"; Log.i(TAG, "enhance: not used ($enhWhy)"); h.post { if (!closed && shown && (mode == "ctl" || mode == "")) makeChips() }; return }
+            ren.setVideoEffects(listOf(enhEffect)); enhOn = true
+            h.post { gFrom = SystemClock.elapsedRealtime() + 5000; gBad = 0; gSeen = 0; gGone = 0; h.removeCallbacks(guard); h.postDelayed(guard, 2000) }
+            Log.i(TAG, "enhance: on (${Enhance.name(enhance(), false)}) for ${f!!.width}x${f.height}")
+        } else Log.i(TAG, "enhance: can be used, ${Enhance.name(enhance(), false)}")
+        h.post { if (!closed && shown && (mode == "ctl" || mode == "")) makeChips() }
+    }
+    /** The Picture Enhance button: Off → Low → High → Off, kept for every film. */
+    private fun enhNext() {
+        val l = (enhance() + 1) % 3; enhLevel = l; mem.edit().putInt("enhance", l).apply()
+        // choosing again means trying again: what the guard learnt for this kind of picture is forgotten
+        enhCap = Enhance.HIGH; gBad = 0; gFrom = SystemClock.elapsedRealtime() + 5000
+        if (enhClass.isNotEmpty()) mem.edit().remove("enhcap $enhClass").apply()
+        if (enhWhy.startsWith("this TV was too slow")) enhWhy = ""
+        Log.i(TAG, "enhance: ${Enhance.name(l, false)} chosen")
+        // the effects path is set up when the video starts, so turning it on mid-film starts the video again here
+        if (l > Enhance.OFF && !enhOn && enhWhy.isEmpty()) rebuild("turned on")
+    }
+    /** A new player at the same place (the old one's video renderer can't take effects any more). */
+    private fun rebuild(why: String) {
+        val pl = p ?: return
+        Log.i(TAG, "enhance: player made again ($why)")
+        startAt = position(); val go = pl.playWhenReady
+        pl.release(); p = null
+        open(); p?.playWhenReady = go
     }
 
     private val retry = Runnable { if (!asleep && !closed) p?.let { it.source(url, position(), it.playWhenReady) } }
@@ -450,6 +546,7 @@ class PlayerActivity : Activity() {
             v?.let { Honest.picture(it.sampleMimeType, it.codecs, it.colorInfo?.colorTransfer ?: -1, vDec, tvDv(), film.ru) + (if (vDec.isNotEmpty()) " · " + vDec.removePrefix("c2.").removePrefix("OMX.") else "") },
             if (hz > 0) film.tr("экран ", "screen ") + "%.2f Hz".format(hz).replace(".00 ", " ").replace(",", ".") else null,
             s?.let { Honest.sound(short(it), it.channelCount, aDec, film.ru) },
+            if (enhOn) film.tr("улучшение ", "enhance ") + Enhance.name(enhNow(), film.ru) + (if (enhNow() < enhance()) film.tr(" (ТВ не успевает)", " (TV too slow for more)") else "") else if (enhWhy.isNotEmpty() && enhance() > 0) film.tr("улучшение не для: ", "enhance not for: ") + enhWhy else null,
             film.tr("кадров показано ", "pictures shown ") + shownFrames + film.tr(", потеряно ", ", lost ") + lost()
         ).joinToString(" · ")
     }
@@ -810,6 +907,7 @@ class PlayerActivity : Activity() {
         if (s.isNotEmpty()) add(base + if (sub != null) "" else w, null) { again(if (sub != null) s[0] else bestSub(s))() }
         a.filter { !it.on }.take(3 - chips.size).forEach { c -> add(c.name, null, again(c)) }
         if (a.size > 1 || s.isNotEmpty() || quality().size > 1) add(film.tr("Другие…", "Other…"), null) { side("") }
+        if (enhWhy.isEmpty() || enhWhy.startsWith("this TV was too slow")) add(film.tr("Улучшение: ", "Picture Enhance: ") + Enhance.name(enhance(), film.ru) + (if (enhOn && enhNow() < enhance()) " → " + Enhance.name(enhNow(), film.ru) else ""), null) { enhNext(); if (!closed && shown) { makeChips(); paint(); arm() } }
         if (s.isNotEmpty()) add(null, Icons.gear) { openStyle() }
         if (row == 2) col = col.coerceIn(0, chips.size - 1)
     }
