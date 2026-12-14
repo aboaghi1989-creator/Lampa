@@ -29,7 +29,10 @@ Device for now: **Google TV Chromecast** (TCL later). Details of each item: `dev
 
 ## Open from today
 1. ~~Black tile while a trailer plays~~ — Tony sees the video on the TV (13 Dec): the black is only in screenshots.
-2. **Trailer start is 2.7–4.3 s on tiles, 4.6 s on the big picture** (measured). The slow part is YouTube loading the video. To try one at a time: a smaller tile player (720p starts faster), start at 0 s instead of 3 s, get the next tile's trailer ready (needs a check that the Chromecast takes two videos at once).
+2. **Trailer start is 2.7–4.3 s on tiles, 4.6 s on the big picture** (measured). The slow part is YouTube loading the video. Tried 14 Dec (Chromecast, 12 tiles a run, A B B A):
+   - ~~Start at 0 s instead of 3 s~~ — not kept: the first trailer took 7.5–10.6 s (3 s start: 3.1–3.2 s); the rest ~2.1 s vs ~2.3 s. It also shows the studio logos.
+   - Smaller tile player: YouTube no longer takes a requested quality; it picks from the player's size, and the full size is what hides its title bar and buttons (2.16). Not tried.
+   - Next tile's trailer ready: needs two videos at once; the Chromecast (2 GB) is kept to one, like the TCL.
 3. ~~Fast Up to the top is still heavy~~ — 13 Dec: the big picture now has its own layer; median frame 69–89 ms → 30–36 ms, slow frames 50–80% → 33–36%.
 4. ~~Hero trailer with subtitle text~~ — 13 Dec: dubbed trailers now come before ones with subtitles printed on (Lampa N and the service).
 5. ~~Memory long-run test~~ — 13 Dec, 12 min of browsing: 445–514 MB, no growth, no crash. **Hour-long run (13 Dec evening, Chromecast, 3.22):** no crash; Lampa's own process level (400–520 MB) but the page's renderer climbed 205 → 500+ MB. Not our page (elements, pictures, caches all level): with trailers off the renderer stayed ~250 MB. YouTube's player keeps memory with every video → **3.23 swaps the trailer page for a fresh one after 30 videos at a quiet moment** (test t76). Measured: rounds 30–39 renderer 195–315 MB (was 353–410 and climbing). Cost: the first trailer after a swap waits for YouTube's player to start again (once per ~30 trailers).
