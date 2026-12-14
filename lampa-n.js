@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.25
+ * Lampa N v3.26
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.25';
+    var VERSION = '3.26';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -3386,7 +3386,16 @@
         holder.insertBefore(this.frame, old);
         try { old.src = 'about:blank'; } catch (e) {}
         holder.removeChild(old);
+        this.renewed = true;
         dbg('trailer page renewed');
+    };
+    // A fresh page's first YouTube video starts ~1 s slower than the ones after it (measured on the Chromecast,
+    // 14 Dec: 2.9-3.4 s against 1.7-2.8 s). So a renewed page loads the last trailer once, silent and out of
+    // sight, up to its first picture, and stops it at once: no video is left holding the TV's decoder.
+    OwnPlayer.prototype.warm = function () {
+        var k = this.lastKey;
+        if (!k || this.key || this.pending || !document.body.classList.contains('n-app-on')) return;
+        this.load({ key: k }, { muted: true, start: 3, prepare: true, warm: true, loop: false }, null);
     };
     // a trailer frame must never keep the remote: on the TV the keys would then go into the frame
     function keepRemote() {
@@ -3431,12 +3440,14 @@
         var me = this, key = this.key;
         this.playing = false;
         this.sentAt = Date.now();
-        this.loads = (this.loads || 0) + 1;
+        // the warm-up is not one of the RENEW videos (it would start another renewal by itself)
+        if (!(this.opt && this.opt.warm)) { this.loads = (this.loads || 0) + 1; if (!this.vurl) this.lastKey = key; }
         this.post('load', { key: key, url: this.vurl || '', start: this.opt.start || 0, muted: this.opt.muted !== false, q: this.opt.q || 'hd720', loop: this.opt.loop !== false });
         clearTimeout(this.wait);
         this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, me.vurl ? 11000 : 7000);
     };
     OwnPlayer.prototype.next = function (why) {
+        if (this.opt && this.opt.warm) { this.stop(true); return; }
         dbg('trailer ' + this.key + ' ' + why);
         if (!this.playing && this.key) TRBAD.add(this.key, /^error (2|5|100|101|150|152|153)$/.test(String(why)));
         var alt = this.alts.shift();
@@ -3461,7 +3472,8 @@
             this.ready = true; this.ok = true; this.frameGate = !!d.frameGate;
             if (this.id === 'lnpv') mark('pvready');
             try { Lampa.Storage.set('ln_own_ok', true); } catch (e) {}
-            if (this.pending && this.key) { this.pending = false; this.send(); }
+            if (this.pending && this.key) { this.pending = false; this.renewed = false; this.send(); }
+            else if (this.renewed && !this.key) { this.renewed = false; this.warm(); }
             return;
         }
         if (m.type === 'dready') {
@@ -3478,6 +3490,7 @@
             if (d.state === 1 && this.opt && this.opt.prepare) {
                 // ready in the background: hold it at the first frame until it is wanted
                 if (!this.prepared) { this.prepared = true; clearTimeout(this.wait); this.post('pause'); }
+                if (this.opt.warm) { this.stop(true); dbg('trailer page warmed'); }
                 return;
             }
             if (d.state === 1 && !this.playing) {

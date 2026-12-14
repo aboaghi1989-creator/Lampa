@@ -1,6 +1,7 @@
 """The trailer page is swapped for a fresh one after 30 videos, at a quiet moment (YouTube's player keeps more memory
 with every video: on the Chromecast the page grew 205 -> 500+ MB in an hour with trailers, flat without), and the next
-trailer still plays in the same place."""
+trailer still plays in the same place. The fresh page is warmed once (the last trailer loaded silently up to its
+first picture, then stopped), so the next trailer doesn't pay YouTube's slower first start."""
 import os, sys, asyncio
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
@@ -44,15 +45,19 @@ async def main():
         for _ in range(12): await pg.evaluate("ctrls.content.up()"); await pg.wait_for_timeout(80)
         await pg.wait_for_timeout(6500)
         st = await pg.evaluate("(()=>{const f=[...document.querySelectorAll('.n-pv iframe')];return {n:f.length,fresh:f[0]!==window.__f0,css:f[0]&&f[0].style.cssText}})()")
+        fr = [f for f in pg.frames if 'ownstub' in f.url or 'ln-yt' in f.url]
+        warm = await fr[-1].evaluate("window.__log||[]") if fr else []
         # the next trailer plays in the fresh page
         await pg.evaluate("ctrls.content.down()"); await pg.wait_for_timeout(300); await pg.evaluate("ctrls.content.down()")
         again = await plays()
+        print('warm-up on the fresh page:', warm)
         print('played', played, '| same page while playing:', same_mid, '| after quiet:', st, '| pages loaded:', len(loads), '| next plays:', again, '| errors:', errs)
         await b.close()
         if played < 31: raise AssertionError('could not play 31 trailers')
         if not same_mid: raise AssertionError('page swapped while trailers were playing')
         if st['n'] != 1 or not st['fresh'] or len(loads) < 2: raise AssertionError('trailer page was not renewed')
         if 'width' not in (st['css'] or ''): raise AssertionError('fresh page lost its place')
+        if warm[:3] != ['load:VID', 'pause', 'stop']: raise AssertionError('fresh page was not warmed (load up to the first picture, then stop)')
         if not again: raise AssertionError('no trailer after the renewal')
         if errs: raise AssertionError(errs)
         print('PASS')
