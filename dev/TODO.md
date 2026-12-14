@@ -114,7 +114,7 @@ Native Lampa N browsing app; Lampa + MODS's find the film out of sight; our play
 - ~~Lampa's "No network connection" notice over the N avatar~~ — was already restyled in 2.30 (dark pop-up at the bottom centre); checked in real Lampa 13 Dec (test r10).
 - Switch off unused Lampa extensions to lighten start-up and browsing (Tony's idea; on the TCL Logos and CUB Collections were switched off, no proven gain; Chromecast not done). The lampa.run `tmdbproxy.js` extension: Tony may switch it off.
 - Start-up: the TV is busy ~3.5 s after Lampa N opens.
-- Player: the "Next episode" card from the preview.
+- ~~Player: the "Next episode" card~~ — built in the Lampa N player (Watch credits / Next episode · 10 countdown); Tony confirmed it works (14 Dec).
 - Loader: confirm the start-up loader reaches every TV; maybe a GitHub Pages loader address.
 - For Tony by hand: listen once to a Russian trailer's sound; judge YouTube's small pause mark on tiles.
 - ~~Hour-long memory run~~ — done 13 Dec (Lampa) and 14 Dec (player, B5).
