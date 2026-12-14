@@ -44,11 +44,14 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v3.27, 14 Dec 2026, day) — read this first
+## State (v3.28, 14 Dec 2026, day) — read this first
 
 **The Chromecast loads Lampa N from GitHub now** (done 14 Dec morning): Lampa → Extensions has `https://aboaghi1989-creator.github.io/Lampa/loader-n.js` (the GitHub Pages copy of loader-n.js, updates within a minute of a push); the old Mac entry is deleted; checked with the Mac server off. Releasing = push to `main`, then restart Lampa (twice to be sure).
 - **Trying a build on the Chromecast without publishing it (3.27):** Lampa N Settings → About shows a "Test copy from the Mac" button when Dev mode is on (Settings → Watching → Dev mode; Tony had it Off: switch it back off when done). On = the loader first tries `http://192.168.1.12:18765/lampa-n.js` for 24 h at most (10 s, then GitHub as usual; a refused connection falls through at once). Serve it gzip-compressed (scratchpad gzsrv.py): uncompressed it did not arrive in 4 s while the TV starts; a test copy is never saved as the TV's stored copy. Serve trial builds from a scratch folder (`python3 -m http.server 18765` there), never the repo. Turn the button off when done.
 - About: reach it by Up, Left ×2 (avatar), OK, OK (Settings), Down ×7; to reach its buttons press OK on About, then Right.
+- **3.28:** with Clean trailers (Digital Digest) on, the trailer page holds YouTube back 4 s; a wanted YouTube trailer now makes it load YouTube at once (`post('yt')` in `OwnPlayer.load` / on `dready`). Start-up big picture trailer ~16.4 → ~15.1 s after the hero gets the focus (Chromecast, About). Test t77.
+- Tried 14 Dec, not kept (numbers in dev/TODO.md): trailer page started with Lampa N's screen; hero picture preload at start (does nothing since the picture store is off — left, no gain); smaller hero picture first at start-up. Start-up now waits mostly on a busy page for 1.0–1.6 s after the splash is told to go (home rows + Lampa + other extensions).
+- A/B on the TV: `pvab.sh tag A B B A` in the session scratchpad restarts Lampa per run with `srv/<X>.js` served by `gzsrv.py`, then screenshots About. Put the released lampa-n.js back in `srv/` after a run.
 
 ## State (v3.26, 14 Dec 2026, night)
 
