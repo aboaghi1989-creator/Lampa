@@ -44,7 +44,13 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v3.26, 14 Dec 2026, night) — read this first
+## State (v3.27, 14 Dec 2026, day) — read this first
+
+**The Chromecast loads Lampa N from GitHub now** (done 14 Dec morning): Lampa → Extensions has `https://aboaghi1989-creator.github.io/Lampa/loader-n.js` (the GitHub Pages copy of loader-n.js, updates within a minute of a push); the old Mac entry is deleted; checked with the Mac server off. Releasing = push to `main`, then restart Lampa (twice to be sure).
+- **Trying a build on the Chromecast without publishing it (3.27):** Lampa N Settings → About shows a "Test copy from the Mac" button when Dev mode is on (Settings → Watching → Dev mode; Tony had it Off: switch it back off when done). On = the loader first tries `http://192.168.1.12:18765/lampa-n.js` for 24 h at most (10 s, then GitHub as usual; a refused connection falls through at once). Serve it gzip-compressed (scratchpad gzsrv.py): uncompressed it did not arrive in 4 s while the TV starts; a test copy is never saved as the TV's stored copy. Serve trial builds from a scratch folder (`python3 -m http.server 18765` there), never the repo. Turn the button off when done.
+- About: reach it by Up, Left ×2 (avatar), OK, OK (Settings), Down ×7; to reach its buttons press OK on About, then Right.
+
+## State (v3.26, 14 Dec 2026, night)
 
 **FIRST tomorrow (Tony agreed): switch the Chromecast back to a GitHub loader.** It still loads Lampa N from this Mac (`http://192.168.1.12:18765/lampa-n.js`, my python http.server on port 18765 in the repo folder; if the Mac sleeps, the Chromecast opens Lampa without Lampa N). Steps, all through Lampa's own screens:
 1. Lampa N → avatar → Classic Lampa → Up to the top bar → Right ×2 to the gear → Settings → Down to **Extensions** → OK.

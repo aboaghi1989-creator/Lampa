@@ -1,6 +1,6 @@
 """Type on Lampa's own on-screen keyboard with adb arrow keys (it ignores `adb shell input text`).
 Usage: ANDROID_SERIAL=... python3 dev/tvkeyboard.py https://...   or tokens:  python3 dev/tvkeyboard.py 'BS*3' a b c
-'U' presses shift. State (current key) is kept in KBSTATE (default /tmp/kbstate.json): delete it when the keyboard
+'U' presses shift: it stays on (capitals) until 'U' is pressed again. 'ENT' presses Enter (adds the text): send it alone, as the last call. State (current key) is kept in KBSTATE (default /tmp/kbstate.json): delete it when the keyboard
 opens fresh (focus starts on '#+'). Route: left edge, up/down along it, then right. Check each batch with a screenshot."""
 import sys, subprocess, time, json, os
 # Lampa's on-screen keyboard (960-wide screenshot coordinates), main layer

@@ -85,7 +85,7 @@
         var test = !!TEST && i === 0;
         var x = new XMLHttpRequest();
         x.open('GET', url, true);
-        x.timeout = test ? 4000 : 10000;
+        x.timeout = 10000;
         x.onload = function () {
             var code = x.responseText || '';
             if (x.status === 200 && code.indexOf('Lampa N') >= 0) {
