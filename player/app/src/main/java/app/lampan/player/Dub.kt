@@ -26,6 +26,17 @@ object Dub {
         return short.isNotEmpty() && " $long ".contains(" $short ")
     }
 
+    /** The language a kept dub's name suggests, for players that kept only the name: a Russian voice-over or dub, or English. */
+    fun guessLang(name: String): String? {
+        val w = norm(name).split(' ')
+        if (w.any { it == "eng" || it == "english" || it.startsWith("англ") }) return "en"
+        if (w.any { it == "rus" || it == "mvo" || it == "dvo" || it == "avo" || it.startsWith("рус") || it.startsWith("дубл") } || Regex("[а-я]").containsMatchIn(norm(name))) return "ru"
+        return null
+    }
+
+    /** A track that is the same sound with commentary or signs for subtitles ("English 5.1 with subtitles"). */
+    fun withSubs(name: String): Boolean = Regex("with subtitles|с субтитрами|commentary|комментар", RegexOption.IGNORE_CASE).containsMatchIn(name)
+
     /** Ukrainian sound, by its name or its language code. */
     fun ukrainian(name: String, lang: String? = null): Boolean {
         val l = lang?.lowercase()

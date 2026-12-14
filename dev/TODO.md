@@ -91,7 +91,7 @@ Rule: pictures and rows never wait for the remote to rest.
 2. Sound output check / passthrough.
 3. ~~Honest Dev-mode info~~ — player 1.8 (14 Dec): the Dev card (and logcat "honest:") says what the TV really gets, the decoder, the screen's refresh rate, whether the sound is decoded here or sent to the TV as it is, pictures shown and lost. Chromecast: "Dolby Vision file 8 → on screen HDR10 (this TV has no Dolby Vision) · amlogic.hevc.decoder · screen 59.94 Hz · AC3 5.1 sent to the TV as it is".
 4. ~~Dolby Vision check~~ — 14 Dec: the Chromecast's screen setup reports HDR10/HLG/HDR10+ only (no Dolby Vision), so DV files play their HDR10 layer through the HEVC decoder (profile 8 fine; a profile 5 file would show wrong colours — the Dev card warns). The TCL plays real Dolby Vision (dvhe decoder, HDRType=4, seen 10 Dec).
-5. Reliability tests (long film, many opens/closes, internet drop).
+5. Reliability tests (long film, many opens/closes, internet drop). **14 Dec, Chromecast, 10 opens/closes of one episode (player 1.8):** no crash, 0 pictures lost in every run, Lampa 266–290 MB (level). Run 2: MODS's answered with an error → the engine went on by itself to a 4K H.264 source; runs 3–10 started in 3.8–4.4 s there. That fallback played **English** (the TV's language) instead of the series' Russian dub → **player 1.9** keeps the dub's language too and picks it when the exact dub is missing (seen: "Russian" chosen on that source). Still to do: long film, internet drop.
 6. Picture filter via Media3 effects (from EMBER Vision), strong TVs only.
 7. Format labels exactly like Netflix (4K box, Dolby Vision · Atmos), plus a TS box for cinema copies.
 Not doing: learnt skips, skip forward/back changes, advert skipping.

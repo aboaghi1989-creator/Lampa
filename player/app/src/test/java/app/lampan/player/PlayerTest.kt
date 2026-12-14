@@ -70,6 +70,13 @@ class PlayerTest {
         assertTrue(!Dub.same("NewStudio", "HDrezka"))
         assertTrue(!Dub.same("MVO 5.1", "DVO 5.1") || Dub.norm("MVO 5.1") == Dub.norm("DVO 5.1"))
     }
+    @Test fun keptDubLanguage() {
+        assertEquals("ru", Dub.guessLang("MVO [NewStudio] 5.1"))
+        assertEquals("ru", Dub.guessLang("Дубляж"))
+        assertEquals("en", Dub.guessLang("English 5.1"))
+        assertEquals(null, Dub.guessLang("Track 2"))
+        assertTrue(Dub.withSubs("English 5.1 with subtitles")); assertTrue(!Dub.withSubs("Russian"))
+    }
     @Test fun ukrainianSound() {
         assertTrue(Dub.ukrainian("Украинский · MVO"))
         assertTrue(Dub.ukrainian("ukr DVO [Postmodern]"))

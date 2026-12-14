@@ -44,13 +44,19 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v3.31 + player 1.7, 14 Dec 2026, midday) — read this first
+## State (v3.32 + player 1.8, 14 Dec 2026, afternoon) — read this first
+
+- Player 1.8: Dev card + logcat `honest:` line (`Honest.kt`): what the TV really gets, decoder, screen Hz, sound decoded here or sent on, pictures shown/lost. Read it with `adb logcat | grep "LampaNPlayer: honest"` (works with Dev mode off).
+- The Chromecast has no Dolby Vision on its screen setup (HDR10/HLG/HDR10+): DV files play their HDR10 layer. It offers 4K 23.976–60 Hz but plays at 59.94 Hz (B1: Tony decides).
+- 3.32: Settings → Watching → Lampa N player shows "1.N · Update" on the Chromecast too (version also from the player's last report).
+
+## State (v3.31 + player 1.7, 14 Dec 2026, midday)
 
 - 3.29 start-up rows, 3.30 Episodes & more lands on the playing episode, 3.31 + player 1.7 **same dub for a whole series** (Tony's rule): `sameDub`/`dubKey`/`isUkr` in seg_play, `GO.keepVoice(name, auto)`, Ukrainian sources last in `SRC.read` (`o.far` first in the sort), player `Dub.kt` + `sound()` in PlayerActivity (kept track per title, matched loosely; never a Ukrainian track while another exists; a series keeps what it plays).
 - Player releases: bump `player/VERSION`, `./gradlew :app:testDebugUnitTest :app:assembleRelease`, release `player-N` with asset `lampan-player.apk` (`gh release create`). It is signed with this Mac's debug key (same as 1.6; check with apksigner). TVs update through Lampa N Settings → Watching → Lampa N player (Tony does that).
 - Open: on the TCL, Episodes & more twice reopened the player by itself (11:22–11:23, 14 Dec); not seen on the Chromecast. Find it with Tony on the TCL.
 
-## State (v3.28, 14 Dec 2026, day) — read this first
+## State (v3.28, 14 Dec 2026, day)
 
 **The Chromecast loads Lampa N from GitHub now** (done 14 Dec morning): Lampa → Extensions has `https://aboaghi1989-creator.github.io/Lampa/loader-n.js` (the GitHub Pages copy of loader-n.js, updates within a minute of a push); the old Mac entry is deleted; checked with the Mac server off. Releasing = push to `main`, then restart Lampa (twice to be sure).
 - **Trying a build on the Chromecast without publishing it (3.27):** Lampa N Settings → About shows a "Test copy from the Mac" button when Dev mode is on (Settings → Watching → Dev mode; Tony had it Off: switch it back off when done). On = the loader first tries `http://192.168.1.12:18765/lampa-n.js` for 24 h at most (10 s, then GitHub as usual; a refused connection falls through at once). Serve it gzip-compressed (scratchpad gzsrv.py): uncompressed it did not arrive in 4 s while the TV starts; a test copy is never saved as the TV's stored copy. Serve trial builds from a scratch folder (`python3 -m http.server 18765` there), never the repo. Turn the button off when done.

@@ -728,7 +728,7 @@ class PlayerActivity : Activity() {
 
     private fun audio(): List<Choice> {
         val t = tracks(C.TRACK_TYPE_AUDIO)
-        return if (t.size < 2) emptyList() else t.map { (g, i, n) -> Choice(n, g.isTrackSelected(i)) { use(g, i, C.TRACK_TYPE_AUDIO); keep(":a", n) } }
+        return if (t.size < 2) emptyList() else t.map { (g, i, n) -> Choice(n, g.isTrackSelected(i)) { use(g, i, C.TRACK_TYPE_AUDIO); keepSound(g, i, n) } }
     }
     private fun voices() = if (film.voices.size < 2) emptyList() else film.voices.map { v -> Choice(v, v == film.voice) { if (v != film.voice) dub(v) } }
 
@@ -765,16 +765,23 @@ class PlayerActivity : Activity() {
     }
     /** The sound: the one kept for this title (the same dub under another name counts), never Ukrainian while there is
      *  another (Tony's rule), and a series keeps the sound it plays in for its next episodes. */
+    /** The sound chosen for this title: its name, and its language for files that don't have that exact dub. */
+    private fun keepSound(g: Tracks.Group, i: Int, n: String) { keep(":a", n); g.getTrackFormat(i).language?.takeIf { it != "und" }?.let { keep(":al", it.lowercase()) } }
     private fun sound(t: List<Triple<Tracks.Group, Int, String>>) {
         fun uk(x: Triple<Tracks.Group, Int, String>) = Dub.ukrainian(x.third, x.first.getTrackFormat(x.second).language)
+        fun lang(x: Triple<Tracks.Group, Int, String>) = x.first.getTrackFormat(x.second).language?.lowercase().orEmpty()
         val kept = if (film.key.isNotEmpty()) mem.getString(film.key + ":a", null) else null
+        val keptLang = kept?.let { mem.getString(film.key + ":al", null) ?: Dub.guessLang(it) }
         val on = t.firstOrNull { it.first.isTrackSelected(it.second) }
+        // the same dub, else (another source's file) the same language as that dub, else never Ukrainian while there is another
         var pick = kept?.let { n -> t.firstOrNull { it.third == n } ?: t.firstOrNull { Dub.same(it.third, n) } }
+        if (pick == null && keptLang != null && (on == null || !lang(on).startsWith(keptLang)))
+            pick = t.firstOrNull { !uk(it) && lang(it).startsWith(keptLang) && !Dub.withSubs(it.third) } ?: t.firstOrNull { !uk(it) && lang(it).startsWith(keptLang) }
         if (pick == null && (on == null || uk(on)))
-            pick = film.languages.firstNotNullOfOrNull { l -> t.firstOrNull { !uk(it) && it.first.getTrackFormat(it.second).language?.lowercase()?.startsWith(l) == true } } ?: t.firstOrNull { !uk(it) }
-        if (pick != null && pick !== on) { use(pick.first, pick.second, C.TRACK_TYPE_AUDIO); if (on != null && uk(on)) Log.i(TAG, "sound: not the Ukrainian track") }
+            pick = film.languages.firstNotNullOfOrNull { l -> t.firstOrNull { !uk(it) && lang(it).startsWith(l) } } ?: t.firstOrNull { !uk(it) }
+        if (pick != null && pick !== on) { use(pick.first, pick.second, C.TRACK_TYPE_AUDIO); Log.i(TAG, if (on != null && uk(on)) "sound: not the Ukrainian track" else "sound: the series' own dub or its language") }
         val now = pick ?: on
-        if (kept == null && film.season > 0 && t.size > 1 && now != null && !uk(now)) keep(":a", now.third)
+        if (kept == null && film.season > 0 && t.size > 1 && now != null && !uk(now)) keepSound(now.first, now.second, now.third)
     }
     /** Does a subtitle's name say it is in this language ("English", "Английский", "eng", "Русские"…)? */
     private fun subIs(name: String, lang: String): Boolean {
