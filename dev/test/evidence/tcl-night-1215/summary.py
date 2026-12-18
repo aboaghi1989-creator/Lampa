@@ -2,7 +2,7 @@
 import csv, sys, statistics as st
 rows = [r for r in csv.DictReader(open(sys.argv[1]))]
 use = [r for r in rows if r['took_test_copy'] == 'yes'] or rows
-vs = sorted({r['version'] for r in use}, key=int); steps = ['details', 'down12', 'right15', 'left15']
+vs = sorted({r['version'] for r in use}, key=lambda v: (not v.isdigit(), int(v) if v.isdigit() else 0, v)); steps = ['details', 'down12', 'right15', 'left15']
 def med(v, s, k):
     x = [float(r[k]) for r in use if r['version'] == v and r['step'] == s and r[k] not in ('', None)]
     return st.median(x) if x else float('nan')
