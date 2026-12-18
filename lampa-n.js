@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.33
+ * Lampa N v3.34
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.33';
+    var VERSION = '3.34';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -3945,7 +3945,9 @@
         PIC.get(u, function (x) {
             var im = new Image();
             im.onload = function () {
+                var t0 = window.performance.now();
                 afterImageDecode(im, function () {
+                    speedAdd(window.performance.now() - t0);
                     delete SHARP.busy[u];
                     SHARP.ok[u] = im; SHARP.keys.push(u);
                     // a few unpacked pictures only (2 GB TVs)
@@ -3986,6 +3988,30 @@
             while (it && it.parentNode !== t) it = it.parentNode;
             if (it && it.n_data) sharpWarm(it.n_data);
         });
+    }
+
+    // How fast this TV unpacks a picture. The fetch-ahead above made moving along a row slower on the TCL (measured
+    // 15-18 Dec: 15x Right, 1 frame in 20 slower than 77 ms with it, 53 ms without; the Chromecast is fine). Unpacking
+    // one wide picture took the TCL 122 ms (middle of 40), the Chromecast 36 ms. The TV times its own first 12, keeps the
+    // middle one for 7 days, then times again. Over 80 ms counts as slow: a slow TV fetches ahead only the tile on the
+    // right, and only once the remote has rested; a fast one (the Chromecast) keeps everything as before.
+    var SPEED = { dec: [], ms: 0, n: 0 };
+    try { (function (s) { if (s && s.ms > 0 && Date.now() - s.t < 7 * 86400000) { SPEED.ms = s.ms; SPEED.n = s.n || 0; } })(JSON.parse(localStorage.getItem('ln_unpack') || 'null')); } catch (e) {}
+    var SLOW_MS = 80;
+    function slowTv() { return SPEED.ms > SLOW_MS; }
+    function speedAdd(ms) {
+        if (SPEED.ms) return;
+        SPEED.dec.push(Math.round(ms));
+        if (SPEED.dec.length < 12) return;
+        var a = SPEED.dec.slice().sort(function (x, y) { return x - y; });
+        SPEED.ms = a[Math.floor(a.length / 2)]; SPEED.n = a.length;
+        try { localStorage.setItem('ln_unpack', JSON.stringify({ ms: SPEED.ms, n: SPEED.n, t: Date.now() })); } catch (e) {}
+    }
+    function sharpNext(el) {
+        var track = el && el.parentNode;
+        if (!track || !track.children) return;
+        var items = track.children, i = Array.prototype.indexOf.call(items, el);
+        if (items[i + 1] && items[i + 1].n_data) sharpWarm(items[i + 1].n_data);
     }
 
     function startTile(el, d) {
@@ -4034,7 +4060,8 @@
             if (name && !name.n_logo) { name.n_logo = true; putLogo(name, d); }
             if (bd && !bd.n_clean) cleanArt(bd, d, 'w780');
             prefetchAround(el);
-            sharpAround(el);
+            if (!slowTv()) sharpAround(el);
+            else { clearTimeout(NAPP.warmT); NAPP.warmT = setTimeout(function () { if (NAPP.focusEl === el) sharpNext(el); }, 450); }
             artFor(d, function (logo, clean, big) { PIC.keep(big); });
             if (!bool(field('ln_expand_trailer'))) return;
             // inside a details page its own trailer plays; a second video at once crashes some TVs (TCL)
@@ -5042,7 +5069,8 @@
                         return esc(x.w) + ' ' + (x.look / 1000).toFixed(1) + '/' + ((x.sent || 0) / 1000).toFixed(1) + '/' + (x.play / 1000).toFixed(1) + '/' + (x.shown / 1000).toFixed(1) + ' s' + (x.q ? ' ' + esc(String(x.q).replace('hd', '').replace('large', '480').replace('medium', '360')) : '');
                     }).join(' \u00b7 ') + '</p>' : '') +
                     (LNT.play ? '<p class="n-set__tm">' + esc(L('\u041f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0439 \u0444\u0438\u043b\u044c\u043c', 'Last film')) + ': ' + esc([LNT.play.src, LNT.play.how, LNT.play.fmt, LNT.play.ms ? (LNT.play.ms / 1000).toFixed(1) + ' s' : '', (LNT.play.t || []).join(' / '), (LNT.play.srcs || []).join(' \u2192 '), LNT.play.fa ? L('\u043f\u043e\u0442\u0435\u0440\u044f\u043d\u043e \u043a\u0430\u0434\u0440\u043e\u0432 ', 'pictures lost ') + (100 * LNT.play.fd / LNT.play.fa).toFixed(1) + '% / ' + LNT.play.fa : '', LNT.play.err].filter(Boolean).join(' \u00b7 ')) + '</p>' : '') +
-                    '<p class="n-set__tm">' + esc(L('\u041a\u0430\u0440\u0442\u0438\u043d\u043a\u0438 \u043d\u0430 \u0422\u0412', 'Pictures kept on the TV')) + ': ' + esc(PIC.info()) + '</p>';
+                    '<p class="n-set__tm">' + esc(L('\u041a\u0430\u0440\u0442\u0438\u043d\u043a\u0438 \u043d\u0430 \u0422\u0412', 'Pictures kept on the TV')) + ': ' + esc(PIC.info()) + '</p>' +
+                    (bool(field('ln_dev')) ? '<p class="n-set__tm">' + esc(L('\u0420\u0430\u0441\u043f\u0430\u043a\u043e\u0432\u043a\u0430 \u043a\u0430\u0440\u0442\u0438\u043d\u043a\u0438', 'Picture unpacking')) + ': ' + (SPEED.ms ? SPEED.ms + ' ms (' + SPEED.n + ') \u00b7 ' + (slowTv() ? L('\u043c\u0435\u0434\u043b\u0435\u043d\u043d\u044b\u0439 \u0422\u0412: \u043f\u043e\u0434\u0433\u043e\u0442\u043e\u0432\u043a\u0430 \u0442\u043e\u043b\u044c\u043a\u043e \u043f\u043b\u0438\u0442\u043a\u0438 \u0441\u043f\u0440\u0430\u0432\u0430', 'slow TV: only the tile on the right is prepared') : L('\u0431\u044b\u0441\u0442\u0440\u044b\u0439 \u0422\u0412', 'fast TV')) : L('\u043c\u0435\u0440\u044f\u0435\u0442\u0441\u044f', 'measuring') + ' ' + SPEED.dec.length + '/12') + '</p>' : '');
                 var all = $('<div class="n-btn n-f">' + esc(L('\u0412\u0441\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 Lampa', 'All Lampa settings')) + '</div>');
                 all.on('n:enter', function () { try { Lampa.Controller.toggle('settings'); } catch (e) {} });
                 var cl = $('<div class="n-btn n-f">' + esc(L('\u041a\u043b\u0430\u0441\u0441\u0438\u0447\u0435\u0441\u043a\u0430\u044f Lampa', 'Classic Lampa')) + '</div>');
