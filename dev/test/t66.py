@@ -65,7 +65,8 @@ async def main():
             raise AssertionError('Tile hid its artwork before playback time advanced')
 
         await bridge.evaluate("window.__fakeYT.advance(3.4)")
-        await page.wait_for_function("document.querySelector('.n-row.is-act .n-tile.is-f').classList.contains('is-play')", timeout=2500)
+        # 3.36: a YouTube trailer stays hidden 2.8 s after its picture starts (YouTube's pause mark, t81)
+        await page.wait_for_function("document.querySelector('.n-row.is-act .n-tile.is-f').classList.contains('is-play')", timeout=4500)
         shown = await page.evaluate("""()=>({
           playing:document.querySelector('.n-row.is-act .n-tile.is-f').classList.contains('is-play')
         })""")

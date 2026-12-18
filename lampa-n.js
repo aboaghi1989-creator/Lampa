@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.35
+ * Lampa N v3.36
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.35';
+    var VERSION = '3.36';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -621,11 +621,63 @@
         });
     }
 
+    /* Reels (YouTube Shorts, vertical videos) are never trailers (Tony, 18 Dec 2026). TMDB lists dozens of a film's
+       official reels as "Teaser", some even as "Trailer" ("Official Vertical Trailer"): 6-30 per big 2025 film.
+       YouTube keeps a tall cover picture (oar2.jpg, 1080x1920) only for a vertical video; a normal video has none
+       (a 1 KB "not found") or a wide one. Each video is checked once and remembered (localStorage ln_reel); the
+       picture is only downloaded, never drawn. */
+    function reelName(n) { return /vertical|\bshorts?\b|#short|\u0432\u0435\u0440\u0442\u0438\u043a\u0430\u043b/i.test(String(n || '')); }
+    var REEL = null;
+    function reelMem() {
+        if (!REEL) { try { REEL = JSON.parse(localStorage.getItem('ln_reel') || '{}') || {}; } catch (e) { REEL = {}; } }
+        return REEL;
+    }
+    function reelSave() {
+        clearTimeout(reelSave.t);
+        reelSave.t = setTimeout(function () {
+            var m = reelMem(), k = Object.keys(m);
+            if (k.length > 800) k.slice(0, k.length - 600).forEach(function (x) { delete m[x]; });
+            try { localStorage.setItem('ln_reel', JSON.stringify(m)); } catch (e) {}
+        }, 3000);
+    }
+    function isReel(key, cb) {
+        var m = reelMem();
+        if (!key || /^dd:/.test(key)) return cb(false);
+        if (m[key] !== undefined) return cb(m[key] === 1);
+        var im = new Image(), over = false;
+        function fin(r, keep) {
+            if (over) return;
+            over = true; im.onload = im.onerror = null;
+            if (keep) { m[key] = r ? 1 : 0; reelSave(); }
+            cb(r);
+        }
+        im.onload = function () { fin(im.naturalHeight > im.naturalWidth, true); };
+        im.onerror = function () { fin(false, true); };
+        setTimeout(function () { fin(false, false); }, 4000);
+        im.src = 'https://i.ytimg.com/vi/' + key + '/oar2.jpg';
+    }
+    // a picked trailer and its back-ups with the reels taken out (null when nothing but reels was found)
+    function unreel(v, cb) {
+        if (!v || !v.key) return cb(v || null);
+        var all = [v].concat(v.alts || []), left = all.length, bad = {};
+        all.forEach(function (x) {
+            isReel(x && x.key, function (r) {
+                if (r) bad[x.key] = 1;
+                if (--left) return;
+                var ok = all.filter(function (y) { return y && y.key && !bad[y.key]; });
+                if (!ok.length) return cb(null);
+                ok[0].alts = ok.slice(1);
+                cb(ok[0]);
+            });
+        });
+    }
+
     function pickTrailer(videos) {
         var list = (videos && videos.results) ? videos.results.slice() : [];
 
+        var reels = reelMem();
         list = list.filter(function (v) {
-            return v && v.key && (v.site === undefined || v.site === 'YouTube' || v.youtube === true);
+            return v && v.key && (v.site === undefined || v.site === 'YouTube' || v.youtube === true) && !reelName(v.name) && reels[v.key] !== 1;
         });
         if (!list.length) return null;
 
@@ -649,6 +701,11 @@
             var n = String(v.name || '').toLowerCase();
             if (mine !== 'en' && /\u0434\u0443\u0431\u043b|dub/.test(n)) s += 20;
             if (/\u0441\u0443\u0431\u0442\u0438\u0442\u0440|subtit/.test(n)) s -= 60;
+            // the real trailer before what TMDB files next to it (18 Dec: the newest "Trailer" of Superman and Minecraft
+            // was the sign-language one, with a signer in a corner; adverts like "Tickets on sale" came next)
+            if (/sign language|\basl\b|audio descri|descriptive/.test(n)) s -= 150;
+            if (/ticket|on sale|stream(ing)? on|at home|own (it )?(now|today|on)|rent|available now|in (cinemas|theaters|theatres)|now playing|review|reaction|\bbts\b|behind|featurette|clip|\bspot\b|interview|recap|\u0431\u0438\u043b\u0435\u0442|\u043e\u0431\u0437\u043e\u0440|\u0440\u0435\u0430\u043a\u0446/.test(n)) s -= 80;
+            if (/(official|final|main) (trailer|teaser)|^(trailer|teaser)( ?#?\d)?$|\u043e\u0444\u0438\u0446\u0438\u0430\u043b\u044c\u043d\u044b\u0439 \u0442\u0440\u0435\u0439\u043b\u0435\u0440/.test(n)) s += 15;
             return s;
         }
 
@@ -1300,7 +1357,7 @@
     function processCard(root, videos, object, how) {
         if (object) object.ln_done = true;
         decorateCard(root, object);
-        withLangTrailers(videos, object, function (all, info) { processCardWith(root, all, object, how, info); });
+        withLangTrailers(videos, object, function (all, info) { unreel(pickTrailer(all), function (v) { processCardWith(root, { results: v ? [v].concat(v.alts) : [] }, object, how, info); }); });
     }
 
     function processCardWith(root, videos, object, how, info) {
@@ -1597,8 +1654,7 @@
             var data = card.card_data;
             var obj = { id: data.id, method: data.name || data.first_air_date ? 'tv' : 'movie', card: data };
             var self = this;
-            withLangTrailers(null, obj, function (all) {
-                var v = pickTrailer(all);
+            withLangTrailers(null, obj, function (all) { unreel(pickTrailer(all), function (v) {
                 if (!v || self.card !== card) return;
                 var view = card.querySelector('.card__view');
                 if (!view) return;
@@ -1610,7 +1666,7 @@
                 box.appendChild(f);
                 view.appendChild(box);
                 self.el = box; self.frame = f;
-            });
+            }); });
         },
 
         onMessage: function (msg) {
@@ -2035,16 +2091,15 @@
             var d = card.card_data;
             var obj = { id: d.id, method: isTv(d) ? 'tv' : 'movie', card: d };
             var self = this;
-            withLangTrailers(null, obj, function (all) {
+            withLangTrailers(null, obj, function (all) { unreel(pickTrailer(all), function (v) {
                 if (card !== self.card || !self.box) return;
-                var v = pickTrailer(all);
                 if (!v) return;
                 self.id = 'lntx_' + Math.random().toString(36).slice(2);
                 var f = YT.make(v.key, self.id, { muted: true });
                 if (f.getAttribute('data-direct') !== '1') f.src = f.src.replace('autoplay=0', 'autoplay=1').replace('mute=0', 'mute=1');
                 holder.appendChild(f);
                 self.frame = f;
-            });
+            }); });
         },
 
         onMessage: function (msg) {
@@ -3253,7 +3308,7 @@
         var c = NAPP.tr[mk];
         if (c && c.done) return cb(c.v);
         if (c) { c.wait.push(cb); return; }
-        var sid = 'v4:' + mk, old = trStore()[sid];
+        var sid = 'v5:' + mk, old = trStore()[sid];
         // an answer in another language than the one wanted (none was found then) is asked again after a day
         if (old && old.v && Date.now() - old.t < (old.o ? 86400000 : 7 * 86400000)) { NAPP.tr[mk] = { done: true, v: old.v, wait: [] }; return cb(old.v); }
         c = NAPP.tr[mk] = { done: false, v: null, wait: [cb] };
@@ -3272,12 +3327,13 @@
             }
             done(v);
         }
-        function done(v) {
+        // reels are taken out first (see unreel in base.js): a title whose best "trailer" was a reel gets its next one
+        function done(v0) { unreel(v0, function (v) {
             if (v && v.key) trRemember(sid, v, wantedLang() !== 'en' && v.iso_639_1 !== wantedLang());
             c.done = true; c.v = v || null;
             var w = c.wait; c.wait = [];
             w.forEach(function (f) { try { f(c.v); } catch (e) {} });
-        }
+        }); }
         var lang = wantedLang();
         tmdb((isTv(d) ? 'tv/' : 'movie/') + d.id + '/videos?include_video_language=' + lang + ',en,null', function (j) {
             var res = (j && j.results) || [];
@@ -3407,6 +3463,7 @@
 
     /* \u2500\u2500 one light player that stays loaded and only swaps videos \u2500\u2500 */
 
+    var MARK_MS = 2800; // how long YouTube's pause mark stays after a trailer's picture starts (see OwnPlayer.onMsg)
     function OwnPlayer(id) {
         this.id = id; this.ready = false; this.ok = null; this.key = ''; this.cb = null; this.alts = []; this.frameGate = false;
     }
@@ -3482,7 +3539,7 @@
         this.alts = (video.alts || []).slice();
         this.opt = opt;
         this.cb = cb;
-        this.playing = false;
+        this.playing = false; this.stalled = false;
         this.prepared = false;
         if (!this.ready && !(this.vurl && this.dready)) {
             this.pending = true;
@@ -3506,7 +3563,7 @@
     OwnPlayer.prototype.send = function () {
         var me = this, key = this.key;
         clearTimeout(this.stopT); this.stopT = 0;
-        this.playing = false;
+        this.playing = false; this.stalled = false;
         this.sentAt = Date.now();
         // the warm-up is not one of the RENEW videos (it would start another renewal by itself)
         if (!(this.opt && this.opt.warm)) { this.loads = (this.loads || 0) + 1; if (!this.vurl) this.lastKey = key; }
@@ -3526,7 +3583,7 @@
     };
     OwnPlayer.prototype.stop = function (quiet, later) {
         clearTimeout(this.wait);
-        clearTimeout(this.reveal);
+        clearTimeout(this.reveal); this.reveal = 0; this.stalled = false;
         if (this.key || this.stopT) {
             clearTimeout(this.stopT); this.stopT = 0;
             // later: the remote is moving on from a trailer that is still loading (not shown yet). YouTube's stop runs
@@ -3579,15 +3636,24 @@
                 // the crop already hides YouTube's title bar; a plain video shows at once
                 clearTimeout(this.reveal);
                 this.show = function () {
+                    me.reveal = 0; me.stalled = false;
                     if (me.key !== key || !me.cb) return;
                     // sound starts with the picture, not over the still before it
                     if (vol > 0) me.post('unmute', { volume: vol });
                     me.cb(true);
                     if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what + (me.vurl ? ' DD' : ''), look: (me.opt && me.opt.tl) || 0, sent: me.sentAt && t0 ? Math.max(0, me.sentAt - t0) : 0, play: tPlay, shown: Date.now() - t0, key: key, q: d.q || '' }]).slice(-10); }
-                // YouTube draws a pause mark in the middle for ~3 s after a start: tiny on a tile, plain to see on the
-                // big home picture or a details page, so those keep their picture until it is gone
                 };
-                this.reveal = setTimeout(this.show, this.vurl ? 60 : (what === 'tile' || what === 'full' ? (this.frameGate ? 100 : 1700) : 2800));
+                // YouTube draws its pause mark (a round "||" button) in the middle from the moment the picture moves, for
+                // ~2.4 s on a good line (measured 18 Dec) and longer while it buffers. Tony: never show it. Every YouTube
+                // trailer (tile, home picture, details, full screen) keeps its picture until the mark is gone; the wait
+                // starts again if YouTube buffers meanwhile. The hidden seconds are also YouTube's soft start (480p/720p).
+                // A plain video (Digital Digest) has no mark and shows at once.
+                this.reveal = setTimeout(this.show, this.vurl ? 60 : MARK_MS);
+            } else if (d.state === 3 && this.playing && this.reveal && !this.vurl) {
+                clearTimeout(this.reveal); this.reveal = 0; this.stalled = true;
+            } else if (d.state === 1 && this.playing && this.stalled) {
+                this.stalled = false; clearTimeout(this.reveal); this.since = Date.now();
+                this.reveal = setTimeout(this.show, MARK_MS);
             }
             if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
         }
@@ -3768,7 +3834,7 @@
             this.el.style.transition = '';
             if (!this.p.playing) return; // still loading: it shows itself when it plays
             // a tile shows YouTube's trailer early, with the small pause mark: full screen waits until the mark is gone
-            var left = this.p.vurl ? 60 : Math.max(60, 2800 - (Date.now() - (this.p.since || 0)));
+            var left = this.p.vurl ? 60 : Math.max(60, MARK_MS - (Date.now() - (this.p.since || 0)));
             clearTimeout(this.p.reveal);
             this.p.reveal = setTimeout(on ? function () { if (me.owner === owner && me.p.cb && me.p.playing) me.p.cb(true); } : this.p.show, left);
         },

@@ -59,7 +59,7 @@
         var c = NAPP.tr[mk];
         if (c && c.done) return cb(c.v);
         if (c) { c.wait.push(cb); return; }
-        var sid = 'v4:' + mk, old = trStore()[sid];
+        var sid = 'v5:' + mk, old = trStore()[sid];
         // an answer in another language than the one wanted (none was found then) is asked again after a day
         if (old && old.v && Date.now() - old.t < (old.o ? 86400000 : 7 * 86400000)) { NAPP.tr[mk] = { done: true, v: old.v, wait: [] }; return cb(old.v); }
         c = NAPP.tr[mk] = { done: false, v: null, wait: [cb] };
@@ -78,12 +78,13 @@
             }
             done(v);
         }
-        function done(v) {
+        // reels are taken out first (see unreel in base.js): a title whose best "trailer" was a reel gets its next one
+        function done(v0) { unreel(v0, function (v) {
             if (v && v.key) trRemember(sid, v, wantedLang() !== 'en' && v.iso_639_1 !== wantedLang());
             c.done = true; c.v = v || null;
             var w = c.wait; c.wait = [];
             w.forEach(function (f) { try { f(c.v); } catch (e) {} });
-        }
+        }); }
         var lang = wantedLang();
         tmdb((isTv(d) ? 'tv/' : 'movie/') + d.id + '/videos?include_video_language=' + lang + ',en,null', function (j) {
             var res = (j && j.results) || [];
@@ -213,6 +214,7 @@
 
     /* ── one light player that stays loaded and only swaps videos ── */
 
+    var MARK_MS = 2800; // how long YouTube's pause mark stays after a trailer's picture starts (see OwnPlayer.onMsg)
     function OwnPlayer(id) {
         this.id = id; this.ready = false; this.ok = null; this.key = ''; this.cb = null; this.alts = []; this.frameGate = false;
     }
@@ -288,7 +290,7 @@
         this.alts = (video.alts || []).slice();
         this.opt = opt;
         this.cb = cb;
-        this.playing = false;
+        this.playing = false; this.stalled = false;
         this.prepared = false;
         if (!this.ready && !(this.vurl && this.dready)) {
             this.pending = true;
@@ -312,7 +314,7 @@
     OwnPlayer.prototype.send = function () {
         var me = this, key = this.key;
         clearTimeout(this.stopT); this.stopT = 0;
-        this.playing = false;
+        this.playing = false; this.stalled = false;
         this.sentAt = Date.now();
         // the warm-up is not one of the RENEW videos (it would start another renewal by itself)
         if (!(this.opt && this.opt.warm)) { this.loads = (this.loads || 0) + 1; if (!this.vurl) this.lastKey = key; }
@@ -332,7 +334,7 @@
     };
     OwnPlayer.prototype.stop = function (quiet, later) {
         clearTimeout(this.wait);
-        clearTimeout(this.reveal);
+        clearTimeout(this.reveal); this.reveal = 0; this.stalled = false;
         if (this.key || this.stopT) {
             clearTimeout(this.stopT); this.stopT = 0;
             // later: the remote is moving on from a trailer that is still loading (not shown yet). YouTube's stop runs
@@ -385,15 +387,24 @@
                 // the crop already hides YouTube's title bar; a plain video shows at once
                 clearTimeout(this.reveal);
                 this.show = function () {
+                    me.reveal = 0; me.stalled = false;
                     if (me.key !== key || !me.cb) return;
                     // sound starts with the picture, not over the still before it
                     if (vol > 0) me.post('unmute', { volume: vol });
                     me.cb(true);
                     if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what + (me.vurl ? ' DD' : ''), look: (me.opt && me.opt.tl) || 0, sent: me.sentAt && t0 ? Math.max(0, me.sentAt - t0) : 0, play: tPlay, shown: Date.now() - t0, key: key, q: d.q || '' }]).slice(-10); }
-                // YouTube draws a pause mark in the middle for ~3 s after a start: tiny on a tile, plain to see on the
-                // big home picture or a details page, so those keep their picture until it is gone
                 };
-                this.reveal = setTimeout(this.show, this.vurl ? 60 : (what === 'tile' || what === 'full' ? (this.frameGate ? 100 : 1700) : 2800));
+                // YouTube draws its pause mark (a round "||" button) in the middle from the moment the picture moves, for
+                // ~2.4 s on a good line (measured 18 Dec) and longer while it buffers. Tony: never show it. Every YouTube
+                // trailer (tile, home picture, details, full screen) keeps its picture until the mark is gone; the wait
+                // starts again if YouTube buffers meanwhile. The hidden seconds are also YouTube's soft start (480p/720p).
+                // A plain video (Digital Digest) has no mark and shows at once.
+                this.reveal = setTimeout(this.show, this.vurl ? 60 : MARK_MS);
+            } else if (d.state === 3 && this.playing && this.reveal && !this.vurl) {
+                clearTimeout(this.reveal); this.reveal = 0; this.stalled = true;
+            } else if (d.state === 1 && this.playing && this.stalled) {
+                this.stalled = false; clearTimeout(this.reveal); this.since = Date.now();
+                this.reveal = setTimeout(this.show, MARK_MS);
             }
             if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
         }
@@ -574,7 +585,7 @@
             this.el.style.transition = '';
             if (!this.p.playing) return; // still loading: it shows itself when it plays
             // a tile shows YouTube's trailer early, with the small pause mark: full screen waits until the mark is gone
-            var left = this.p.vurl ? 60 : Math.max(60, 2800 - (Date.now() - (this.p.since || 0)));
+            var left = this.p.vurl ? 60 : Math.max(60, MARK_MS - (Date.now() - (this.p.since || 0)));
             clearTimeout(this.p.reveal);
             this.p.reveal = setTimeout(on ? function () { if (me.owner === owner && me.p.cb && me.p.playing) me.p.cb(true); } : this.p.show, left);
         },

@@ -44,7 +44,13 @@ Read this first. It carries everything from the earlier chat so work continues w
 
 Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz — artboards Main, Browse, Details, Rail, Search, NewPopular, MyList, Movies, Player, Settings, Profiles, Screensaver, TileMotion, Badges, **MODS** and **MODSVoice** (approved by Tony, he adjusted MODS slightly), **Torrents**. Look: black, Manrope, Netflix red #e50914, white focus, pill buttons.
 
-## State (v3.35 + player 1.12, 18 Dec 2026) — read this first
+## State (v3.36 + player 1.12, 18 Dec 2026, night) — read this first
+
+- **3.36: trailers.** Never a reel (YouTube Shorts / vertical video): TMDB lists dozens of official reels per big film as Teaser, some as Trailer; `pickTrailer` drops vertical/shorts names and `unreel` (base.js) checks each picked trailer and back-up once by YouTube's tall cover picture (`i.ytimg.com/vi/<id>/oar2.jpg` 1080x1920 = reel; remembered in `ln_reel`). Real trailers rank above sign-language versions, adverts and clips. Remembered trailer answers are `v5:` now. Every YouTube trailer (tiles and full screen too) stays behind its picture for `MARK_MS` 2.8 s after it starts, again after buffering, so YouTube's round pause mark is never seen (tiles appear ~2.7 s later than in 3.35; Tony to judge). Tests t80, t81. Details and measurements: dev/TODO.md, "Now (Tony, 18 Dec evening): trailers".
+- YouTube ignores the asked quality; it starts at 480p/720p and reaches 1080p after ~6 s (Mac). YouTube Movies' trailers are the same official uploads; they feel better because the YouTube app plays natively (option: full-screen Trailer → YouTube app, Tony's choice).
+- After publishing 3.35: Chromecast Test copy + Dev mode Off (done, it was asleep afterwards); **TCL Test copy Off, Dev mode still On** (Tony was watching; switch it off: Settings → Просмотр → last row) and restart Lampa on both TVs.
+
+## State (v3.35 + player 1.12, 18 Dec 2026)
 
 - **3.35: smoother remote on both TVs** (Tony's "beautiful smooth motions"; numbers and method in dev/TODO.md, "Next (Tony, 18 Dec)"). Measured with Perfetto traces of Lampa's web view (scratchpad `tclab/motionrun3.sh`, `tools/motion2.py`: key → first frame after the commit that follows our focusPaint).
   - Catalogue (seg_cat `catFocus`/`catLater`/`catWetOnly`): what can be seen is drawn at once (the focused row's titles 2 before … 10 after; rows ±4 if the later pass hasn't reached them); the rest (wider row window, rows coming near, far rows giving pictures back) runs at most once every 0.25 s and never waits for the remote to rest (3.04 lesson).
@@ -54,7 +60,6 @@ Canvas "Lampa N — preview": https://claude.ai/artifact/8mYdaMqgnSjik7Lhv69PCz 
 - Measured on the TVs, final round against 3.34 (2 runs each, pooled; see TODO.md): Down answer TCL 325 → 211 ms (slowest 555 → 389), Chromecast 279 → 216 ms; Right TCL 171 → 144, Chromecast 109 → 105; top menu unchanged. Mac 27/27 + t79, design SAME.
 - **Tony after trying it (18 Dec): "fast, it works better", but not smooth yet: the pictures / UI look like they are breaking, "no motions at all of smoothness". A much bigger investigation of smoothness is planned for 19 Dec** (what the eye sees: pictures popping in, rows jumping, motion between positions; not only answer times). The tabs pill is part of it: it animates left/width on the page's thread (TCL frames uneven, median 23 ms with many 33 ms gaps; Chromecast mostly 17 ms).
 - A few TCL presses stall 1–2 s with nothing traced on the page's thread (inside Lampa's and YouTube's code too, 3.34 as well): the 2 GB TV itself.
-- Next (Tony, 18 Dec evening): trailers — never use reels (YouTube Shorts) as trailers, check every trailer source works, better trailer quality, see whether YouTube Movies' own trailers can be used, remove the round pause button YouTube draws over a starting trailer; tell Tony if a key or service would help.
 
 ## State (v3.34 + player 1.12, 18 Dec 2026)
 

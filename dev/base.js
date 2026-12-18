@@ -621,11 +621,63 @@
         });
     }
 
+    /* Reels (YouTube Shorts, vertical videos) are never trailers (Tony, 18 Dec 2026). TMDB lists dozens of a film's
+       official reels as "Teaser", some even as "Trailer" ("Official Vertical Trailer"): 6-30 per big 2025 film.
+       YouTube keeps a tall cover picture (oar2.jpg, 1080x1920) only for a vertical video; a normal video has none
+       (a 1 KB "not found") or a wide one. Each video is checked once and remembered (localStorage ln_reel); the
+       picture is only downloaded, never drawn. */
+    function reelName(n) { return /vertical|\bshorts?\b|#short|\u0432\u0435\u0440\u0442\u0438\u043a\u0430\u043b/i.test(String(n || '')); }
+    var REEL = null;
+    function reelMem() {
+        if (!REEL) { try { REEL = JSON.parse(localStorage.getItem('ln_reel') || '{}') || {}; } catch (e) { REEL = {}; } }
+        return REEL;
+    }
+    function reelSave() {
+        clearTimeout(reelSave.t);
+        reelSave.t = setTimeout(function () {
+            var m = reelMem(), k = Object.keys(m);
+            if (k.length > 800) k.slice(0, k.length - 600).forEach(function (x) { delete m[x]; });
+            try { localStorage.setItem('ln_reel', JSON.stringify(m)); } catch (e) {}
+        }, 3000);
+    }
+    function isReel(key, cb) {
+        var m = reelMem();
+        if (!key || /^dd:/.test(key)) return cb(false);
+        if (m[key] !== undefined) return cb(m[key] === 1);
+        var im = new Image(), over = false;
+        function fin(r, keep) {
+            if (over) return;
+            over = true; im.onload = im.onerror = null;
+            if (keep) { m[key] = r ? 1 : 0; reelSave(); }
+            cb(r);
+        }
+        im.onload = function () { fin(im.naturalHeight > im.naturalWidth, true); };
+        im.onerror = function () { fin(false, true); };
+        setTimeout(function () { fin(false, false); }, 4000);
+        im.src = 'https://i.ytimg.com/vi/' + key + '/oar2.jpg';
+    }
+    // a picked trailer and its back-ups with the reels taken out (null when nothing but reels was found)
+    function unreel(v, cb) {
+        if (!v || !v.key) return cb(v || null);
+        var all = [v].concat(v.alts || []), left = all.length, bad = {};
+        all.forEach(function (x) {
+            isReel(x && x.key, function (r) {
+                if (r) bad[x.key] = 1;
+                if (--left) return;
+                var ok = all.filter(function (y) { return y && y.key && !bad[y.key]; });
+                if (!ok.length) return cb(null);
+                ok[0].alts = ok.slice(1);
+                cb(ok[0]);
+            });
+        });
+    }
+
     function pickTrailer(videos) {
         var list = (videos && videos.results) ? videos.results.slice() : [];
 
+        var reels = reelMem();
         list = list.filter(function (v) {
-            return v && v.key && (v.site === undefined || v.site === 'YouTube' || v.youtube === true);
+            return v && v.key && (v.site === undefined || v.site === 'YouTube' || v.youtube === true) && !reelName(v.name) && reels[v.key] !== 1;
         });
         if (!list.length) return null;
 
@@ -649,6 +701,11 @@
             var n = String(v.name || '').toLowerCase();
             if (mine !== 'en' && /\u0434\u0443\u0431\u043b|dub/.test(n)) s += 20;
             if (/\u0441\u0443\u0431\u0442\u0438\u0442\u0440|subtit/.test(n)) s -= 60;
+            // the real trailer before what TMDB files next to it (18 Dec: the newest "Trailer" of Superman and Minecraft
+            // was the sign-language one, with a signer in a corner; adverts like "Tickets on sale" came next)
+            if (/sign language|\basl\b|audio descri|descriptive/.test(n)) s -= 150;
+            if (/ticket|on sale|stream(ing)? on|at home|own (it )?(now|today|on)|rent|available now|in (cinemas|theaters|theatres)|now playing|review|reaction|\bbts\b|behind|featurette|clip|\bspot\b|interview|recap|\u0431\u0438\u043b\u0435\u0442|\u043e\u0431\u0437\u043e\u0440|\u0440\u0435\u0430\u043a\u0446/.test(n)) s -= 80;
+            if (/(official|final|main) (trailer|teaser)|^(trailer|teaser)( ?#?\d)?$|\u043e\u0444\u0438\u0446\u0438\u0430\u043b\u044c\u043d\u044b\u0439 \u0442\u0440\u0435\u0439\u043b\u0435\u0440/.test(n)) s += 15;
             return s;
         }
 
@@ -1300,7 +1357,7 @@
     function processCard(root, videos, object, how) {
         if (object) object.ln_done = true;
         decorateCard(root, object);
-        withLangTrailers(videos, object, function (all, info) { processCardWith(root, all, object, how, info); });
+        withLangTrailers(videos, object, function (all, info) { unreel(pickTrailer(all), function (v) { processCardWith(root, { results: v ? [v].concat(v.alts) : [] }, object, how, info); }); });
     }
 
     function processCardWith(root, videos, object, how, info) {
@@ -1597,8 +1654,7 @@
             var data = card.card_data;
             var obj = { id: data.id, method: data.name || data.first_air_date ? 'tv' : 'movie', card: data };
             var self = this;
-            withLangTrailers(null, obj, function (all) {
-                var v = pickTrailer(all);
+            withLangTrailers(null, obj, function (all) { unreel(pickTrailer(all), function (v) {
                 if (!v || self.card !== card) return;
                 var view = card.querySelector('.card__view');
                 if (!view) return;
@@ -1610,7 +1666,7 @@
                 box.appendChild(f);
                 view.appendChild(box);
                 self.el = box; self.frame = f;
-            });
+            }); });
         },
 
         onMessage: function (msg) {
@@ -2035,16 +2091,15 @@
             var d = card.card_data;
             var obj = { id: d.id, method: isTv(d) ? 'tv' : 'movie', card: d };
             var self = this;
-            withLangTrailers(null, obj, function (all) {
+            withLangTrailers(null, obj, function (all) { unreel(pickTrailer(all), function (v) {
                 if (card !== self.card || !self.box) return;
-                var v = pickTrailer(all);
                 if (!v) return;
                 self.id = 'lntx_' + Math.random().toString(36).slice(2);
                 var f = YT.make(v.key, self.id, { muted: true });
                 if (f.getAttribute('data-direct') !== '1') f.src = f.src.replace('autoplay=0', 'autoplay=1').replace('mute=0', 'mute=1');
                 holder.appendChild(f);
                 self.frame = f;
-            });
+            }); });
         },
 
         onMessage: function (msg) {
@@ -2474,7 +2529,7 @@
 
     function trailerFor(d, cb) {
         var obj = { id: d.id, method: isTv(d) ? 'tv' : 'movie', card: d };
-        withLangTrailers(null, obj, function (all) { cb(pickTrailer(all)); });
+        withLangTrailers(null, obj, function (all) { unreel(pickTrailer(all), cb); });
     }
 
     function playIn(holder, video, owner, onPlay) {
