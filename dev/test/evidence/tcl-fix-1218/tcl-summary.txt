@@ -1,0 +1,17 @@
+runs used 8 of 8
+
+details: version | frames | janky % | P50 | P90 | P95 | P99 ms | Lampa MB | page MB
+  3.33 (4) | 138 | 54.1 |  17 |  87 | 150 | 250 | 114 | 152
+  f.ix (4) | 160 | 48.9 |  16 | 101 | 150 | 250 | 115 | 172
+
+down12: version | frames | janky % | P50 | P90 | P95 | P99 ms | Lampa MB | page MB
+  3.33 (4) | 228 | 73.3 |  24 |  85 | 107 | 150 | 126 | 188
+  f.ix (4) | 260 | 74.5 |  27 |  83 | 119 | 150 | 130 | 192
+
+right15: version | frames | janky % | P50 | P90 | P95 | P99 ms | Lampa MB | page MB
+  3.33 (4) | 450 | 58.4 |  18 |  50 |  71 | 150 | 128 | 209
+  f.ix (4) | 422 | 58.8 |  18 |  41 |  55 | 130 | 130 | 198
+
+left15: version | frames | janky % | P50 | P90 | P95 | P99 ms | Lampa MB | page MB
+  3.33 (4) | 280 | 75.1 |  22 |  59 |  83 | 142 | 106 | 197
+  f.ix (4) | 281 | 71.5 |  20 |  59 |  79 | 138 | 112 | 200
