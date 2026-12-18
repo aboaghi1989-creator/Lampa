@@ -276,6 +276,10 @@
     // cb(true) when the picture moves, cb(false) when it stops or fails
     OwnPlayer.prototype.load = function (video, opt, cb) {
         opt = opt || {};
+        // a stop still waiting from the last move is not sent when this load goes to the page at once: the page's load
+        // replaces the old video itself (YouTube to YouTube, YouTube to a plain video and back), so YouTube's slow stop
+        // is skipped altogether. A load that must wait for YouTube's player stops the old video at once, as before.
+        if (this.stopT && !this.key && (this.ready || (video.url && this.dready))) { clearTimeout(this.stopT); this.stopT = 0; }
         this.stop(true);
         clearTimeout(this.renewT);
         this.key = video.key;
@@ -298,6 +302,7 @@
     // play a video that was prepared (loaded and paused)
     OwnPlayer.prototype.resume = function (opt, cb) {
         var me = this, key = this.key;
+        clearTimeout(this.stopT); this.stopT = 0;
         opt.start = this.opt.start;
         this.opt = opt; this.cb = cb; this.playing = false;
         this.post('play', { loop: opt.loop !== false });
@@ -306,6 +311,7 @@
     };
     OwnPlayer.prototype.send = function () {
         var me = this, key = this.key;
+        clearTimeout(this.stopT); this.stopT = 0;
         this.playing = false;
         this.sentAt = Date.now();
         // the warm-up is not one of the RENEW videos (it would start another renewal by itself)
@@ -324,10 +330,19 @@
         this.stop();
         if (cb) cb(false);
     };
-    OwnPlayer.prototype.stop = function (quiet) {
+    OwnPlayer.prototype.stop = function (quiet, later) {
         clearTimeout(this.wait);
         clearTimeout(this.reveal);
-        if (this.key) this.post('stop');
+        if (this.key || this.stopT) {
+            clearTimeout(this.stopT); this.stopT = 0;
+            // later: the remote is moving on from a trailer that is still loading (not shown yet). YouTube's stop runs
+            // on the page's own thread (traces 18 Dec: ~150 ms per press on the TCL, 60-450 ms pieces on the
+            // Chromecast) and landed in the middle of the move, so it is sent 0.45 s later (a new trailer loaded by
+            // then replaces the old one instead). A trailer already playing stops at once as before: holding it
+            // made the next move redraw ~19 pictures on the Chromecast (first Down 0.18 -> 0.47 s).
+            if (later && !this.playing) { var me = this; this.stopT = setTimeout(function () { me.stopT = 0; if (!me.key) me.post('stop'); }, 450); }
+            else this.post('stop');
+        }
         var cb = this.cb, was = this.playing;
         this.key = ''; this.cb = null; this.playing = false; this.pending = false; this.prepared = false;
         if (!quiet && cb && was) cb(false);
@@ -571,7 +586,8 @@
             NAPP.busyUntil = Date.now() + 4000;
             this.direct = !!video.url;
             if (!this.el) this.init();
-            this.stop();
+            // a trailer still loading is not stopped first: the load below replaces it (see OwnPlayer.load)
+            this.stop(true);
             this.owner = owner;
             var cb = this.cbFor(owner, onShown);
             var q = this.q;
@@ -601,13 +617,13 @@
                 if (k !== last) { last = k; me.place(target); }
             }, 120);
         },
-        stop: function () {
+        stop: function (later) {
             clearInterval(this.fol);
             if (this.owner) this.owner.classList.remove('is-play');
             if (NAPP.el) NAPP.el.classList.remove('n-over-play');
             this.owner = null;
             if (this.el) this.el.classList.remove('on');
-            if (this.p) this.p.stop(true);
+            if (this.p) this.p.stop(true, later === true);
         }
     };
 

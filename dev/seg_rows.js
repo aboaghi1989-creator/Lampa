@@ -1,7 +1,7 @@
     function stopTile() {
         clearTimeout(NAPP.tileTimer);
         if (NAPP.tilePlayer) { stopPlayer(NAPP.tilePlayer, NAPP.tileEl); NAPP.tilePlayer = null; }
-        if (PV.owner && PV.owner === NAPP.tileEl) PV.stop();
+        if (PV.owner && PV.owner === NAPP.tileEl) PV.stop(true);
         NAPP.tileEl = null;
     }
 

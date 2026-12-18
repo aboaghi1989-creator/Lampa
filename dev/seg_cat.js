@@ -263,7 +263,22 @@
         if (row.n_wet && row.n_pl) loadPosters(row);
     }
 
-    // called on every focus change, before the row opens
+    // tiles from `a` before to `b` after the row's place drawn; nothing is emptied here
+    function catWetOnly(row, a, b) {
+        if (row.classList.contains('n-row--rank')) return;
+        var track = row.querySelector('.n-row__track');
+        if (!track) return;
+        var items = track.children, at = catIndex(row);
+        row.n_wet = 0;
+        for (var i = Math.max(0, at - a); i < items.length && i <= at + b; i++) if (items[i].classList.contains('n-tile')) catWet(items[i], row);
+        if (row.n_wet && row.n_pl) loadPosters(row);
+    }
+
+    // called on every focus change, before the row opens. What can be seen is drawn at once: the focused row's
+    // titles from 2 before to 10 after the focus. Work out of sight (the row's wider window, rows coming near, rows
+    // far away giving their pictures back) runs a moment later, at most once every 0.25 s, so it never holds up the
+    // move. It never waits for the remote to rest (3.04: on a fast Down the rows must be there before the focus):
+    // rows come near 6 away, the focus moves at most ~3 rows in 0.25 s.
     function catFocus(e) {
         if (!catOn() || !NAPP.view || !e || !NAPP.view.contains(e)) return;
         var scroll = e.closest('.n-scroll');
@@ -271,11 +286,32 @@
         var row = e.closest('.n-row'), sec = e.closest('.n-sec');
         if (row) {
             row.n_last = e;
-            catWindow(row, CAT.keepL, CAT.keepR);
+            catWetOnly(row, 2, 10);
             catNear(row);
         }
+        if (!NAPP.catT) NAPP.catT = setTimeout(function () { NAPP.catT = 0; catLater(); }, 250);
         if (sec === NAPP.catSec) return;
         NAPP.catSec = sec;
+        var kids = scroll.children, at = -1, i;
+        for (i = 0; i < kids.length; i++) if (kids[i] === sec) at = i;
+        // safety net: rows that can be on screen (the page may still be scrolling after a fast run of presses) are
+        // drawn at once if that pass hasn't reached them yet
+        for (i = Math.max(0, at - 4); at >= 0 && i < kids.length && i <= at + 4; i++) {
+            var k = kids[i];
+            if (k !== row && k.classList.contains('n-row') && k.n_far !== 0) { k.n_far = 0; catWindow(k); }
+        }
+        // the page goes on: more rows when few are left below
+        if (scroll.n_feed && at >= 0 && kids.length - 1 - at < CAT.ahead) catAddRows(scroll, CAT.batch);
+    }
+
+    // the work out of sight, for wherever the focus is now
+    function catLater() {
+        var e = NAPP.focusEl;
+        if (!catOn() || !NAPP.view || !e || !NAPP.view.contains(e)) return;
+        var scroll = e.closest('.n-scroll');
+        if (!scroll || scroll.closest('.n-dp') || scroll.closest('.n-eps')) return;
+        var row = e.closest('.n-row'), sec = e.closest('.n-sec');
+        if (row) catWindow(row, CAT.keepL, CAT.keepR);
         // rows near the focus are drawn, those far away give their pictures back
         var kids = scroll.children, at = -1, i;
         for (i = 0; i < kids.length; i++) if (kids[i] === sec) at = i;
@@ -286,8 +322,6 @@
             if (far && !k.n_far) { k.n_far = 1; catWindow(k, -1, -1); }
             else if (!far && (k.n_far || k.n_far === undefined)) { k.n_far = 0; catWindow(k); }
         }
-        // the page goes on: more rows when few are left below
-        if (scroll.n_feed && at >= 0 && kids.length - 1 - at < CAT.ahead) catAddRows(scroll, CAT.batch);
     }
 
     // a row arrived or was dropped: the page may need more below the focus

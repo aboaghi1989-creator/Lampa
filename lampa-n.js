@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.34
+ * Lampa N v3.35
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.34';
+    var VERSION = '3.35';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -2739,6 +2739,32 @@
         activateRow(e, prev);
         bringIntoView(e, prev);
         if (p.loud) $(e).trigger('n:focus');
+        clearTimeout(NAPP.aheadT);
+        NAPP.aheadT = setTimeout(postersAhead, 450);
+    }
+
+    // The rows just below and above the focus: their posters are loaded and unpacked while the remote rests, so the
+    // row that opens next shows them at once and the move itself has less to unpack (measured: unpacking pictures
+    // during a move down is what makes its frames late)
+    function postersAhead() {
+        var act = NAPP.view && NAPP.view.querySelector('.n-row.is-act');
+        if (!act) return;
+        var rows = [], n;
+        for (n = act.nextElementSibling; n; n = n.nextElementSibling) if (n.classList.contains('n-row')) { rows.push(n); break; }
+        for (n = act.previousElementSibling; n; n = n.previousElementSibling) if (n.classList.contains('n-row')) { rows.push(n); break; }
+        rows.forEach(function (row) {
+            var track = row.querySelector('.n-row__track');
+            if (!track) return;
+            var items = track.children, at = 0, last = row.n_last, i;
+            for (i = 0; i < items.length; i++) if (last && (items[i] === last || items[i].contains(last))) at = i;
+            for (i = at; i < items.length && i <= at + 6; i++) {
+                var im = items[i].querySelector('img.n-tile__po');
+                if (!im) continue;
+                var ds = im.getAttribute('data-src');
+                if (ds) { im.src = PIC.src(ds); im.removeAttribute('data-src'); holdPic(im); }
+                if (!im.n_dec && im.decode) { im.n_dec = 1; im.decode()['catch'](function () {}); }
+            }
+        });
     }
 
     // The row holding the focus shows big tiles; every other row shows small ones
@@ -2755,7 +2781,7 @@
         if (row && !row.classList.contains('is-act')) {
             // switch sizes without animation, then measure
             row.classList.add('n-snap', 'is-act');
-            loadPosters(row);
+            loadPostersNear(row);
             void row.offsetWidth;
             placeTrack(row);
             setTimeout(function () { row.classList.remove('n-snap'); }, 30);
@@ -2789,6 +2815,22 @@
         var act = NAPP.view.querySelector('.n-row.is-act'), n = act ? act.nextElementSibling : NAPP.view.querySelector('.n-row'), k = 0;
         for (; n && k < 3; n = n.nextElementSibling) if (n.classList.contains('n-row')) { if (!n.n_pl) loadPosters(n); k++; }
         for (n = act && act.previousElementSibling; n; n = n.previousElementSibling) if (n.classList.contains('n-row')) { if (!n.n_pl) loadPosters(n); break; }
+    }
+
+    // a row opening for the first time: the posters on screen (2 before to 8 after its place) at once, the rest of
+    // the row a moment later (it may hold 50; asking for all of them at once was part of the slow first frame of a
+    // move down). Never waits for the remote to rest.
+    function loadPostersNear(row) {
+        var track = row.querySelector('.n-row__track');
+        if (row.n_pl || !track) { loadPosters(row); return; }
+        var items = track.children, at = 0, last = row.n_last, i, j;
+        for (i = 0; i < items.length; i++) if (last && (items[i] === last || items[i].contains(last))) { at = i; break; }
+        row.n_pl = 1;
+        for (i = Math.max(0, at - 2); i < items.length && i <= at + 8; i++) {
+            var im = items[i].querySelectorAll('img[data-src]');
+            for (j = 0; j < im.length; j++) { im[j].src = PIC.src(im[j].getAttribute('data-src')); im[j].removeAttribute('data-src'); holdPic(im[j]); }
+        }
+        setTimeout(function () { if (row.isConnected) loadPosters(row); }, 250);
     }
 
     function loadPosters(row) {
@@ -2847,9 +2889,24 @@
             track.style.transform = 'translateX(' + (-Math.max(0, x)) + 'px)';
             var after = [];
             for (var a = idx + 1; a < items.length && a <= idx + 8; a++) after.push(items[a]);
+            var info = row.querySelector('.n-row__info');
+            if (cur && cur.animate) {
+                // the same slide and fade, started by the browser's own animations: no second full layout of the
+                // page per press (the class way needed one to restart them)
+                if (Math.abs(shift) > 0.5) after.forEach(function (it) { it.animate([{ transform: 'translateX(' + shift + 'px)' }, { transform: 'translateX(0px)' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
+                var media = cur.querySelector('.n-rank__box .n-tile__media') || cur.querySelector('.n-tile__media');
+                if (media) media.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+                if (info) info.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+                // the same marks as the class way, so a row opened again later fades its title in as before
+                if (cur) cur.classList.add('n-in');
+                if (info) info.classList.add('n-in');
+                // the row's own slide comes back for later moves once this frame has its new place
+                requestAnimationFrame(function () { track.style.transition = ''; });
+                setTimeout(function () { boxes.forEach(function (b) { if (b) b.style.transition = ''; }); }, 200);
+                return;
+            }
             if (Math.abs(shift) > 0.5) after.forEach(function (it) { it.style.transition = 'none'; it.style.transform = 'translateX(' + shift + 'px)'; });
             if (cur) { cur.classList.remove('n-in'); }
-            var info = row.querySelector('.n-row__info');
             if (info) info.classList.remove('n-in');
             void track.offsetWidth;
             track.style.transition = '';
@@ -3413,6 +3470,10 @@
     // cb(true) when the picture moves, cb(false) when it stops or fails
     OwnPlayer.prototype.load = function (video, opt, cb) {
         opt = opt || {};
+        // a stop still waiting from the last move is not sent when this load goes to the page at once: the page's load
+        // replaces the old video itself (YouTube to YouTube, YouTube to a plain video and back), so YouTube's slow stop
+        // is skipped altogether. A load that must wait for YouTube's player stops the old video at once, as before.
+        if (this.stopT && !this.key && (this.ready || (video.url && this.dready))) { clearTimeout(this.stopT); this.stopT = 0; }
         this.stop(true);
         clearTimeout(this.renewT);
         this.key = video.key;
@@ -3435,6 +3496,7 @@
     // play a video that was prepared (loaded and paused)
     OwnPlayer.prototype.resume = function (opt, cb) {
         var me = this, key = this.key;
+        clearTimeout(this.stopT); this.stopT = 0;
         opt.start = this.opt.start;
         this.opt = opt; this.cb = cb; this.playing = false;
         this.post('play', { loop: opt.loop !== false });
@@ -3443,6 +3505,7 @@
     };
     OwnPlayer.prototype.send = function () {
         var me = this, key = this.key;
+        clearTimeout(this.stopT); this.stopT = 0;
         this.playing = false;
         this.sentAt = Date.now();
         // the warm-up is not one of the RENEW videos (it would start another renewal by itself)
@@ -3461,10 +3524,19 @@
         this.stop();
         if (cb) cb(false);
     };
-    OwnPlayer.prototype.stop = function (quiet) {
+    OwnPlayer.prototype.stop = function (quiet, later) {
         clearTimeout(this.wait);
         clearTimeout(this.reveal);
-        if (this.key) this.post('stop');
+        if (this.key || this.stopT) {
+            clearTimeout(this.stopT); this.stopT = 0;
+            // later: the remote is moving on from a trailer that is still loading (not shown yet). YouTube's stop runs
+            // on the page's own thread (traces 18 Dec: ~150 ms per press on the TCL, 60-450 ms pieces on the
+            // Chromecast) and landed in the middle of the move, so it is sent 0.45 s later (a new trailer loaded by
+            // then replaces the old one instead). A trailer already playing stops at once as before: holding it
+            // made the next move redraw ~19 pictures on the Chromecast (first Down 0.18 -> 0.47 s).
+            if (later && !this.playing) { var me = this; this.stopT = setTimeout(function () { me.stopT = 0; if (!me.key) me.post('stop'); }, 450); }
+            else this.post('stop');
+        }
         var cb = this.cb, was = this.playing;
         this.key = ''; this.cb = null; this.playing = false; this.pending = false; this.prepared = false;
         if (!quiet && cb && was) cb(false);
@@ -3708,7 +3780,8 @@
             NAPP.busyUntil = Date.now() + 4000;
             this.direct = !!video.url;
             if (!this.el) this.init();
-            this.stop();
+            // a trailer still loading is not stopped first: the load below replaces it (see OwnPlayer.load)
+            this.stop(true);
             this.owner = owner;
             var cb = this.cbFor(owner, onShown);
             var q = this.q;
@@ -3738,13 +3811,13 @@
                 if (k !== last) { last = k; me.place(target); }
             }, 120);
         },
-        stop: function () {
+        stop: function (later) {
             clearInterval(this.fol);
             if (this.owner) this.owner.classList.remove('is-play');
             if (NAPP.el) NAPP.el.classList.remove('n-over-play');
             this.owner = null;
             if (this.el) this.el.classList.remove('on');
-            if (this.p) this.p.stop(true);
+            if (this.p) this.p.stop(true, later === true);
         }
     };
 
@@ -3904,7 +3977,7 @@
     function stopTile() {
         clearTimeout(NAPP.tileTimer);
         if (NAPP.tilePlayer) { stopPlayer(NAPP.tilePlayer, NAPP.tileEl); NAPP.tilePlayer = null; }
-        if (PV.owner && PV.owner === NAPP.tileEl) PV.stop();
+        if (PV.owner && PV.owner === NAPP.tileEl) PV.stop(true);
         NAPP.tileEl = null;
     }
 
@@ -5407,7 +5480,22 @@
         if (row.n_wet && row.n_pl) loadPosters(row);
     }
 
-    // called on every focus change, before the row opens
+    // tiles from `a` before to `b` after the row's place drawn; nothing is emptied here
+    function catWetOnly(row, a, b) {
+        if (row.classList.contains('n-row--rank')) return;
+        var track = row.querySelector('.n-row__track');
+        if (!track) return;
+        var items = track.children, at = catIndex(row);
+        row.n_wet = 0;
+        for (var i = Math.max(0, at - a); i < items.length && i <= at + b; i++) if (items[i].classList.contains('n-tile')) catWet(items[i], row);
+        if (row.n_wet && row.n_pl) loadPosters(row);
+    }
+
+    // called on every focus change, before the row opens. What can be seen is drawn at once: the focused row's
+    // titles from 2 before to 10 after the focus. Work out of sight (the row's wider window, rows coming near, rows
+    // far away giving their pictures back) runs a moment later, at most once every 0.25 s, so it never holds up the
+    // move. It never waits for the remote to rest (3.04: on a fast Down the rows must be there before the focus):
+    // rows come near 6 away, the focus moves at most ~3 rows in 0.25 s.
     function catFocus(e) {
         if (!catOn() || !NAPP.view || !e || !NAPP.view.contains(e)) return;
         var scroll = e.closest('.n-scroll');
@@ -5415,11 +5503,32 @@
         var row = e.closest('.n-row'), sec = e.closest('.n-sec');
         if (row) {
             row.n_last = e;
-            catWindow(row, CAT.keepL, CAT.keepR);
+            catWetOnly(row, 2, 10);
             catNear(row);
         }
+        if (!NAPP.catT) NAPP.catT = setTimeout(function () { NAPP.catT = 0; catLater(); }, 250);
         if (sec === NAPP.catSec) return;
         NAPP.catSec = sec;
+        var kids = scroll.children, at = -1, i;
+        for (i = 0; i < kids.length; i++) if (kids[i] === sec) at = i;
+        // safety net: rows that can be on screen (the page may still be scrolling after a fast run of presses) are
+        // drawn at once if that pass hasn't reached them yet
+        for (i = Math.max(0, at - 4); at >= 0 && i < kids.length && i <= at + 4; i++) {
+            var k = kids[i];
+            if (k !== row && k.classList.contains('n-row') && k.n_far !== 0) { k.n_far = 0; catWindow(k); }
+        }
+        // the page goes on: more rows when few are left below
+        if (scroll.n_feed && at >= 0 && kids.length - 1 - at < CAT.ahead) catAddRows(scroll, CAT.batch);
+    }
+
+    // the work out of sight, for wherever the focus is now
+    function catLater() {
+        var e = NAPP.focusEl;
+        if (!catOn() || !NAPP.view || !e || !NAPP.view.contains(e)) return;
+        var scroll = e.closest('.n-scroll');
+        if (!scroll || scroll.closest('.n-dp') || scroll.closest('.n-eps')) return;
+        var row = e.closest('.n-row'), sec = e.closest('.n-sec');
+        if (row) catWindow(row, CAT.keepL, CAT.keepR);
         // rows near the focus are drawn, those far away give their pictures back
         var kids = scroll.children, at = -1, i;
         for (i = 0; i < kids.length; i++) if (kids[i] === sec) at = i;
@@ -5430,8 +5539,6 @@
             if (far && !k.n_far) { k.n_far = 1; catWindow(k, -1, -1); }
             else if (!far && (k.n_far || k.n_far === undefined)) { k.n_far = 0; catWindow(k); }
         }
-        // the page goes on: more rows when few are left below
-        if (scroll.n_feed && at >= 0 && kids.length - 1 - at < CAT.ahead) catAddRows(scroll, CAT.batch);
     }
 
     // a row arrived or was dropped: the page may need more below the focus

@@ -67,6 +67,32 @@
         activateRow(e, prev);
         bringIntoView(e, prev);
         if (p.loud) $(e).trigger('n:focus');
+        clearTimeout(NAPP.aheadT);
+        NAPP.aheadT = setTimeout(postersAhead, 450);
+    }
+
+    // The rows just below and above the focus: their posters are loaded and unpacked while the remote rests, so the
+    // row that opens next shows them at once and the move itself has less to unpack (measured: unpacking pictures
+    // during a move down is what makes its frames late)
+    function postersAhead() {
+        var act = NAPP.view && NAPP.view.querySelector('.n-row.is-act');
+        if (!act) return;
+        var rows = [], n;
+        for (n = act.nextElementSibling; n; n = n.nextElementSibling) if (n.classList.contains('n-row')) { rows.push(n); break; }
+        for (n = act.previousElementSibling; n; n = n.previousElementSibling) if (n.classList.contains('n-row')) { rows.push(n); break; }
+        rows.forEach(function (row) {
+            var track = row.querySelector('.n-row__track');
+            if (!track) return;
+            var items = track.children, at = 0, last = row.n_last, i;
+            for (i = 0; i < items.length; i++) if (last && (items[i] === last || items[i].contains(last))) at = i;
+            for (i = at; i < items.length && i <= at + 6; i++) {
+                var im = items[i].querySelector('img.n-tile__po');
+                if (!im) continue;
+                var ds = im.getAttribute('data-src');
+                if (ds) { im.src = PIC.src(ds); im.removeAttribute('data-src'); holdPic(im); }
+                if (!im.n_dec && im.decode) { im.n_dec = 1; im.decode()['catch'](function () {}); }
+            }
+        });
     }
 
     // The row holding the focus shows big tiles; every other row shows small ones
@@ -83,7 +109,7 @@
         if (row && !row.classList.contains('is-act')) {
             // switch sizes without animation, then measure
             row.classList.add('n-snap', 'is-act');
-            loadPosters(row);
+            loadPostersNear(row);
             void row.offsetWidth;
             placeTrack(row);
             setTimeout(function () { row.classList.remove('n-snap'); }, 30);
@@ -117,6 +143,22 @@
         var act = NAPP.view.querySelector('.n-row.is-act'), n = act ? act.nextElementSibling : NAPP.view.querySelector('.n-row'), k = 0;
         for (; n && k < 3; n = n.nextElementSibling) if (n.classList.contains('n-row')) { if (!n.n_pl) loadPosters(n); k++; }
         for (n = act && act.previousElementSibling; n; n = n.previousElementSibling) if (n.classList.contains('n-row')) { if (!n.n_pl) loadPosters(n); break; }
+    }
+
+    // a row opening for the first time: the posters on screen (2 before to 8 after its place) at once, the rest of
+    // the row a moment later (it may hold 50; asking for all of them at once was part of the slow first frame of a
+    // move down). Never waits for the remote to rest.
+    function loadPostersNear(row) {
+        var track = row.querySelector('.n-row__track');
+        if (row.n_pl || !track) { loadPosters(row); return; }
+        var items = track.children, at = 0, last = row.n_last, i, j;
+        for (i = 0; i < items.length; i++) if (last && (items[i] === last || items[i].contains(last))) { at = i; break; }
+        row.n_pl = 1;
+        for (i = Math.max(0, at - 2); i < items.length && i <= at + 8; i++) {
+            var im = items[i].querySelectorAll('img[data-src]');
+            for (j = 0; j < im.length; j++) { im[j].src = PIC.src(im[j].getAttribute('data-src')); im[j].removeAttribute('data-src'); holdPic(im[j]); }
+        }
+        setTimeout(function () { if (row.isConnected) loadPosters(row); }, 250);
     }
 
     function loadPosters(row) {
@@ -175,9 +217,24 @@
             track.style.transform = 'translateX(' + (-Math.max(0, x)) + 'px)';
             var after = [];
             for (var a = idx + 1; a < items.length && a <= idx + 8; a++) after.push(items[a]);
+            var info = row.querySelector('.n-row__info');
+            if (cur && cur.animate) {
+                // the same slide and fade, started by the browser's own animations: no second full layout of the
+                // page per press (the class way needed one to restart them)
+                if (Math.abs(shift) > 0.5) after.forEach(function (it) { it.animate([{ transform: 'translateX(' + shift + 'px)' }, { transform: 'translateX(0px)' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
+                var media = cur.querySelector('.n-rank__box .n-tile__media') || cur.querySelector('.n-tile__media');
+                if (media) media.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+                if (info) info.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+                // the same marks as the class way, so a row opened again later fades its title in as before
+                if (cur) cur.classList.add('n-in');
+                if (info) info.classList.add('n-in');
+                // the row's own slide comes back for later moves once this frame has its new place
+                requestAnimationFrame(function () { track.style.transition = ''; });
+                setTimeout(function () { boxes.forEach(function (b) { if (b) b.style.transition = ''; }); }, 200);
+                return;
+            }
             if (Math.abs(shift) > 0.5) after.forEach(function (it) { it.style.transition = 'none'; it.style.transform = 'translateX(' + shift + 'px)'; });
             if (cur) { cur.classList.remove('n-in'); }
-            var info = row.querySelector('.n-row__info');
             if (info) info.classList.remove('n-in');
             void track.offsetWidth;
             track.style.transition = '';
