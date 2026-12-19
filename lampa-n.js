@@ -3599,7 +3599,11 @@
 
     /* \u2500\u2500 one light player that stays loaded and only swaps videos \u2500\u2500 */
 
-    var MARK_MS = 2800; // how long YouTube's pause mark stays after a trailer's picture starts (see OwnPlayer.onMsg)
+    // how long YouTube's pause mark stays after a trailer's picture starts (see OwnPlayer.onMsg), from pictures the TVs took
+    // of themselves (19 Dec): Chromecast to 3.0 s, gone by 3.2-3.7 s; TCL (a slow TV) still there at 3.5 s, gone by 3.8 s.
+    // 2.8 s, measured on the Mac, let its end be seen on both
+    var MARK_MS = 3400, MARK_SLOW_MS = 4000;
+    function markMs() { return slowTv() ? MARK_SLOW_MS : MARK_MS; }
     var MARK_AGAIN_MS = 4200; // and after it stopped to load or jumped: 3.9-4.0 s from the moment it plays on (Mac, 19 Dec)
     function OwnPlayer(id) {
         this.id = id; this.ready = false; this.ok = null; this.key = ''; this.cb = null; this.alts = []; this.frameGate = false;
@@ -3781,7 +3785,7 @@
                 return;
             }
             if (d.state === 1 && !this.playing) {
-                this.playing = true; this.pos = (this.opt && this.opt.start) || 0; this.since = Date.now(); this.hide = MARK_MS; clearTimeout(this.wait);
+                this.playing = true; this.pos = (this.opt && this.opt.start) || 0; this.since = Date.now(); this.hide = markMs(); clearTimeout(this.wait);
                 var t0 = this.opt && this.opt.t0, tPlay = t0 ? Date.now() - t0 : 0, what = (this.opt && this.opt.what) || '';
                 var me = this, key = this.key;
                 // the trailer page reports a picture only once its clock moves (frameGate): a tile shows it almost at once;
@@ -3798,11 +3802,11 @@
                     if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what + (me.vurl ? ' DD' : ''), look: (me.opt && me.opt.tl) || 0, sent: me.sentAt && t0 ? Math.max(0, me.sentAt - t0) : 0, play: tPlay, shown: Date.now() - t0, key: key, q: d.q || '' }]).slice(-10); t0 = 0; }
                 };
                 // YouTube draws its pause mark (a round "||" button) in the middle from the moment the picture moves, for
-                // ~2.4 s on a good line (measured 18 Dec) and longer while it buffers. Tony: never show it. Every YouTube
+                // ~3 s (MARK_MS) and longer while it buffers. Tony: never show it. Every YouTube
                 // trailer (tile, home picture, details, full screen) keeps its picture until the mark is gone; the wait
                 // starts again if YouTube buffers meanwhile. The hidden seconds are also YouTube's soft start (480p/720p).
                 // A plain video (Digital Digest) has no mark and shows at once.
-                this.reveal = setTimeout(this.show, this.vurl ? 60 : MARK_MS);
+                this.reveal = setTimeout(this.show, this.vurl ? 60 : this.hide);
             } else if (d.state === 3 && this.playing && this.reveal && !this.vurl) {
                 clearTimeout(this.reveal); this.reveal = 0; this.pos = this.time(); this.stalled = true;
             } else if (d.state === 1 && this.playing && this.stalled) {
@@ -4009,7 +4013,7 @@
             this.el.style.transition = '';
             if (!this.p.playing || this.p.stalled) return; // still loading: it shows itself when it plays
             // a tile shows YouTube's trailer early, with the small pause mark: full screen waits until the mark is gone
-            var left = this.p.vurl ? 60 : Math.max(60, (this.p.hide || MARK_MS) - (Date.now() - (this.p.since || 0)));
+            var left = this.p.vurl ? 60 : Math.max(60, (this.p.hide || markMs()) - (Date.now() - (this.p.since || 0)));
             clearTimeout(this.p.reveal);
             this.p.reveal = setTimeout(on ? function () { if (me.owner === owner && me.p.cb && me.p.playing) me.p.cb(true); } : this.p.show, left);
         },

@@ -76,7 +76,10 @@ async def main():
         await J("window.slowS=1500"); await k('down',14,60); await k('enter',1,80); await k('right',1,80); on=await J("!!document.querySelector('.n-sres .is-f')"); await pg.wait_for_timeout(2500)
         need(on and await J("!!document.querySelector('.n-sres .is-f')"),'search: focus stays on the posters when new ones arrive')
         # 5. the screensaver stops a details trailer
-        await J("window.slow=0"); await k('enter'); await pg.wait_for_timeout(3000); playing=await J("document.querySelector('.n-pv').classList.contains('on')")
+        await J("window.slow=0"); await k('enter')
+        try: await pg.wait_for_function("document.querySelector('.n-pv').classList.contains('on')",timeout=8000) # it shows once YouTube's mark is gone
+        except Exception: pass
+        playing=await J("document.querySelector('.n-pv').classList.contains('on')")
         need(playing,'details trailer plays')
         await J("document.querySelector('.n-pop__item[data-act=saver]') && $('.n-pop__item[data-act=saver]').trigger('n:enter')"); await pg.wait_for_timeout(1500)
         need(await J("document.querySelector('.n-saver').classList.contains('on')") and not await J("document.querySelector('.n-pv').classList.contains('on')"),'screensaver: the trailer stopped')

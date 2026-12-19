@@ -2,10 +2,16 @@
 
 Device for now: **Google TV Chromecast** (TCL later). Details of each item: `dev/PLAN-performance.md`.
 
-## Smooth motion: what others do (research 19 Dec, Tony asked) — NEXT, when Tony says go
-- **Found in our own code:** `placeTrack` starts every slide from the old resting place, also when the last slide is still moving, and brakes on every step. Measured on the Mac (hold.py, 3 rounds, 20-title row, Right at a steady pace), now -> idea: every 250 ms the biggest move in one frame 50% -> 9% of a step, frames standing still 47% -> 1%; 160 ms 49% -> 15% and 10-12% -> 1%; 110 ms 49% -> 23%. Not tried on a TV yet.
-- **The idea (both big TV makers do it):** go on from where the row is now, at an even speed while the key is held, brake only on the last step. YouTube TV's engine: cobalt `demos/content/smooth-key-scroll`; LG's Enact `ScrollAnimator.js` (`ease-out-cubic` is linear while a key is pressed). Patch against 3.39: `dev/test/evidence/glide-3.39.patch`.
-- Order: 1. the row slide on both TVs (measure, then Tony's hand test); 2. the same for Up/Down (`.n-scroll` restarts an ease-out of .27 s per press); 3. the tabs pill moved by transform, not left/width; 4. pictures: unpacked before they are shown (`img.decode()`), sized as drawn.
+## Smooth motion: what others do (research 19 Dec, Tony asked) — NOW
+- **Found in our own code:** `placeTrack` started every slide from the old resting place, also when the last slide was still moving, and braked on every step.
+- **The idea (both big TV makers do it):** go on from where the row is now, at an even speed while the key is held, brake only on the last step. YouTube TV's engine: cobalt `demos/content/smooth-key-scroll`; LG's Enact `ScrollAnimator.js` (`ease-out-cubic` is linear while a key is pressed).
+- **Built as 3.40 (19 Dec): rows, Up/Down and the tabs pill. Waits for Tony's hand test, not published.** `glide` / `glideLeft` in seg_nav; test t85 (also with a "slow TV"), tool `dev/test/hold.py`.
+  - Measured on both TVs, 3.39 -> 3.40, 4 runs each, a key pressed every 250 / 160 ms. Time the posters stand still: Chromecast 37-44% / 31-38% -> 1-2% / 0%; TCL 29-48% / 65-80% -> 0% (one run 10%) / 0%. Tabs pill, both TVs: 43-47% / 11-17% -> 3-6% / 0%. Unevenness of both ~1.2-2.4 -> 0.1-0.3.
+  - **Up/Down: no clear change** (still 0-65% -> 0-67%, runs far apart). The TV draws the page only 1-6 times a second there (TCL; Chromecast 3-29), so the slide is not what holds it back: the drawing of a row change is. That is the next thing to look at.
+  - The first try was worse on the TCL than 3.39 (posters still 57-65% of frames at 160 ms, 3.39: 32-40%) although the Mac was perfect: the browser starts a slide only once the TV has drawn the page, and every press came before that. While a key is held a slide now gets its start time set (runs by the clock). Also: `getComputedTiming().progress` is stale unless something asks for a layout; use the animation's `currentTime`.
+- **Also in 3.40: YouTube's pause mark was still seen for a moment as a trailer faded in (3.36-3.39).** From pictures the TVs took of themselves: it stays up to 3.0 s after the start on the Chromecast, up to 3.5 s on the TCL; we waited 2.8 s (a Mac figure). Now 3.4 s, slow TVs 4.0 s. 15 of 15 trailers shown without it (7 Chromecast, 8 TCL). Trailers come 0.6 s later on the Chromecast, 1.2 s on the TCL.
+- Seen once, not again in 12 tries with each version (both TVs): posters beside the tile and the row below empty for a moment on the TCL right after 7 fast Ups.
+- Left: pictures unpacked before they are shown (`img.decode()`), sized as drawn; Up/Down's drawing.
 - Lampa's own scroll (`src/interaction/scroll.js`) is a plain CSS move: nothing to learn there. No Lampa plugin with smoother motion was found on GitHub. Drawing everything on a canvas (Lightning, Netflix's own engine) is the strongest way but means rebuilding the interface: not proposed. Netflix's article could not be opened (403).
 
 ## Trailer sources checked 19 Dec
