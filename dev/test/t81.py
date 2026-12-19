@@ -34,6 +34,9 @@ UNIT = r"""async (body) => {
   }
   let at = await shownAfter('tile', { key: 'B' }, [[50, 1], [1000, 3], [500, 1]]);
   out.push(['loading again 1 s in: hidden until that mark is gone too (4.2 s after it plays on)', at >= 1550 + 4150 && at <= 1550 + 4500, true, at]);
+  const p = mk(); p.load({ key: 'C' }, { start: 3 }, () => {});
+  for (const [ms, st] of [[20, 1], [1000, 3], [900, 1], [500, 9]]) { await wait(ms); p.onMsg({ type: 'state', data: { state: st, key: 'C' } }); }
+  out.push(['it knows where the trailer is (3 s + 1 s, loading, + 0.5 s)', Math.abs(p.time() - 4.5) < 0.15, true, Math.round(p.time() * 1000)]);
   at = await shownAfter('tile', { key: 'dd:x', url: 'http://x/a.mp4' }, [[50, 1]]);
   out.push(['plain video: shown at once', at > 0 && at <= 400, true, at]);
   return out;

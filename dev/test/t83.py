@@ -1,7 +1,8 @@
 """3.38: YouTube's ring and pause mark stay hidden after the start too (seen on the Chromecast, 19 Dec 2026).
-When a trailer on the screen stops to load, goes round again, or starts over in full screen, YouTube draws a ring and then
+When a trailer on the screen stops to load or goes round again, YouTube draws a ring and then
 its big pause mark for ~4 s (measured with the real trailer page). The trailer goes behind its picture until 4.2 s after
-it plays on, with no sound meanwhile. The viewer's own pause and 10 s jumps in full screen stay on the screen.
+it plays on, with no sound meanwhile. Details -> Trailer: a running
+trailer goes on full screen at once, with no jump (Tony: "continue at once"). The viewer's own pause and 10 s jumps in full screen stay on the screen.
 Fails on 3.37. Optional argument: the build to test."""
 import os, sys, asyncio
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..')); sys.path.insert(0, HERE)
@@ -53,13 +54,12 @@ async def main():
         for _ in range(9):
             if 'Трейлер' in (await pg.evaluate("(document.querySelector('.n-dp .is-f')||{}).textContent||''")): break
             await k('down', 150)
-        await pg.evaluate("ctrls.content.enter()"); await pg.wait_for_timeout(400)
-        need(await pg.evaluate("!!document.querySelector('.n-pvf')"), 'Trailer opens full screen')
-        need(not await pg.evaluate(ON), 'full screen: it starts over behind the picture')
-        l = await log(); need('seek' in l and 'unmute' not in l[l.index('seek'):], 'full screen: no sound before the picture')
-        await say(3); await pg.wait_for_timeout(200); await say(1); ms = await shown()
-        need(4100 <= ms <= 4700, 'full screen: shown when the pause mark is gone', f'{ms} ms')
-        await pg.wait_for_timeout(200); l = await log(); need('unmute' in l[l.index('seek'):], 'full screen: with its sound')
+        n = len(await log())
+        await pg.evaluate("ctrls.content.enter()"); await pg.wait_for_timeout(250)
+        need(await pg.evaluate("!!document.querySelector('.n-pvf.is-play')") and await pg.evaluate(ON), 'Trailer: full screen at once')
+        l = (await log())[n:]; need('unmute' in l and not [x for x in l if x.split(':')[0] in ('seek', 'load', 'play', 'stop')], 'Trailer: it just goes on, with its sound', ' '.join(l))
+        n = len(await log()); await hidden('full screen', 3, '.n-pvf')
+        l = (await log())[n:]; need(l[:1] == ['mute'] and 'unmute' in l, 'full screen: no sound without the picture', ' '.join(l))
         await pg.evaluate("ctrls.ln_pvtrailer.right()"); await say(3); await pg.wait_for_timeout(300)
         need(await pg.evaluate(ON), "full screen: the viewer's own 10 s jump stays on the screen"); await say(1)
         await pg.evaluate("ctrls.ln_pvtrailer.back()"); await pg.wait_for_timeout(500)

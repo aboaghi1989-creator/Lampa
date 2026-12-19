@@ -1,5 +1,5 @@
 """Details → Trailer plays full screen in the preview player that is already loaded (no new YouTube player), with
-sound, from the start; Back returns to the details page; if that player fails before showing anything, the old
+sound, going on from where it is (Tony, 19 Dec: "continue at once"; a jump brings YouTube's pause mark); Back returns to the details page; if that player fails before showing anything, the old
 full-screen player gets its try. (Tony, 13 Dec: the Trailer button was very slow on the Chromecast.)"""
 import os, sys, asyncio
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -45,12 +45,7 @@ async def run(fail):
         await page.evaluate("""()=>{const el=[...document.querySelectorAll('.n-dp__menu .n-mi')].find(x=>/Trailer|Трейлер/.test(x.textContent));if(!el)throw Error('Trailer menu item missing');$(el).trigger('n:enter')}""")
         if fail: await page.wait_for_timeout(9000)
         else:
-            # it starts over behind the picture until YouTube's pause mark is gone (3.38); this fake page never says that it
-            # jumped, so this also checks that the trailer comes out by itself
-            await page.wait_for_timeout(1200)
-            if await page.evaluate("document.querySelector('.n-pv').classList.contains('on')"): raise AssertionError('shown while the pause mark is there')
-            await page.wait_for_function("document.querySelector('.n-pv').classList.contains('on')", timeout=6000)
-            await page.wait_for_timeout(200)
+            await page.wait_for_timeout(600)  # it was running already: full screen at once
         st = await page.evaluate("""()=>{const pv=document.querySelector('.n-pv'),b=document.querySelector('.n-pvf'),r=pv.getBoundingClientRect(),f=pv.querySelector('iframe');
           return {box:!!b,boxPlay:!!(b&&b.classList.contains('is-play')),full:pv.classList.contains('is-full'),on:pv.classList.contains('on'),
           rect:[Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)],z:getComputedStyle(pv).zIndex,tp:!!document.querySelector('.ln-tp'),
@@ -63,7 +58,7 @@ async def run(fail):
                 raise AssertionError('trailer did not go full screen in the warm player')
             if st['frames'] != frames0: raise AssertionError('a new player frame was made')
             c = ' | '.join(st['cmds'])
-            if 'lnpv unmute' not in c or 'lnpv seek {"time":0}' not in c and 'lnpv load' not in c: raise AssertionError('no sound / not from the start: ' + c)
+            if 'lnpv unmute {"volume":100}' not in c or 'seek' in c or 'load' in c or 'lnpv play' in c: raise AssertionError('no sound / it does not just go on (3.38): ' + c)
             if st['ctrl'] != 'ln_pvtrailer': raise AssertionError('remote not on the trailer')
             await page.evaluate("ctrls.ln_pvtrailer.back()")
             await page.wait_for_timeout(600)

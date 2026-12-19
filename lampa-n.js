@@ -3641,10 +3641,15 @@
         clearTimeout(this.wait);
         this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, me.vurl ? 11000 : 7000);
     };
+    // where the trailer is now, in seconds (by the clock; the page does not tell)
+    OwnPlayer.prototype.time = function () {
+        return (this.pos || 0) + (this.playing && !this.stalled ? (Date.now() - this.since) / 1000 : 0);
+    };
     // a trailer that is on the screen stops to load, or starts over: YouTube draws its ring and then its big pause mark in
     // the middle, so the picture comes back over it until the mark is gone (Tony: never show them)
     OwnPlayer.prototype.cover = function () {
         clearTimeout(this.reveal); this.reveal = 0;
+        this.pos = this.time();
         this.stalled = true; this.shown = false;
         if (this.opt && this.opt.volume > 0) this.post('mute');
         if (this.onCover) this.onCover();
@@ -3707,7 +3712,7 @@
                 return;
             }
             if (d.state === 1 && !this.playing) {
-                this.playing = true; this.since = Date.now(); this.hide = MARK_MS; clearTimeout(this.wait);
+                this.playing = true; this.pos = (this.opt && this.opt.start) || 0; this.since = Date.now(); this.hide = MARK_MS; clearTimeout(this.wait);
                 var t0 = this.opt && this.opt.t0, tPlay = t0 ? Date.now() - t0 : 0, what = (this.opt && this.opt.what) || '';
                 var me = this, key = this.key;
                 // the trailer page reports a picture only once its clock moves (frameGate): a tile shows it almost at once;
@@ -3730,12 +3735,13 @@
                 // A plain video (Digital Digest) has no mark and shows at once.
                 this.reveal = setTimeout(this.show, this.vurl ? 60 : MARK_MS);
             } else if (d.state === 3 && this.playing && this.reveal && !this.vurl) {
-                clearTimeout(this.reveal); this.reveal = 0; this.stalled = true;
+                clearTimeout(this.reveal); this.reveal = 0; this.pos = this.time(); this.stalled = true;
             } else if (d.state === 1 && this.playing && this.stalled) {
                 this.stalled = false; clearTimeout(this.reveal); this.since = Date.now(); this.hide = MARK_AGAIN_MS;
                 this.reveal = setTimeout(this.show, this.hide);
             } else if ((d.state === 3 || (d.state === 0 && this.opt && this.opt.loop !== false)) && this.shown && !this.vurl && Date.now() > (this.free || 0)) {
                 this.cover(); // on the screen already: it stops to load, or goes round again
+                if (d.state === 0) this.pos = this.opt.start || 0;
             }
             if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
         }
@@ -4001,8 +4007,8 @@
             PV.el.classList.add('is-full');
             var same = PV.has(d) && PV.p.key === video.key && PV.p.playing;
             if (same) {
-                // already running: it starts again from the beginning, full screen. YouTube draws its pause mark for ~4 s
-                // after such a jump, so it comes out from behind the picture, with its sound, when the mark is gone
+                // already running: it goes on from where it is and only grows, at once and with its sound (Tony, 19 Dec:
+                // "continue at once"). Starting it over would bring YouTube's pause mark for ~4 s.
                 clearInterval(PV.fol);
                 if (PV.owner) PV.owner.classList.remove('is-play');
                 NAPP.el.classList.remove('n-over-play');
@@ -4010,11 +4016,8 @@
                 PV.place(box);
                 PV.p.opt.loop = false; PV.p.opt.what = 'full'; PV.p.opt.volume = 100;
                 PV.p.cb = this.cb(PV.cbFor(box), video);
-                PV.p.cover();
-                PV.p.post('seek', { time: 0 });
-                PV.p.post('play', { loop: false });
-                // should YouTube jump without saying so
-                PV.p.reveal = setTimeout(PV.p.show, MARK_AGAIN_MS + 800);
+                // not on the screen yet (its first seconds, or it is loading again): it comes by itself, as everywhere
+                if (PV.p.shown) { clearTimeout(PV.p.reveal); PV.p.show(); }
             } else {
                 PV.play(box, box, video, { muted: false, volume: 100, loop: false, start: 0, what: 'full', t0: Date.now() });
                 if (PV.owner !== box) { this.close(true); return false; }
@@ -4039,7 +4042,7 @@
         started: function () {
             if (this.shown) return;
             this.shown = true; this.at = Date.now();
-            this.base = PV.p && PV.p.since ? Math.max(0, (this.at - PV.p.since) / 1000) : 0; // it ran behind the picture first
+            this.base = PV.p ? PV.p.time() : 0; // it ran before it was full screen
             if (this.box) this.box.classList.add('is-play');
         },
         time: function () { return this.base + (this.paused || !this.shown ? 0 : (Date.now() - this.at) / 1000); },
