@@ -2,6 +2,15 @@
 
 Device for now: **Google TV Chromecast** (TCL later). Details of each item: `dev/PLAN-performance.md`.
 
+## Smooth motion: what others do (research 19 Dec, Tony asked) — NEXT, when Tony says go
+- **Found in our own code:** `placeTrack` starts every slide from the old resting place, also when the last slide is still moving, and brakes on every step. Measured on the Mac (hold.py, 3 rounds, 20-title row, Right at a steady pace), now -> idea: every 250 ms the biggest move in one frame 50% -> 9% of a step, frames standing still 47% -> 1%; 160 ms 49% -> 15% and 10-12% -> 1%; 110 ms 49% -> 23%. Not tried on a TV yet.
+- **The idea (both big TV makers do it):** go on from where the row is now, at an even speed while the key is held, brake only on the last step. YouTube TV's engine: cobalt `demos/content/smooth-key-scroll`; LG's Enact `ScrollAnimator.js` (`ease-out-cubic` is linear while a key is pressed). Patch against 3.39: `dev/test/evidence/glide-3.39.patch`.
+- Order: 1. the row slide on both TVs (measure, then Tony's hand test); 2. the same for Up/Down (`.n-scroll` restarts an ease-out of .27 s per press); 3. the tabs pill moved by transform, not left/width; 4. pictures: unpacked before they are shown (`img.decode()`), sized as drawn.
+- Lampa's own scroll (`src/interaction/scroll.js`) is a plain CSS move: nothing to learn there. No Lampa plugin with smoother motion was found on GitHub. Drawing everything on a canvas (Lightning, Netflix's own engine) is the strongest way but means rebuilding the interface: not proposed. Netflix's article could not be opened (403).
+
+## Trailer sources checked 19 Dec
+- Apple's public search: nothing for 6 of 6 films (US and GB). IMDb: refuses (403), not gone around. Rutube: Russian trailers for 15 of 20 trending titles, up to 1080p, but uploaded by fan channels; its own player first tries adverts (the film started after 10.8 s on the Mac), and its rules ask sites not to interfere with that player: not used. Kinopoisk's own trailers: not checked (needs a small addition to the service). Digital Digest stays first for English, YouTube for the rest.
+
 ## Done 14 Dec (3.23–3.26, on GitHub)
 - 3.23 memory stays level over long use (trailer page swapped every 30 videos); 3.24 Up/Down ~10% faster (Lampa's background hidden under Lampa N); 3.25 Lampa's background off everywhere (Tony), Series/Films posters ready on first opening; 3.26 the first trailer after a swap ~0.8 s quicker. Numbers below (items 2, 5, A11, A14, speed study).
 - ~~Tomorrow first: switch the Chromecast to the GitHub Pages loader~~ — **done 14 Dec morning**: Extensions has `https://aboaghi1989-creator.github.io/Lampa/loader-n.js`, the Mac entry is deleted, checked with the Mac server off.

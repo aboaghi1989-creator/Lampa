@@ -1,4 +1,4 @@
-"""A trailer YouTube refuses (or one that stalls twice) is skipped for 7 days: the next tile with that video keeps its
+"""A trailer YouTube refuses is skipped for 7 days: the next tile with that video keeps its
 picture at once instead of loading it again. (Tony, 13 Dec: some tile trailers never started.)"""
 import os, sys, asyncio
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -29,7 +29,7 @@ async def main():
         await pg.goto('http://lampa.test/h.html'); await pg.wait_for_timeout(5000)
         await pg.evaluate("ctrls.content.down()"); await pg.wait_for_timeout(5000)
         first = await pg.evaluate("window.cmdLog.splice(0)")
-        bad = await pg.evaluate("localStorage.getItem('ln_tr_bad')")
+        bad = await pg.evaluate("localStorage.getItem('ln_tr_no')")
         await pg.evaluate("ctrls.content.right()"); await pg.wait_for_timeout(5000)
         second = await pg.evaluate("window.cmdLog.splice(0)")
         print('first tile loads', first, '| skip list', bad, '| next tile loads', second, '| errors', errors)

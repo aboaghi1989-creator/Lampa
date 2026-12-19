@@ -1,0 +1,18 @@
+--- a/dev/seg_nav.js
++++ b/dev/seg_nav.js
+@@ -221,7 +221,14 @@
+             if (cur && cur.animate) {
+                 // the same slide and fade, started by the browser's own animations: no second full layout of the
+                 // page per press (the class way needed one to restart them)
+-                if (Math.abs(shift) > 0.5) after.forEach(function (it) { it.animate([{ transform: 'translateX(' + shift + 'px)' }, { transform: 'translateX(0px)' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
++                var sl = row.n_sl, left = 0, nowT = Date.now(), gap = sl ? nowT - sl.t : 9999;
++                if (sl && sl.a) { try { var pr = sl.a.effect.getComputedTiming().progress; if (pr !== null && pr < 1) left = sl.from * (1 - pr); } catch (e) {} }
++                var from = shift + left, run = gap < 320;
++                row.n_sl = { t: nowT, from: from, a: null };
++                if (Math.abs(from) > 0.5) after.forEach(function (it) {
++                    var an = it.animate([{ transform: 'translateX(' + from + 'px)' }, { transform: 'translateX(0px)' }], run ? { duration: Math.max(120, Math.min(400, gap * 1.5)), easing: 'linear' } : { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
++                    if (!row.n_sl.a) row.n_sl.a = an;
++                });
+                 var media = cur.querySelector('.n-rank__box .n-tile__media') || cur.querySelector('.n-tile__media');
+                 if (media) media.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+                 if (info) info.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });

@@ -57,7 +57,9 @@
         var mk = id + ':' + wantedLang() + (bool(field('ln_dd')) ? ':dd' : '');
         if (soft && wantedLang() !== 'en' && !NAPP.tr[mk] && !NAPP.svc[svcKey(d) + wantedLang()]) return cb(null);
         var c = NAPP.tr[mk];
-        if (c && c.done) return cb(c.v);
+        // "none" is asked again after 2 minutes: it may have been the line, not the title
+        if (c && c.done && (c.v || Date.now() - c.at < 120000)) return cb(c.v);
+        if (c && c.done) c = null;
         if (c) { c.wait.push(cb); return; }
         var sid = 'v5:' + mk, old = trStore()[sid];
         // an answer in another language than the one wanted (none was found then) is asked again after a day
@@ -81,7 +83,7 @@
         // reels are taken out first (see unreel in base.js): a title whose best "trailer" was a reel gets its next one
         function done(v0) { unreel(v0, function (v) {
             if (v && v.key) trRemember(sid, v, wantedLang() !== 'en' && v.iso_639_1 !== wantedLang());
-            c.done = true; c.v = v || null;
+            c.done = true; c.v = v || null; c.at = Date.now();
             var w = c.wait; c.wait = [];
             w.forEach(function (f) { try { f(c.v); } catch (e) {} });
         }); }
@@ -221,7 +223,7 @@
     }
     OwnPlayer.prototype.url = function () {
         var base = Lampa.Storage.get('ln_yt_page', '') || 'https://aboaghi1989-creator.github.io/Lampa/ln-yt.html';
-        return base + '?v=13&id=' + encodeURIComponent(this.id) + (this.ytDelay ? '&yd=' + this.ytDelay : '');
+        return base + '?v=14&id=' + encodeURIComponent(this.id) + (this.ytDelay ? '&yd=' + this.ytDelay : '');
     };
     OwnPlayer.prototype.mount = function (holder) {
         var f = document.createElement('iframe');
@@ -341,7 +343,7 @@
     OwnPlayer.prototype.next = function (why) {
         if (this.opt && this.opt.warm) { this.stop(true); return; }
         dbg('trailer ' + this.key + ' ' + why);
-        if (!this.playing && this.key) TRBAD.add(this.key, /^error (2|5|100|101|150|152|153)$/.test(String(why)));
+        if (!this.playing && this.key) TRBAD.add(this.key, /^error (2|100|101|150)$/.test(String(why)));
         var alt = this.alts.shift();
         if (alt && alt.key) { this.key = alt.key; this.vurl = alt.url || ''; this.playing = false; if (!this.vurl && !this.ready) { this.pending = true; return; } this.send(); return; }
         var cb = this.cb;
@@ -465,37 +467,44 @@
         if (p) p.onMsg(m);
     });
 
-    // The shared preview player sits under the app and shows through the tile that plays
-    // Trailers that never start on this TV (Tony, 13 Dec: some tiles never showed theirs, e.g. a wrong video the search
-    // found for "Amazing Night" stalled every time): after two failures, or one refusal from YouTube, a video is skipped
-    // for 7 days, so the TV goes straight to another trailer of the title, or keeps the picture, instead of waiting again
+    // Videos that did not play. Only YouTube's own no (the video is gone, or may not be shown outside YouTube) counts
+    // against a video, for 7 days. Slow to start, no picture, a player error: that is the TV or the line at that moment.
+    // Such a one goes behind its alternatives for 10 minutes and is still tried when nothing else is left.
+    // (Until 3.38 two slow starts hid a trailer for a week: on 19 Dec the Chromecast had 99 good ones on that list.)
     var TRBAD = {
-        m: null,
+        m: null, late: {},
         mem: function () {
-            if (!this.m) { try { this.m = JSON.parse(localStorage.getItem('ln_tr_bad') || '{}') || {}; } catch (e) { this.m = {}; } }
+            if (!this.m) {
+                try { localStorage.removeItem('ln_tr_bad'); this.m = JSON.parse(localStorage.getItem('ln_tr_no') || '{}') || {}; } catch (e) { this.m = {}; }
+            }
             return this.m;
         },
-        has: function (k) { var x = this.mem()[k]; return !!(x && x.n >= 2 && Date.now() - x.t < 7 * 86400000); },
+        has: function (k) { return Date.now() - (this.mem()[k] || 0) < 7 * 86400000; },
         add: function (k, sure) {
-            var m = this.mem(), x = m[k];
-            if (!x || Date.now() - x.t > 7 * 86400000) x = { n: 0 };
-            m[k] = { n: sure ? 2 : x.n + 1, t: Date.now() };
-            var ks = Object.keys(m);
-            if (ks.length > 100) { ks.sort(function (a, b) { return m[a].t - m[b].t; }); ks.slice(0, ks.length - 100).forEach(function (z) { delete m[z]; }); }
-            try { localStorage.setItem('ln_tr_bad', JSON.stringify(m)); } catch (e) {}
+            if (!sure) { this.late[k] = Date.now(); return; }
+            var m = this.mem(), ks;
+            m[k] = Date.now();
+            ks = Object.keys(m);
+            if (ks.length > 100) { ks.sort(function (a, b) { return m[a] - m[b]; }); ks.slice(0, ks.length - 100).forEach(function (z) { delete m[z]; }); }
+            try { localStorage.setItem('ln_tr_no', JSON.stringify(m)); } catch (e) {}
         },
-        // the video to play: this one, or the first of its alternatives that has not failed; null when none is left
+        // the video to play: this one or its alternatives, those that just failed last; null when YouTube refuses them all
         pick: function (video) {
-            if (!video || !this.has(video.key)) return video;
-            var me = this, alts = (video.alts || []).filter(function (a) { return a && a.key && !me.has(a.key); });
-            if (!alts.length) return null;
+            if (!video) return video;
+            var me = this, all = [video].concat(video.alts || []).filter(function (a) { return a && a.key && !me.has(a.key); });
+            function slow(a) { return Date.now() - (me.late[a.key] || 0) < 600000; }
+            all = all.filter(function (a) { return !slow(a); }).concat(all.filter(slow));
+            if (!all.length) return null;
+            if (all[0] === video && all.length === 1 + (video.alts || []).length) return video;
             var v = {}, k;
             for (k in video) v[k] = video[k];
-            v.key = alts[0].key; v.url = alts[0].url || ''; v.alts = alts.slice(1);
+            v.key = all[0].key; v.url = all[0].url || '';
+            v.alts = all.slice(1).map(function (a) { return { key: a.key, url: a.url || '' }; });
             return v;
         }
     };
 
+    // The shared preview player sits under the app and shows through the tile that plays
     var PV = {
         p: null, el: null, owner: null,
         init: function () {
@@ -689,7 +698,8 @@
             this.box = box; this.shown = false; this.paused = false; this.base = 0; this.at = Date.now();
             PV.full = true;
             PV.el.classList.add('is-full');
-            var same = PV.has(d) && PV.p.key === video.key && PV.p.playing;
+            // this title's trailer is running already (perhaps one of its alternatives, when the first did not start)
+            var same = PV.has(d) && PV.p.playing && !PV.p.vurl;
             if (same) {
                 // already running: it goes on from where it is and only grows, at once and with its sound (Tony, 19 Dec:
                 // "continue at once"). Starting it over would bring YouTube's pause mark for ~4 s.

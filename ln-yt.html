@@ -211,6 +211,31 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
     }
     if (!/[?&]yl=1/.test(location.search)) setTimeout(loadYt, Math.min(yd, 15000));
 
+    // YouTube lays its boxes (the end screen: other videos, the channel) over the last 5 to 20 seconds of a video of 25 s
+    // or more and does not say whether one has them. Tony: never show them, so a trailer ends 20 s early. What would
+    // leave less than 30 s to see does not go round again.
+    var END = 20, endT = 0;
+    function over() {
+        var d = 0;
+        try { d = player.getDuration() || 0; } catch (x) {}
+        ytPlayToken++;
+        send('state', { state: 0, key: cur });
+        try {
+            if (loop && cur && d - END - start >= 30) { player.seekTo(start, true); player.playVideo(); }
+            else player.stopVideo();
+        } catch (x) {}
+    }
+    function watchEnd() {
+        clearTimeout(endT);
+        endT = setTimeout(function tick() {
+            if (direct || !cur || !player) return;
+            var d = 0, t = 0;
+            try { d = player.getDuration() || 0; t = player.getCurrentTime() || 0; } catch (x) {}
+            if (d >= 25 && t >= d - END - 0.4) return over();
+            endT = setTimeout(tick, d ? Math.max(100, Math.min(1000, (d - END - 0.4 - t) * 1000)) : 500);
+        }, 400);
+    }
+
     window.onYouTubeIframeAPIReady = function () {
         player = new YT.Player('p', {
             width: '100%',
@@ -230,6 +255,7 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
                     var q = '';
                     try { q = player.getPlaybackQuality(); } catch (x) {}
                     if (e.data === 1) {
+                        watchEnd();
                         // no subtitles over a preview
                         try { player.unloadModule('captions'); player.unloadModule('cc'); } catch (x) {}
                         var k = cur, token = ++ytPlayToken, at = Date.now(), initial = 0;
@@ -247,9 +273,8 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
                         setTimeout(function () { try { if (cur === k) send('q', { key: k, q: player.getPlaybackQuality() }); } catch (x) {} }, 3000);
                         return;
                     }
-                    if (e.data === 0) ytPlayToken++;
+                    if (e.data === 0) { if (cur) { clearTimeout(endT); over(); } return; }
                     send('state', { state: e.data, key: cur, q: q });
-                    if (e.data === 0 && loop && cur) { try { player.seekTo(start, true); player.playVideo(); } catch (x) {} }
                 },
                 onError: function (e) { send('error', { error: e.data, key: cur }); }
             }
@@ -285,7 +310,7 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
         if (!player || !ready) return;
         try {
             if (msg.type === 'load') {
-                ytPlayToken++;
+                ytPlayToken++; clearTimeout(endT);
                 cur = d.key;
                 loop = d.loop !== false;
                 start = d.start || 0;
@@ -293,7 +318,7 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
                 else player.mute();
                 player.loadVideoById({ videoId: cur, startSeconds: start, suggestedQuality: d.q || 'hd720' });
             }
-            else if (msg.type === 'stop') { cur = ''; player.stopVideo(); }
+            else if (msg.type === 'stop') { cur = ''; clearTimeout(endT); player.stopVideo(); }
             else if (msg.type === 'pause') player.pauseVideo();
             else if (msg.type === 'play') { loop = d.loop !== false; player.playVideo(); }
             else if (msg.type === 'mute') player.mute();
