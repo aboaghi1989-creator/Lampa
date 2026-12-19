@@ -1,5 +1,5 @@
 /*!
- * Lampa N v3.37
+ * Lampa N v3.38
  * Nicer look, Turbo (speed) mode, background trailers and one-press trailers for Lampa.
  * Install: Settings \u2192 Extensions \u2192 Add plugin \u2192 paste this file's URL.
  */
@@ -16,7 +16,7 @@
     window.lampa_n_ready = true;
     window.lampa_plus_ready = true; // stops Lampa Plus if it loads after us
 
-    var VERSION = '3.37';
+    var VERSION = '3.38';
     var COMPONENT = 'lampa_n';
 
     // Black "N" screen while Lampa starts (the loader puts it up first; this covers older loaders).
@@ -3531,6 +3531,7 @@
     /* \u2500\u2500 one light player that stays loaded and only swaps videos \u2500\u2500 */
 
     var MARK_MS = 2800; // how long YouTube's pause mark stays after a trailer's picture starts (see OwnPlayer.onMsg)
+    var MARK_AGAIN_MS = 4200; // and after it stopped to load or jumped: 3.9-4.0 s from the moment it plays on (Mac, 19 Dec)
     function OwnPlayer(id) {
         this.id = id; this.ready = false; this.ok = null; this.key = ''; this.cb = null; this.alts = []; this.frameGate = false;
     }
@@ -3600,6 +3601,7 @@
         if (this.stopT && !this.key && (this.ready || (video.url && this.dready))) { clearTimeout(this.stopT); this.stopT = 0; }
         this.stop(true);
         clearTimeout(this.renewT);
+        this.shown = false; this.free = 0;
         this.key = video.key;
         this.vurl = video.url || '';
         if (this.frame) this.frame.classList.toggle('is-direct', !!this.vurl);
@@ -3622,13 +3624,14 @@
         var me = this, key = this.key;
         clearTimeout(this.stopT); this.stopT = 0;
         opt.start = this.opt.start;
-        this.opt = opt; this.cb = cb; this.playing = false;
+        this.opt = opt; this.cb = cb; this.playing = false; this.stalled = false; this.shown = false;
         this.post('play', { loop: opt.loop !== false });
         clearTimeout(this.wait);
         this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, me.vurl ? 11000 : 7000);
     };
     OwnPlayer.prototype.send = function () {
         var me = this, key = this.key;
+        this.shown = false;
         clearTimeout(this.stopT); this.stopT = 0;
         this.playing = false; this.stalled = false;
         this.sentAt = Date.now();
@@ -3637,6 +3640,14 @@
         this.post('load', { key: key, url: this.vurl || '', start: this.opt.start || 0, muted: this.opt.muted !== false, q: this.opt.q || 'hd720', loop: this.opt.loop !== false });
         clearTimeout(this.wait);
         this.wait = setTimeout(function () { if (me.key === key && !me.playing) me.next('slow'); }, me.vurl ? 11000 : 7000);
+    };
+    // a trailer that is on the screen stops to load, or starts over: YouTube draws its ring and then its big pause mark in
+    // the middle, so the picture comes back over it until the mark is gone (Tony: never show them)
+    OwnPlayer.prototype.cover = function () {
+        clearTimeout(this.reveal); this.reveal = 0;
+        this.stalled = true; this.shown = false;
+        if (this.opt && this.opt.volume > 0) this.post('mute');
+        if (this.onCover) this.onCover();
     };
     OwnPlayer.prototype.next = function (why) {
         if (this.opt && this.opt.warm) { this.stop(true); return; }
@@ -3650,7 +3661,7 @@
     };
     OwnPlayer.prototype.stop = function (quiet, later) {
         clearTimeout(this.wait);
-        clearTimeout(this.reveal); this.reveal = 0; this.stalled = false;
+        clearTimeout(this.reveal); this.reveal = 0; this.stalled = false; this.shown = false;
         if (this.key || this.stopT) {
             clearTimeout(this.stopT); this.stopT = 0;
             // later: the remote is moving on from a trailer that is still loading (not shown yet). YouTube's stop runs
@@ -3696,19 +3707,21 @@
                 return;
             }
             if (d.state === 1 && !this.playing) {
-                this.playing = true; this.since = Date.now(); clearTimeout(this.wait);
+                this.playing = true; this.since = Date.now(); this.hide = MARK_MS; clearTimeout(this.wait);
                 var t0 = this.opt && this.opt.t0, tPlay = t0 ? Date.now() - t0 : 0, what = (this.opt && this.opt.what) || '';
-                var vol = this.opt && this.opt.volume, me = this, key = this.key;
+                var me = this, key = this.key;
                 // the trailer page reports a picture only once its clock moves (frameGate): a tile shows it almost at once;
                 // the crop already hides YouTube's title bar; a plain video shows at once
                 clearTimeout(this.reveal);
                 this.show = function () {
                     me.reveal = 0; me.stalled = false;
                     if (me.key !== key || !me.cb) return;
+                    me.shown = true;
+                    var vol = me.opt && me.opt.volume;
                     // sound starts with the picture, not over the still before it
                     if (vol > 0) me.post('unmute', { volume: vol });
                     me.cb(true);
-                    if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what + (me.vurl ? ' DD' : ''), look: (me.opt && me.opt.tl) || 0, sent: me.sentAt && t0 ? Math.max(0, me.sentAt - t0) : 0, play: tPlay, shown: Date.now() - t0, key: key, q: d.q || '' }]).slice(-10); }
+                    if (t0) { LNT.tr = (LNT.tr || []).concat([{ w: what + (me.vurl ? ' DD' : ''), look: (me.opt && me.opt.tl) || 0, sent: me.sentAt && t0 ? Math.max(0, me.sentAt - t0) : 0, play: tPlay, shown: Date.now() - t0, key: key, q: d.q || '' }]).slice(-10); t0 = 0; }
                 };
                 // YouTube draws its pause mark (a round "||" button) in the middle from the moment the picture moves, for
                 // ~2.4 s on a good line (measured 18 Dec) and longer while it buffers. Tony: never show it. Every YouTube
@@ -3719,8 +3732,10 @@
             } else if (d.state === 3 && this.playing && this.reveal && !this.vurl) {
                 clearTimeout(this.reveal); this.reveal = 0; this.stalled = true;
             } else if (d.state === 1 && this.playing && this.stalled) {
-                this.stalled = false; clearTimeout(this.reveal); this.since = Date.now();
-                this.reveal = setTimeout(this.show, MARK_MS);
+                this.stalled = false; clearTimeout(this.reveal); this.since = Date.now(); this.hide = MARK_AGAIN_MS;
+                this.reveal = setTimeout(this.show, this.hide);
+            } else if ((d.state === 3 || (d.state === 0 && this.opt && this.opt.loop !== false)) && this.shown && !this.vurl && Date.now() > (this.free || 0)) {
+                this.cover(); // on the screen already: it stops to load, or goes round again
             }
             if (d.state === 0 && this.opt && this.opt.loop === false && this.cb) { var c = this.cb; this.stop(true); c(false); }
         }
@@ -3801,6 +3816,7 @@
             NAPP.el.insertBefore(w, NAPP.el.firstChild);
             this.el = w;
             this.p = new OwnPlayer('lnpv');
+            this.p.onCover = function () { PV.cover(this); };
             // at start-up the TV is busy: plain videos can play at once, YouTube's heavy player (now only the fallback) loads a little later
             if (bool(field('ln_dd'))) this.p.ytDelay = 4000;
             this.p.mount(w.querySelector('.n-pv__in'));
@@ -3832,6 +3848,7 @@
             if (!this.el || !this.p || !video) return;
             if (!this.q) {
                 this.q = new OwnPlayer('lnpv2');
+                this.q.onCover = function () { PV.cover(this); };
                 this.q.mount(this.el.querySelector('.n-pv__in'));
                 this.q.frame.style.opacity = '0';
             }
@@ -3868,10 +3885,19 @@
             var tx = (r.width - vw) / 2, ty = (r.height - vh) / 2 + vh * 0.006;
             this.p.frame.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + k.toFixed(4) + ')';
         },
+        // the trailer is hidden for a moment and stays with its tile or page; the next cb(true) shows it again
+        cover: function (p) {
+            if (p !== this.p || !this.owner) return;
+            this.el.style.transition = 'opacity .12s linear';
+            this.el.classList.remove('on');
+            this.owner.classList.remove('is-play');
+            NAPP.el.classList.remove('n-over-play');
+        },
         cbFor: function (owner, onShown) {
             var me = this;
             return function (on) {
                 if (me.owner !== owner) return;
+                me.el.style.transition = '';
                 owner.classList.toggle('is-play', on);
                 me.el.classList.toggle('on', on);
                 // a details page shows the player through itself: home behind it steps aside
@@ -3899,9 +3925,9 @@
             void this.el.offsetWidth;
             this.place(target);
             this.el.style.transition = '';
-            if (!this.p.playing) return; // still loading: it shows itself when it plays
+            if (!this.p.playing || this.p.stalled) return; // still loading: it shows itself when it plays
             // a tile shows YouTube's trailer early, with the small pause mark: full screen waits until the mark is gone
-            var left = this.p.vurl ? 60 : Math.max(60, MARK_MS - (Date.now() - (this.p.since || 0)));
+            var left = this.p.vurl ? 60 : Math.max(60, (this.p.hide || MARK_MS) - (Date.now() - (this.p.since || 0)));
             clearTimeout(this.p.reveal);
             this.p.reveal = setTimeout(on ? function () { if (me.owner === owner && me.p.cb && me.p.playing) me.p.cb(true); } : this.p.show, left);
         },
@@ -3975,19 +4001,20 @@
             PV.el.classList.add('is-full');
             var same = PV.has(d) && PV.p.key === video.key && PV.p.playing;
             if (same) {
-                // already running: it only grows, starts again from the beginning and gets its sound
+                // already running: it starts again from the beginning, full screen. YouTube draws its pause mark for ~4 s
+                // after such a jump, so it comes out from behind the picture, with its sound, when the mark is gone
                 clearInterval(PV.fol);
                 if (PV.owner) PV.owner.classList.remove('is-play');
                 NAPP.el.classList.remove('n-over-play');
                 PV.owner = box;
                 PV.place(box);
-                PV.p.opt.loop = false; PV.p.opt.what = 'full';
+                PV.p.opt.loop = false; PV.p.opt.what = 'full'; PV.p.opt.volume = 100;
                 PV.p.cb = this.cb(PV.cbFor(box), video);
+                PV.p.cover();
                 PV.p.post('seek', { time: 0 });
-                PV.p.post('unmute', { volume: 100 });
                 PV.p.post('play', { loop: false });
-                PV.el.classList.add('on');
-                this.started();
+                // should YouTube jump without saying so
+                PV.p.reveal = setTimeout(PV.p.show, MARK_AGAIN_MS + 800);
             } else {
                 PV.play(box, box, video, { muted: false, volume: 100, loop: false, start: 0, what: 'full', t0: Date.now() });
                 if (PV.owner !== box) { this.close(true); return false; }
@@ -4011,13 +4038,15 @@
         },
         started: function () {
             if (this.shown) return;
-            this.shown = true; this.base = 0; this.at = Date.now();
+            this.shown = true; this.at = Date.now();
+            this.base = PV.p && PV.p.since ? Math.max(0, (this.at - PV.p.since) / 1000) : 0; // it ran behind the picture first
             if (this.box) this.box.classList.add('is-play');
         },
         time: function () { return this.base + (this.paused || !this.shown ? 0 : (Date.now() - this.at) / 1000); },
         seek: function (t) {
             if (!PV.p) return;
             t = Math.max(0, t);
+            PV.p.free = Date.now() + 8000; // the viewer's own jump stays on the screen
             PV.p.post('seek', { time: t });
             this.base = t; this.at = Date.now();
         },
@@ -4028,6 +4057,7 @@
                 toggle: function () {},
                 enter: function () {
                     if (!PV.p) return;
+                    PV.p.free = Date.now() + 8000;
                     if (me.paused) { PV.p.post('play', { loop: false }); me.at = Date.now(); }
                     else { me.base = me.time(); PV.p.post('pause'); }
                     me.paused = !me.paused;

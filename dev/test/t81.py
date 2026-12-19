@@ -1,7 +1,7 @@
 """3.36: YouTube's round pause mark is never shown (Tony, 18 Dec 2026).
 YouTube draws a "||" button in the middle from the moment a trailer's picture moves, ~2.4 s on a good line and
 longer while it buffers (measured on the Mac with the real trailer page). Every YouTube trailer, tile and full screen
-included, keeps its picture until the mark is gone (2.8 s); the wait starts again after buffering. A plain video
+included, keeps its picture until the mark is gone (2.8 s); after loading again it takes 4.2 s (3.38). A plain video
 (Digital Digest) has no mark and shows at once. The trailer player is run with a fake trailer page.
 Fails on 3.35 (a tile showed YouTube's picture after 0.1 s). Optional argument: the build to test."""
 import os, sys, asyncio, json
@@ -24,7 +24,7 @@ UNIT = r"""async (body) => {
     const p = mk(); let at = 0; const t0 = Date.now();
     p.load(video, { what: what }, ok => { if (ok && !at) at = Date.now() - t0; });
     for (const [ms, st] of steps) { await wait(ms); p.onMsg({ type: 'state', data: { state: st, key: video.key } }); }
-    await wait(4200);
+    await wait(4700);
     return at;
   }
   const out = [];
@@ -33,7 +33,7 @@ UNIT = r"""async (body) => {
     out.push([what + ': YouTube picture kept hidden until the mark is gone (2.8 s)', at >= 2750 && at <= 3100, true, at]);
   }
   let at = await shownAfter('tile', { key: 'B' }, [[50, 1], [1000, 3], [500, 1]]);
-  out.push(['buffering 1 s in: the wait starts again when it plays on', at >= 1550 + 2750 && at <= 1550 + 3100, true, at]);
+  out.push(['loading again 1 s in: hidden until that mark is gone too (4.2 s after it plays on)', at >= 1550 + 4150 && at <= 1550 + 4500, true, at]);
   at = await shownAfter('tile', { key: 'dd:x', url: 'http://x/a.mp4' }, [[50, 1]]);
   out.push(['plain video: shown at once', at > 0 && at <= 400, true, at]);
   return out;

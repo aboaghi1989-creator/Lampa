@@ -43,7 +43,14 @@ async def run(fail):
         await page.evaluate("window.cmdLog=[]")
         frames0 = await page.evaluate("document.querySelectorAll('iframe').length")
         await page.evaluate("""()=>{const el=[...document.querySelectorAll('.n-dp__menu .n-mi')].find(x=>/Trailer|Трейлер/.test(x.textContent));if(!el)throw Error('Trailer menu item missing');$(el).trigger('n:enter')}""")
-        await page.wait_for_timeout(1200 if not fail else 9000)
+        if fail: await page.wait_for_timeout(9000)
+        else:
+            # it starts over behind the picture until YouTube's pause mark is gone (3.38); this fake page never says that it
+            # jumped, so this also checks that the trailer comes out by itself
+            await page.wait_for_timeout(1200)
+            if await page.evaluate("document.querySelector('.n-pv').classList.contains('on')"): raise AssertionError('shown while the pause mark is there')
+            await page.wait_for_function("document.querySelector('.n-pv').classList.contains('on')", timeout=6000)
+            await page.wait_for_timeout(200)
         st = await page.evaluate("""()=>{const pv=document.querySelector('.n-pv'),b=document.querySelector('.n-pvf'),r=pv.getBoundingClientRect(),f=pv.querySelector('iframe');
           return {box:!!b,boxPlay:!!(b&&b.classList.contains('is-play')),full:pv.classList.contains('is-full'),on:pv.classList.contains('on'),
           rect:[Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)],z:getComputedStyle(pv).zIndex,tp:!!document.querySelector('.ln-tp'),
