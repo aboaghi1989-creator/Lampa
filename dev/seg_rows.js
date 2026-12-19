@@ -532,6 +532,7 @@
                         d.n_len = lengthBits(j, isTv(d));
                         if (isTv(d) && (d.n_air = airBadge(j))) { var bb = tilePart(el, 'n-tile__bdgs'); if (bb) bb.innerHTML = badgesHtml(d, 1); }
                         if (info.n_data === d) draw();
+                        kpWords(j, d, function () { if (info.n_data === d) draw(); });
                     });
                 }, d.overview ? 600 : 50);
             }
@@ -818,6 +819,11 @@
         putLogo(title, d, function () { if (hero.n_data !== d) return false; title.classList.remove('is-wait'); return true; });
         hero.querySelector('.n-hero__meta').innerHTML = metaHtml(d);
         hero.querySelector('.n-hero__text').textContent = d.overview || '';
+        kpWords(d, d, function () {
+            if (hero.n_data !== d) return;
+            hero.querySelector('.n-hero__text').textContent = d.overview || '';
+            if (!title.classList.contains('has-logo')) title.textContent = titleOf(d);
+        });
         hero.querySelector('.n-hero__bdgs').innerHTML = badgesHtml(d, 2);
         applyWhere(hero, d);
 
@@ -1106,7 +1112,7 @@
         ['home', 'Главная', 'Home rows', 'Что показывать на главной.', 'What the home screen shows.',
             ['ln_app', 'ln_cat', 'ln_top10', 'ln_best_month', 'ln_moods', 'ln_saver']],
         ['details', 'Карточка', 'Details screen', 'Что показывать в карточке фильма или сериала.', 'What the details screen shows.',
-            ['ln_ends_at', 'ln_new_episode']],
+            ['ln_kp', 'ln_ends_at', 'ln_new_episode']],
         ['watch', 'Просмотр', 'Watching', 'Куда ведёт кнопка «Смотреть» и серия в списке эпизодов.', 'Where Play and an episode in the episode list take you.',
             ['ln_play_src', 'ln_audio', 'ln_first', 'ln_second', 'ln_third', 'ln_size', 'ln_hdr', 'ln_player', 'ln_nv_app', 'ln_dev']],
         ['remote', 'Кнопки пульта', 'Remote buttons', 'Цветные кнопки пульта.', 'The coloured remote buttons.',

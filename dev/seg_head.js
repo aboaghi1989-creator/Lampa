@@ -62,8 +62,9 @@
         enList(j).forEach(function (x) {
             var e = x && by[x.id];
             if (!e) return;
-            if ('overview' in x && !x.overview && e.overview) x.overview = e.overview;
-            if (enOdd(x)) { if (x.title && e.title) x.title = e.title; if (x.name && e.name) x.name = e.name; }
+            // n_en, n_ent: these words are English only because TMDB has no others (kpWords looks for Russian ones)
+            if ('overview' in x && !x.overview) { x.overview = e.overview || ''; x.n_en = 1; }
+            if (enOdd(x)) { if (x.title && e.title) x.title = e.title; if (x.name && e.name) x.name = e.name; x.n_ent = 1; }
         });
     }
 
@@ -80,6 +81,70 @@
     function metaHtml(d) {
         var p = [voteHtml(d), esc(yearOf(d)), esc(isTv(d) ? L('Сериал', 'Series') : L('Фильм', 'Film')), esc(genreText(d))];
         return p.filter(function (x) { return x; }).map(function (x) { return '<span>' + x + '</span>'; }).join('');
+    }
+
+    /* Kinopoisk, through Lampa N's service (the key stays there): its rating with IMDb's, and the Russian description and
+       title of what TMDB has none for. A title is asked for once per start; the service keeps every answer. */
+    NAPP.kp = {};
+    function kpFor(d, cb) {
+        if (!d || !d.id) return cb(null);
+        var k = svcKey(d), c = NAPP.kp[k];
+        if (c) { if (c.done) cb(c.v); else c.wait.push(cb); return; }
+        c = NAPP.kp[k] = { done: false, v: null, wait: [cb] };
+        function fin(v, keep) {
+            if (c.done) return;
+            c.done = true; c.v = v;
+            if (!keep) delete NAPP.kp[k]; // no answer this time: asked again when the title is opened again
+            c.wait.forEach(function (f) { f(v); });
+        }
+        setTimeout(function () { fin(null); }, 8000);
+        getJSON(LNS + '/kp/' + k.replace(':', '/'), function (j) { if (j && !j.reason) fin(j, true); else fin(null); }, function () { fin(null); });
+    }
+    function kpWords(full, d, cb) {
+        if (LANG.code() !== 'ru' || !full || !(full.n_en || full.n_ent)) return;
+        kpFor(d, function (v) {
+            if (!v || LANG.code() !== 'ru') return;
+            var was = full.overview, name = titleOf(full), ch = false;
+            function put(x, t) { if (x.title) x.title = t; else x.name = t; }
+            if (full.n_en && v.text) {
+                if (d !== full && (!d.overview || d.overview === was)) { d.overview = v.text; d.n_en = 0; }
+                full.overview = v.text; full.n_en = 0; ch = true;
+            }
+            if (full.n_ent && /[\u0400-\u04ff]/.test(v.name || '')) {
+                if (d !== full && titleOf(d) === name) { put(d, v.name); d.n_ent = 0; }
+                put(full, v.name); full.n_ent = 0; ch = true;
+            }
+            if (ch) cb();
+        });
+    }
+    function kpRates(v) {
+        var out = [];
+        if (v && v.kp) out.push(esc(L('Кинопоиск', 'Kinopoisk')) + ' ' + voteHtml({ vote_average: v.kp }));
+        if (v && v.imdb) out.push('IMDb ' + voteHtml({ vote_average: v.imdb }));
+        return out.map(function (x) { return '<em>' + x + '</em>'; }).join('');
+    }
+
+    /* Quality labels (4K, HDR, Dolby Vision, Atmos, TS…). What really played here last counts for two weeks; else what
+       versions the title has, from Lampa N's service (it reads their names once for every TV). */
+    NAPP.ql = {};
+    function qPlayed(d, fmt, cam) {
+        var m = /^(\d+)x(\d+) (\S+)( HDR)?(?: \u00b7 (\S+) (\d+))?/.exec(fmt || ''), l = [];
+        if (!m || !d || !d.id) return;
+        var big = Math.max(+m[1], +m[2]), small = Math.min(+m[1], +m[2]);
+        if (cam) l.push('TS');
+        if (big >= 3200 || small >= 2000) l.push('4K'); else if (big >= 1250 || small >= 700) l.push('HD');
+        if (/dolby/i.test(m[3])) l.push('DV'); else if (m[4]) l.push('HDR');
+        if (/joc/i.test(m[5] || '')) l.push('ATMOS'); else if (+m[6] === 8) l.push('7.1'); else if (+m[6] === 6) l.push('5.1');
+        var o = store('ln_q'); o[svcKey(d)] = { t: Date.now(), l: l }; storeSet('ln_q', o, 200);
+    }
+    function qualFor(d, cb) {
+        var k = svcKey(d), p = store('ln_q')[k];
+        if (p && p.l && Date.now() - p.t < 14 * 864e5) return cb(p.l);
+        if (NAPP.ql[k]) return cb(NAPP.ql[k]);
+        getJSON(LNS + '/q/' + k.replace(':', '/'), function (j) { if (j && j.l) { NAPP.ql[k] = j.l; cb(j.l); } }, function () {});
+    }
+    function qualHtml(l) {
+        return (l || []).map(function (x) { return '<span class="n-age">' + esc(x === 'DV' ? 'Dolby Vision' : x === 'ATMOS' ? 'Atmos' : x) + '</span>'; }).join('');
     }
 
     // seasons or running time and the age box, from a full TMDB answer (as Netflix's line under a title)

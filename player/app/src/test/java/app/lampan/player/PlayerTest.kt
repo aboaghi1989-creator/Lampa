@@ -72,13 +72,15 @@ class PlayerTest {
     }
     @Test fun formatLabelsOnlyWhatPlays() {
         // MODS's 4K Dolby Vision 8.1 + Atmos on the Chromecast (no DV on its screen, E-AC3 JOC sent on): 4K, HDR, Atmos
-        assertEquals(listOf("4K", "HDR", "ATMOS"), Labels.of(3840, 1600, "video/hevc", "dvhe.08.06", 6, "OMX.amlogic.hevc.decoder.awesome2", "audio/eac3-joc", 6, "", false))
+        assertEquals(listOf("4K", "HDR", "ATMOS"), Labels.of(3840, 1600, "video/hevc", "dvhe.08.06", 6, "OMX.amlogic.hevc.decoder.awesome2", "audio/eac3-joc", 6, "", false, false))
         // the same on a TV with a Dolby Vision decoder: one mark VISION·ATMOS
-        assertEquals(listOf("4K", "DV", "ATMOS"), Labels.of(3840, 2160, "video/dolby-vision", "dvhe.08.06", 6, "OMX.amlogic.dolby.vision.decoder", "audio/eac3-joc", 6, "", false))
+        assertEquals(listOf("4K", "DV", "ATMOS"), Labels.of(3840, 2160, "video/dolby-vision", "dvhe.08.06", 6, "OMX.amlogic.dolby.vision.decoder", "audio/eac3-joc", 6, "", false, true))
+        // a Dolby Vision 5 film on the Chromecast: its decoder reads it, the television without Dolby Vision gets HDR10
+        assertEquals(listOf("4K", "HDR"), Labels.of(3840, 2160, "video/dolby-vision", "dvhe.05.06", -1, "c2.amlogic.dolby-vision.dvhe.decoder", "audio/mp4a-latm", 2, "x", false, false))
         // Atmos decoded here is only 5.1; 1080p SDR is HD; a cinema copy gets TS first
-        assertEquals(listOf("TS", "HD", "5.1"), Labels.of(1920, 1080, "video/avc", "avc1.640028", 3, "c2.amlogic.avc.decoder", "audio/eac3-joc", 6, "ffmpeg", true))
-        assertEquals(listOf("HD", "7.1"), Labels.of(1280, 720, "video/avc", "", -1, "x", "audio/true-hd", 8, "ffmpeg", false))
-        assertEquals(emptyList<String>(), Labels.of(720, 400, "video/avc", "", -1, "x", "audio/mp4a-latm", 2, "c2.android.aac.decoder", false))
+        assertEquals(listOf("TS", "HD", "5.1"), Labels.of(1920, 1080, "video/avc", "avc1.640028", 3, "c2.amlogic.avc.decoder", "audio/eac3-joc", 6, "ffmpeg", true, false))
+        assertEquals(listOf("HD", "7.1"), Labels.of(1280, 720, "video/avc", "", -1, "x", "audio/true-hd", 8, "ffmpeg", false, false))
+        assertEquals(emptyList<String>(), Labels.of(720, 400, "video/avc", "", -1, "x", "audio/mp4a-latm", 2, "c2.android.aac.decoder", false, false))
     }
     @Test fun enhanceOnlyWhereSafe() {
         val avc = "video/avc"; val hevc = "video/hevc"
@@ -119,6 +121,7 @@ class PlayerTest {
         assertEquals("Dolby Vision file 8 → on screen HDR10 (this TV has no Dolby Vision)", Honest.picture("video/dolby-vision", "dvhe.08.06", 6, "c2.amlogic.hevc.decoder", false, false))
         assertEquals("on screen: Dolby Vision", Honest.picture("video/dolby-vision", "dvhe.08.06", 6, "c2.amlogic.dolby-vision.dvhe.decoder", true, false))
         assertTrue(Honest.picture("video/dolby-vision", "dvhe.05.06", -1, "c2.amlogic.hevc.decoder", false, false).contains("colours will be wrong"))
+        assertEquals("Dolby Vision file 5 → on screen HDR10 (this TV has no Dolby Vision)", Honest.picture("video/dolby-vision", "dvhe.05.06", -1, "c2.amlogic.dolby-vision.dvhe.decoder", false, false))
         assertEquals("on screen: HDR10", Honest.picture("video/hevc", "hvc1.2.4.L153", 6, "c2.amlogic.hevc.decoder", false, false))
         assertEquals("on screen: SDR", Honest.picture("video/avc", "avc1.640028", 3, "c2.amlogic.avc.decoder", false, false))
     }

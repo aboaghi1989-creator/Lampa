@@ -146,6 +146,8 @@
             ln_logo_d: { ru: '\u041e\u0444\u0438\u0446\u0438\u0430\u043b\u044c\u043d\u044b\u0439 \u043b\u043e\u0433\u043e\u0442\u0438\u043f \u0444\u0438\u043b\u044c\u043c\u0430 \u043d\u0430 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0435', en: 'The film\u2019s official logo on the card' },
             ln_poster_color: { ru: '\u0426\u0432\u0435\u0442\u0430 \u0438\u0437 \u043f\u043e\u0441\u0442\u0435\u0440\u0430', en: 'Colours from the poster' },
             ln_poster_color_d: { ru: '\u041a\u043d\u043e\u043f\u043a\u0438 \u0438 \u0441\u0432\u0435\u0447\u0435\u043d\u0438\u0435 \u0432 \u0446\u0432\u0435\u0442\u0430\u0445 \u0444\u0438\u043b\u044c\u043c\u0430', en: 'Buttons and glow take the film\u2019s colours' },
+            ln_kp: { ru: '\u0420\u0435\u0439\u0442\u0438\u043d\u0433\u0438 \u041a\u0438\u043d\u043e\u043f\u043e\u0438\u0441\u043a\u0430 \u0438 IMDb', en: 'Kinopoisk and IMDb ratings' },
+            ln_kp_d: { ru: '\u0412 \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0435, \u043d\u0430\u0434 \u043d\u0430\u0437\u0432\u0430\u043d\u0438\u0435\u043c', en: 'On the details screen, above the title' },
             ln_ends_at: { ru: '\u00ab\u0417\u0430\u043a\u043e\u043d\u0447\u0438\u0442\u0441\u044f \u0432\u2026\u00bb', en: '\u201cEnds at\u2026\u201d' },
             ln_ends_at_d: { ru: '\u0412\u043e \u0441\u043a\u043e\u043b\u044c\u043a\u043e \u0437\u0430\u043a\u043e\u043d\u0447\u0438\u0442\u0441\u044f \u0444\u0438\u043b\u044c\u043c, \u0435\u0441\u043b\u0438 \u043d\u0430\u0447\u0430\u0442\u044c \u0441\u0435\u0439\u0447\u0430\u0441', en: 'When the film ends if you start now' },
             ln_new_episode: { ru: '\u041d\u043e\u0432\u0430\u044f \u0441\u0435\u0440\u0438\u044f', en: 'New episode' },
@@ -3596,6 +3598,7 @@
         param('ln_focus_lift', 'trigger', false, 'ln_focus_lift', 'ln_focus_lift_d', null, applyTheme);
         param('ln_logo', 'trigger', true, 'ln_logo', 'ln_logo_d');
         param('ln_poster_color', 'trigger', true, 'ln_poster_color', 'ln_poster_color_d', null, function () { if (!bool(field('ln_poster_color'))) posterColoursOff(); });
+        param('ln_kp', 'trigger', true, 'ln_kp', 'ln_kp_d');
         param('ln_ends_at', 'trigger', true, 'ln_ends_at', 'ln_ends_at_d');
         param('ln_new_episode', 'trigger', true, 'ln_new_episode', 'ln_new_episode_d');
         param('ln_new_badge', 'trigger', true, 'ln_new_badge', 'ln_new_badge_d');

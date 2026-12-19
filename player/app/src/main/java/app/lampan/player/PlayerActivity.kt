@@ -1045,7 +1045,7 @@ class PlayerActivity : Activity() {
         tags.removeAllViews()
         p?.let { pl -> pl.videoFormat?.let { v -> val a = pl.audioFormat
             Labels.views(this, k, Labels.of(v.width, v.height, v.sampleMimeType, v.codecs, v.colorInfo?.colorTransfer ?: -1, vDec,
-                a?.sampleMimeType, a?.channelCount ?: 0, aDec, film.cam)).forEach { tags.addView(it) } } }
+                a?.sampleMimeType, a?.channelCount ?: 0, aDec, film.cam, tvDv())).forEach { tags.addView(it) } } }
         tags.visibility = if (tags.childCount > 0) View.VISIBLE else View.GONE
         ui.menu.removeAllViews(); menu.clear()
         menu += ui.menuLine(Icons.play, film.tr("Продолжить", "Resume") + film.tag) { p?.play(); set(""); h.postDelayed({ ageNote() }, 1000) }

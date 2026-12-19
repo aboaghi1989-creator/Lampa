@@ -10,11 +10,13 @@ object Honest {
         val dvFile = mime == "video/dolby-vision" || codecs.orEmpty().lowercase().let { it.startsWith("dvhe") || it.startsWith("dvh1") || it.startsWith("dvav") || it.startsWith("dva1") }
         val dvDecoder = decoder.lowercase().let { "dolby" in it || "dvhe" in it || "dvav" in it }
         val profile = Regex("""^dv[a-z0-9]{2}\.(\d+)""").find(codecs.orEmpty().lowercase())?.groupValues?.get(1)?.toIntOrNull()
-        val out = when { dvDecoder -> "Dolby Vision"; transfer == 6 || dvFile -> "HDR10"; transfer == 7 -> "HLG"; else -> "SDR" }
+        // a box can decode Dolby Vision for a screen without it (the Chromecast): the screen then gets HDR10
+        val dvShown = dvDecoder && tvDv
+        val out = when { dvShown -> "Dolby Vision"; transfer == 6 || dvFile -> "HDR10"; transfer == 7 -> "HLG"; else -> "SDR" }
         fun t(r: String, e: String) = if (ru) r else e
-        if (!dvFile || dvDecoder) return t("на экране: ", "on screen: ") + out
+        if (!dvFile || dvShown) return t("на экране: ", "on screen: ") + out
         // profile 5 has no HDR10 layer: without a Dolby Vision decoder its colours come out wrong
-        if (profile == 5) return t("файл Dolby Vision 5, у ТВ нет Dolby Vision: цвета будут неверны", "Dolby Vision 5 file, no Dolby Vision here: colours will be wrong")
+        if (profile == 5 && !dvDecoder) return t("файл Dolby Vision 5, у ТВ нет Dolby Vision: цвета будут неверны", "Dolby Vision 5 file, no Dolby Vision here: colours will be wrong")
         return t("файл Dolby Vision", "Dolby Vision file") + (profile?.let { " $it" } ?: "") + " → " + t("на экране ", "on screen ") + out +
             if (tvDv) t(" (декодер Dolby Vision не взят)", " (Dolby Vision decoder not used)") else t(" (у ТВ нет Dolby Vision)", " (this TV has no Dolby Vision)")
     }

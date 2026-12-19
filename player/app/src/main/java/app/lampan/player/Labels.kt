@@ -15,12 +15,12 @@ import android.view.View
  */
 object Labels {
     fun of(width: Int, height: Int, mime: String?, codecs: String?, transfer: Int, vDec: String,
-           aMime: String?, channels: Int, aDec: String, cam: Boolean): List<String> {
+           aMime: String?, channels: Int, aDec: String, cam: Boolean, tvDv: Boolean): List<String> {
         val out = ArrayList<String>()
         if (cam) out += "TS"
         val big = maxOf(width, height); val small = minOf(width, height)
         if (big >= 3200 || small >= 2000) out += "4K" else if (big >= 1250 || small >= 700) out += "HD"
-        val dv = vDec.lowercase().let { "dolby" in it || "dvhe" in it || "dvav" in it } &&
+        val dv = tvDv && vDec.lowercase().let { "dolby" in it || "dvhe" in it || "dvav" in it } &&
             (mime == "video/dolby-vision" || codecs.orEmpty().lowercase().matches(Regex("""^dv(he|h1|av|a1).*""")))
         val atmos = aMime == "audio/eac3-joc" && aDec.isEmpty()
         if (!dv && (transfer == 6 || transfer == 7 || codecs.orEmpty().lowercase().matches(Regex("""^dv(he|h1).*""")))) out += "HDR"

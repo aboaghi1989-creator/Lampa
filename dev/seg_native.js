@@ -108,6 +108,7 @@
                 lang: soundLangs(voice, full || d), cam: CAM.test((GO.direct ? GO.line || '' : '') + ' ' + (data.voice_name || '') + ' ' + String(data.title || '').split(titleOf(d) || '\u0000').join(' ')), subsOn: subsWanted().on, subLang: subsWanted().lang, episodes: !!(ep && mine), moreLike: mine,
                 more: !!(GO.direct && SRC.more()), wait: GO.direct && SRC.first() ? 45 : 0, min: GO.direct ? SRC.floor() : 0, short: !GO.direct || !!(full && full.runtime && full.runtime < 5), ru: L('ru', 'en') === 'ru', ui: LANG.code()
             }, this.part(data), ep ? this.epInfo(ep) : {});
+            this.cam = o.cam;
             // is there anything after the source's list: the next season
             if (ep && GO.direct) { n = NP.ep; NP.ep = { s: ep.s, e: ep.e + queue.length }; o.tail = !!NP.after(); NP.ep = n; }
             else o.tail = !queue.length && !GO.direct && !!this.following();
@@ -213,6 +214,7 @@
             // the player's version also from its last answer: on some TVs (Chromecast) Lampa's timers stand still while it plays, so its 'playing' answers are never read
             if (r.v && Lampa.Storage.get('ln_nv_ver', '') != r.v) Lampa.Storage.set('ln_nv_ver', r.v);
             LNT.play = LNT.play || {};
+            if (r.shown) qPlayed(d, r.fmt, this.cam);
             LNT.play.fmt = r.fmt; if (r.shown) { LNT.play.ms = r.ms; LNT.play.fa = r.frames + r.lost; LNT.play.fd = r.lost; }
             // the player went on to later episodes by itself
             if (r.moved && ep && r.e) {

@@ -28,7 +28,7 @@
         page.innerHTML = '<div class="n-dp__media"><img src="' + esc(PIC.src(backdrop(d, 'w1280'))) + '" alt=""><div class="n-dp__vid"></div></div><div class="n-dp__shade"></div>' +
             '<div class="n-rows n-dp__rows"><div class="n-scroll">' +
             '<section class="n-sec n-dp__top"><div class="n-dp__info">' +
-            '<div class="n-dp__n"><b>N</b>' + esc(tv ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '</div>' +
+            '<div class="n-dp__n"><b>N</b>' + esc(tv ? L('СЕРИАЛ', 'SERIES') : L('ФИЛЬМ', 'FILM')) + '<span class="n-dp__rates"></span></div>' +
             '<div class="n-dp__title">' + esc(titleOf(d)) + '</div>' +
             '<div class="n-meta n-dp__meta">' + metaHtml(d) + '</div>' +
             '<div class="n-dp__bdgs">' + badgesHtml(d, 3) + '</div>' +
@@ -107,9 +107,21 @@
             });
         }, 150);
 
+        // asked together with TMDB's answer, so both are usually there at once
+        var kp = null, ql = null;
+        // on the small line above the title, where there is room: whenever they come, nothing else on the page moves
+        function rates() { page.querySelector('.n-dp__rates').innerHTML = kpRates(kp) + qualHtml(ql); }
+        if (bool(field('ln_kp'))) kpFor(d, function (v) { kp = v; if (overOn() && NAPP.over.contains(page)) rates(); });
+        qualFor(d, function (l) { ql = l; if (overOn() && NAPP.over.contains(page)) rates(); });
+
         tmdb(fullUrl(d), function (full) {
             if (!full || !overOn() || !NAPP.over.contains(page)) return;
             page.n_full = full;
+            kpWords(full, d, function () {
+                if (!overOn() || !NAPP.over.contains(page)) return;
+                page.querySelector('.n-dp__text').textContent = full.overview || '';
+                if (!title.classList.contains('has-logo')) title.textContent = titleOf(full);
+            });
             if (opt.torrents) openTorrents(full, d, opt.ctx);
             var extra = lengthBits(full, tv), mins = full.runtime || 0, why = ageWhy(full, tv);
             if (why) extra.push('<span class="n-why">' + esc(why) + '</span>');
