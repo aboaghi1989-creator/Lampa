@@ -403,6 +403,8 @@
             // the source's own list of episodes comes right after the film
             var list = P.playlist;
             if (list) P.playlist = function (l) { if (NV.on && l && l.length) NV.list = l; return list.apply(this, arguments); };
+            // a player that answered before is installed: one bad end must not keep it away for a day
+            if (NV.known() && Lampa.Storage.get('ln_nv_no', '0') != '0') Lampa.Storage.set('ln_nv_no', '0');
             setTimeout(function () { NV.recover(); }, 4000);
             var l = P.listener, V = Lampa.PlayerVideo;
             l.follow('create', function (e) { if (me.armed && e && e.data) me.fit(e.data); });

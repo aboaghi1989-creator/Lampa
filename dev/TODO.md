@@ -2,6 +2,11 @@
 
 Device for now: **Google TV Chromecast** (TCL later). Details of each item: `dev/PLAN-performance.md`.
 
+## Player closes, another player opens, place forgotten (Tony, 19 Dec) — FIXED, waits for Tony's OK to publish
+- Built: Lampa N 3.41 + player 1.14, on both TVs since 19 Dec. Cause, fix and tests: CLAUDE.md, State.
+- To do after his yes: push 3.41 (it contains 3.40), release `player-14`; other TVs then update the player in Settings -> Watching -> Lampa N player.
+- Not checked on the TVs: the case where the TV closes Lampa and the player both in the middle of a film (Mac test r12 only).
+
 ## Smooth motion: what others do (research 19 Dec, Tony asked) — NOW
 - **Found in our own code:** `placeTrack` started every slide from the old resting place, also when the last slide was still moving, and braked on every step.
 - **The idea (both big TV makers do it):** go on from where the row is now, at an even speed while the key is held, brake only on the last step. YouTube TV's engine: cobalt `demos/content/smooth-key-scroll`; LG's Enact `ScrollAnimator.js` (`ease-out-cubic` is linear while a key is pressed).

@@ -58,6 +58,11 @@ class PlayerTest {
     @Test fun update() {
         assertEquals(3, Upd.number("player-3")); assertEquals(0, Upd.number("2.79")); assertTrue(Upd.newer(3, 2)); assertTrue(!Upd.newer(2, 2))
     }
+    @Test fun reportReadBack() {
+        val r = org.json.JSONObject(Report.old("""{"state":"play","pos":12.5}"""))
+        assertEquals(true, r.getBoolean("kept")); assertEquals("play", r.getString("state")); assertEquals(12.5, r.getDouble("pos"), 0.0)
+        assertEquals("", Report.old("")); assertEquals("{}", Report.old("{}"))
+    }
     @Test fun report() {
         Report.set("abcdefgh1", """{"state":"end"}""")
         assertEquals("""{"state":"end"}""", Report.answer("GET /r/abcdefgh1?x=1 HTTP/1.1"))

@@ -1,4 +1,4 @@
-import asyncio, sys, os
+import asyncio, sys, os, re
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from real import *
 async def main():
@@ -24,17 +24,20 @@ async def main():
         app=act+"=='lampa_n_app'&&document.querySelector('.n-app').classList.contains('on')&&!document.querySelector('.n-load').classList.contains('on')"
         foc="(document.querySelector('.n-app .is-f')||{}).textContent||''"
         name="document.querySelector('.n-pl__name span').textContent"
-        # a series: Stranger Things from search is not needed, any series from the Series tab
-        await k('up'); await k('right',1); await k('enter'); await pg.wait_for_timeout(3500); await k('down'); await pg.wait_for_timeout(300)
-        for _ in range(4):
-            if 'info' in (await J(foc)).lower(): break
-            await k('right')
-        await k('enter'); await pg.wait_for_timeout(3000)
-        for _ in range(9):
-            if 'Episodes' in await J(foc): break
-            await k('down')
-        need('Episodes' in await J(foc),'on Episodes: '+await J(foc)); await k('enter'); await pg.wait_for_timeout(2000)
-        two=await J("document.querySelectorAll('.n-es__s').length"); await k('down',1,900); await pg.wait_for_timeout(1800); await k('right'); await k('down',1); await pg.wait_for_timeout(300); print('     episode in focus:',(await J(foc))[:50],'| seasons',two)
+        # any series from the Series tab that has a second season with a second episode: the banner changes from run to run
+        for again in range(6):
+            await k('up'); await k('right',1); await k('enter'); await pg.wait_for_timeout(3500); await k('down'); await pg.wait_for_timeout(300)
+            for _ in range(4):
+                if 'info' in (await J(foc)).lower(): break
+                await k('right')
+            await k('enter'); await pg.wait_for_timeout(3000)
+            for _ in range(9):
+                if 'Episodes' in await J(foc): break
+                await k('down')
+            need('Episodes' in await J(foc),'on Episodes: '+await J(foc)); await k('enter'); await pg.wait_for_timeout(2000)
+            two=await J("document.querySelectorAll('.n-es__s').length"); await k('down',1,900); await pg.wait_for_timeout(1800); await k('right'); await k('down',1); await pg.wait_for_timeout(300); print('     episode in focus:',(await J(foc))[:50],'| seasons',two)
+            if two>1 and re.match('Episode 2(?![0-9])',await J(foc)): break
+            print('     another series, please'); await b.close(); b,pg=await setup(p); J=pg.evaluate
         await k('enter',1,250); await shot('s_cover'); need(await wait(on),'the episode starts from the list'); last=await J("MX.last"); print('     pressed',last,'|',await J(name))
         need(last in ('S2E2','S1E2'),'the right episode'); need(last[1]+': E2' in await J(name),'its name is in the player')
         await k('up'); await k('up'); await k('right',2); await shot('s_icons')

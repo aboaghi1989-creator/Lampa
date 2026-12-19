@@ -34,22 +34,29 @@ async def main():
         need(L[0]['pos']==900 and await J('MX.menus')==0 and 'ManGo' in L[0]['url'],'resumes, from the source that worked, without the list'); need(L[1]['voice']=='Оригинал' and L[1]['pos']==1000 and L[1]['lang'][0]=='en','the other version from the same second')
         need(await wait(home),'the end: back in Lampa N'); errs=[e for e in pg.errs if 'video id' not in e]; need(not errs,'no errors %s'%errs); await b.close()
         # a series: the next episode, then the episode list
-        b,pg=await setup(p); J=pg.evaluate; await J(NVJ)
-        await J("PLAN.push({end:'next',pos:5990},{end:'episodes',pos:300})")
-        K={'d':'ArrowDown','u':'ArrowUp','r':'ArrowRight','e':'Enter'}
-        async def k(s,w=400):
-            for c in s: await pg.keyboard.press(K[c]); await pg.wait_for_timeout(w)
-        foc="(document.querySelector('.n-app .is-f')||{}).textContent||''"
-        await k('ure'); await pg.wait_for_timeout(3500); await k('d',700)
-        for _ in range(4):
-            if 'info' in (await J(foc)).lower(): break
-            await k('r')
-        await k('e'); await pg.wait_for_timeout(3000)
-        for _ in range(9):
-            if 'Episodes' in await J(foc): break
-            await k('d')
-        await k('e'); await pg.wait_for_timeout(2500); await k('r'); await pg.wait_for_timeout(600); print('      on:',(await J(foc))[:40])
-        await k('e'); ok=await wait("LAUNCH.length==2",40); L=await J('LAUNCH'); print('     ',[(x['line'],x['next'],x['episodes']) for x in L])
+        for again in range(6):
+            b,pg=await setup(p); J=pg.evaluate; await J(NVJ)
+            await J("PLAN.push({end:'next',pos:5990},{end:'episodes',pos:300})")
+            K={'d':'ArrowDown','u':'ArrowUp','r':'ArrowRight','e':'Enter'}
+            async def k(s,w=400):
+                for c in s: await pg.keyboard.press(K[c]); await pg.wait_for_timeout(w)
+            foc="(document.querySelector('.n-app .is-f')||{}).textContent||''"
+            await k('ure'); await pg.wait_for_timeout(3500); await k('d',700)
+            for _ in range(4):
+                if 'info' in (await J(foc)).lower(): break
+                await k('r')
+            await k('e'); await pg.wait_for_timeout(3000)
+            for _ in range(9):
+                if 'Episodes' in await J(foc): break
+                await k('d')
+            await k('e'); await pg.wait_for_timeout(2500); await k('r'); await pg.wait_for_timeout(600); print('      on:',(await J(foc))[:40])
+            await k('e'); ok=await wait("LAUNCH.length==2",40); L=await J('LAUNCH'); print('     ',[(x['line'],x['next'],x['episodes']) for x in L])
+            # the banner's series changes from run to run: one whose second episode isn't out yet has nothing to go on to
+            if ok: break
+            out=await J("async id=>{const x=await (await fetch(Lampa.TMDB.api('tv/'+id+'?api_key='+Lampa.TMDB.key()))).json();return [x.name,x.last_episode_to_air&&[x.last_episode_to_air.season_number,x.last_episode_to_air.episode_number]]}",L[0]['id'][1:]) if L else None
+            print('      stayed at',L and L[0]['line'],'| out so far',out)
+            if not out or not out[1] or (out[1][0],out[1][1])!=(L[0]['s'],L[0]['e']): break
+            print('      another series, please'); await b.close()
         need(ok and L[0]['tag']!=L[1]['tag'] and L[0]['next'],'the next episode follows'); need(await wait(home),'back in Lampa N'); await pg.wait_for_timeout(1500)
         if OUT: await pg.screenshot(path=OUT+'/r4_eps.png')
         need(await J("!!document.querySelector('.n-eps.on')"),'the episode list is open'); errs=[e for e in pg.errs if 'video id' not in e]; need(not errs,'no errors %s'%errs); await b.close()

@@ -17,6 +17,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.SurfaceView
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -167,7 +168,12 @@ class PlayerActivity : Activity() {
     // sources that read the film from far away (MODS's own) need half a minute for the first picture
     private fun wait() = if (film.patience > 0) film.patience * 1000L else if (film.more) 16_000L else 45_000L
 
-    override fun onNewIntent(i: Intent) { super.onNewIntent(i); closed = true; release(); finish(); startActivity(i) }
+    override fun onNewIntent(i: Intent) {
+        super.onNewIntent(i)
+        // the page only asks for the last report (see Report.keep): the film goes on
+        if (!closed && i.getStringExtra("film").orEmpty().length < 3) return
+        closed = true; release(); finish(); startActivity(i)
+    }
     override fun onSaveInstanceState(b: Bundle) { super.onSaveInstanceState(b); b.putLong("pos", position()); b.putLong("dur", duration()); if (::film.isInitialized) { b.putInt("moves", moves); b.putString("voice", film.voice); b.putString("done", done.toString()) } }
 
     override fun onResume() { super.onResume(); if (!closed && !front) { front = true; report("play", "") } }
@@ -1030,7 +1036,8 @@ class PlayerActivity : Activity() {
             }
             val meta = k.row(10)
             film.meta.forEachIndexed { i, m -> if (i > 0) meta.addView(k.text(16, 700, 0xFF8C8C91.toInt(), "•")); meta.addView(k.text(16, 600, SOFT, m)) }
-            // the format labels (Labels.kt): what really plays, filled in each time
+            // the format labels (Labels.kt): what really plays, filled in each time. After the next episode began they still hang in the episode before: Android closes the app over that
+            (tags.parent as? ViewGroup)?.removeView(tags)
             meta.addView(tags, k.lin(Kit.W, Kit.W, l = 2))
             box.addView(meta, k.lin(Kit.W, Kit.W))
             // the age on its own line with its reasons, as Netflix does

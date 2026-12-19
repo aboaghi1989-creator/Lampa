@@ -115,6 +115,8 @@
         if (!NAPP.el) buildApp();
         NAPP.visible = true;
         document.body.classList.add('n-app-on');
+        // Lampa's own screensaver came on over ours after the same five minutes: the first key closed only that one
+        if (!NAPP.oneSaver) NAPP.oneSaver = setInterval(function () { try { if (NAPP.visible && parseFloat(field('ln_saver'))) Lampa.Screensaver.resetTimer(); } catch (e) {} }, 30000);
         NAPP.el.classList.add('on');
         mark('app');
         bootDrop(); // our own splash is up now: the start-up cover can go

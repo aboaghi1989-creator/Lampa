@@ -17,8 +17,11 @@ object Report {
     private val all = ConcurrentHashMap<String, String>()
     private var kept: SharedPreferences? = null
 
-    /** The last film's report outlives the app: the TV may close it in the middle of a film. */
-    fun keep(c: Context) { kept = c.getSharedPreferences("report", Context.MODE_PRIVATE).also { k -> k.getString("t", null)?.let { all[it] = k.getString("r", "").orEmpty() } } }
+    /** The last film's report outlives the app: the TV may close it in the middle of a film, or it crashed. */
+    fun keep(c: Context) { kept = c.getSharedPreferences("report", Context.MODE_PRIVATE).also { k -> k.getString("t", null)?.let { all[it] = old(k.getString("r", "").orEmpty()) } } }
+
+    /** Marked as read back from the disk: a film that "plays" there plays no more. */
+    fun old(json: String) = if (json.startsWith("{") && json.length > 2) "{\"kept\":true," + json.substring(1) else json
 
     fun set(token: String, json: String) {
         if (token.length < 8) return

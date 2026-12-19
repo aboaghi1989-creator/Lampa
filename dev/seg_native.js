@@ -134,7 +134,7 @@
             var o = this.film(data, logo), n;
             LNT.play = LNT.play || {}; LNT.play.how = 'native';
             this.hadList = o.inList;
-            this.heard = null; this.away = 0;
+            this.heard = null; this.away = 0; this.slept = this.woke = false; this.at = Date.now();
             // if the page itself dies behind the film, the place is picked up at the next start
             this.voice = o.voice; n = {}; this.items().forEach(function (x) { if (+x.episode > 0 && x.timeline && x.timeline.hash) n[x.season + ':' + x.episode] = x.timeline.hash; });
             if (data.timeline && data.timeline.hash) Lampa.Storage.set('ln_nv_open', { t: this.t, h: data.timeline.hash, q: n });
@@ -142,17 +142,22 @@
             else try { window.location.href = 'intent://film#Intent;component=app.lampan.player/.PlayerActivity;S.film=' + encodeURIComponent(JSON.stringify(o)) + ';end'; } catch (e) {}
             this.poll(300);
         },
+        // the page's timers stood still: the player was in front
+        beat: function () { var t = Date.now(); if (t - this.at > 6000) this.slept = true; this.at = t; },
         poll: function (ms) {
             var me = this, t = this.t;
             clearTimeout(this.pollT);
             this.pollT = setTimeout(function () {
                 if (!me.on || me.t !== t) return;
+                me.beat();
                 var heard = false;
                 function got(r) {
                     if (heard || !me.on || me.t !== t) return;
-                    heard = true;
+                    heard = true; me.beat();
                     if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = null; } }
                     if (r && r.state === 'end') return me.end(r);
+                    // read back after the player was gone (`kept` since player 1.14): the film stopped there
+                    if (r && r.state === 'play' && (r.kept || me.woke && !(r.v > 13))) return me.end(Object.assign({}, r, { state: 'end', end: 'user' }));
                     if (r && r.state === 'play') {
                         me.n = 0; me.heard = r;
                         if (Lampa.Storage.get('ln_nv_ok', '') != 1) Lampa.Storage.set('ln_nv_ok', 1);
@@ -168,9 +173,22 @@
                 if (!window.LN_NV) setTimeout(function () { got(null); }, 2500);
             }, ms);
         },
-        // no answer any more: closed by the TV in the middle of a film, or not on this TV at all
+        // it answered on this TV before
+        known: function () { return !!Lampa.Storage.get('ln_nv_ver', ''); },
+        // opened without a film, the player only reads its last report back from the disk and closes: nothing is seen of it
+        wake: function () {
+            if (window.LN_NV) { if (window.LN_NV.wake) window.LN_NV.wake(); return; }
+            try { window.location.href = 'intent://film#Intent;component=app.lampan.player/.PlayerActivity;S.film=%7B%7D;S.t=' + Date.now() + ';end'; } catch (e) {}
+        },
+        // no answer any more: it crashed or the TV closed it in the middle of a film, or it isn't on this TV at all
         lost: function () {
             var r = this.heard, ok = Lampa.Storage.get('ln_nv_ok', '') == 1;
+            if (this.known() && !this.woke) {
+                // it was in front and is gone: where was the film? Never another player for this
+                if (r || this.slept) { this.woke = true; this.n = 0; DEV.add('The player closed by itself: its last report'); this.wake(); return this.poll(500); }
+                // a busy TV may still be starting it
+                if (this.n < 40) return this.poll(250);
+            }
             if (r) return this.end(Object.assign({}, r, { state: 'end', end: 'user' }));
             this.on = false;
             if (ok) Lampa.Storage.set('ln_nv_ok', 0); else Lampa.Storage.set('ln_nv_no', String(Date.now()));
@@ -182,17 +200,25 @@
         },
         // at start-up: a film that was running when the page went away
         recover: function () {
-            var o = store('ln_nv_open');
-            if (!o.t || (!window.AndroidJS && !window.LN_NV)) return;
-            Lampa.Storage.set('ln_nv_open', {});
-            this.ask(o.t, function (r) {
+            var me = this, o = store('ln_nv_open'), n = 0, woke = false;
+            if (!window.AndroidJS && !window.LN_NV) return;
+            if (!o.t) return;
+            function done() { if (store('ln_nv_open').t === o.t) Lampa.Storage.set('ln_nv_open', {}); }
+            (function go() { me.ask(o.t, function (r) {
                 if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = null; } }
-                if (!r) return;
+                if (!r) {
+                    // the TV closed the player too
+                    if (++n > 12 || !me.known()) return done();
+                    if (n > 1 && !woke && !me.on) { woke = true; me.wake(); }
+                    return setTimeout(go, 600);
+                }
+                // the film is still on, in front of the new page
+                if (r.state === 'play' && r.v > 13 && !r.kept) setTimeout(go, 5000); else done();
                 (r.done || []).concat(r).forEach(function (x) {
                     var h = x.s && o.q && o.q[x.s + ':' + x.e] || (x === r && !r.moved ? o.h : '');
                     if (h && x.dur > 0 && x.pos > 10) try { Lampa.Timeline.update({ hash: h, percent: Math.min(x === r ? 99 : 100, Math.round(x.pos / x.dur * 100)), time: x.pos, duration: x.dur }); } catch (e) {}
                 });
-            });
+            }); })();
         },
         // the next one of the source's own list (a film opened on the source's page, not by Lampa N)
         following: function () {
@@ -213,6 +239,7 @@
             this.on = false; clearTimeout(this.pollT); Lampa.Storage.set('ln_nv_open', {});
             // the player's version also from its last answer: on some TVs (Chromecast) Lampa's timers stand still while it plays, so its 'playing' answers are never read
             if (r.v && Lampa.Storage.get('ln_nv_ver', '') != r.v) Lampa.Storage.set('ln_nv_ver', r.v);
+            if (r.v && Lampa.Storage.get('ln_nv_ok', '') != 1) Lampa.Storage.set('ln_nv_ok', 1);
             LNT.play = LNT.play || {};
             if (r.shown) qPlayed(d, r.fmt, this.cam);
             LNT.play.fmt = r.fmt; if (r.shown) { LNT.play.ms = r.ms; LNT.play.fa = r.frames + r.lost; LNT.play.fd = r.lost; }

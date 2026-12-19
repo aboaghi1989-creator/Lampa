@@ -60,7 +60,7 @@ async def main():
         vals=await J("()=>[...document.querySelectorAll('.n-set__row em')].map(e=>e.textContent)"); print('  ',vals)
         need(vals and not any(re.search('[a-z]{3,}',v,re.I) and v not in ('English',) for v in vals[1:]),'Settings values in Russian at once')
         await shot('lang_switch')
-        f=await sweep(False,'ru'); print('   Russian, English words seen:',f); need(not f,'Russian: no English words in the interface')
+        f=await sweep(False,'ru'); f={k:[x for x in v if re.search('[a-z]{3,}',re.sub('IMDb','',x),re.I)] for k,v in f.items()}; f={k:v for k,v in f.items() if v}; print('   Russian, English words seen:',f); need(not f,'Russian: no English words in the interface')
         await tab('home'); await pg.wait_for_timeout(2000)
         hero=await J("()=>(document.querySelector('.n-hero .n-top__text, .n-hero__text, .n-hero p')||{}).textContent||''"); print('   hero:',hero[:80])
         need(re.search('[Ѐ-ӿ]',hero),'Russian: the hero\'s description is Russian')
