@@ -1,5 +1,5 @@
 """3.40: slides go on from where they are, at an even speed while a key is held (Tony, 19 Dec 2026: "no motions at all of
-smoothness"). Rows, the page and the tabs pill; a single press moves as before; every movement ends in the same place as
+smoothness"). The posters and the tabs pill (Up/Down moves as in 3.39: the same change there brought nothing on the TVs); a single press moves as before; every movement ends in the same place as
 when it is made slowly. Fails on 3.39. Optional argument: the build to test."""
 import os, sys, asyncio
 import hold
@@ -16,13 +16,13 @@ async def keys(pg,dirs,gap):
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(); pg=await hold.page(b,JS)
-        for what,name in (('pill','the tabs pill'),('page','the page'),('row','the posters')):
+        for what,name in (('pill','the tabs pill'),('row','the posters')):
             top,still,back,uneven,n=await hold.measure(pg,what,160)
             need(top<2.2 and uneven<0.6 and not back,f'{name}: even while a key is held',f'top speed {top:.1f} x the average, unevenness {uneven:.2f}, backwards {back}')
         # a slow TV (the page's thread busy 90 ms in every frame): a slide must not wait for the drawing, or every press holds it
         # back and the posters stand still, then leap (seen on the TCL with the first 3.40, 19 Dec). Judged from the third press:
         # the first one is a single slide, as before
-        for what,name in (('page','the page'),('row','the posters')):
+        for what,name in (('row','the posters'),):
             top,still,back,uneven,n=await hold.measure(pg,what,160,90)
             need(still<15 and uneven<0.8 and not back,f'{name}, slow TV: goes on while a key is held',f'standing still {still:.0f}% of the time, top speed {top:.1f} x, unevenness {uneven:.2f}, {n} frames')
         # one press: the same slide as before

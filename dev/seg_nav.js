@@ -328,15 +328,7 @@
         }
         var first = page.querySelector('.n-sec');
         var y2 = sec === first ? 0 : sec.offsetTop - (sec.classList.contains('n-row') ? 4 : 12);
-        y2 = Math.max(0, y2);
-        var y1 = -parseFloat((page.style.transform.match(/-?[\d.]+/) || [0])[0]) || 0;
-        if (!page.animate || !page.style.transform) { page.style.transform = 'translateY(' + (-y2) + 'px)'; return; }
-        if (Math.abs(y2 - y1) < 0.5) return; // along a row: the page stays, or goes on with what it is doing
-        page.style.transition = 'none';
-        page.style.transform = 'translateY(' + (-y2) + 'px)';
-        var g = glide(page, y2 - y1, function (px) { return 'translateY(' + (px - y2) + 'px)'; }, [page], 270);
-        // the page's own slide comes back for other moves once this place has been drawn
-        requestAnimationFrame(function () { requestAnimationFrame(function () { if (page.n_gl === g) page.style.transition = ''; }); });
+        page.style.transform = 'translateY(' + (-Math.max(0, y2)) + 'px)';
     }
 
     function nearest(list, from, dir) {
