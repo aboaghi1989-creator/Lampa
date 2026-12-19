@@ -173,6 +173,57 @@
     }
 
     // Slide a row so its remembered item sits at the left edge
+    /* Slides go on from where they are (3.40). Every press used to start from the old resting place, also while the last
+       slide was still moving, and braked on every step: at a steady pace the posters stood still in half of the frames
+       and then leapt up to half a step (Mac, test/hold.py). YouTube TV (Cobalt, smooth-key-scroll) and LG (Enact,
+       ScrollAnimator) keep an even speed while a key is held; so do we. A single press moves as before. */
+    var GL_PACE = 300, GL_END = 160; // presses closer than this (ms) are one movement; how long it brakes at its end
+    // how much of a slide is still to go: 1 at its start, 0 when it has ended. From the animation's own clock: its
+    // getComputedTiming().progress is only made new when something asks for a layout
+    function glideLeft(g) {
+        var t, lo = 0, hi = 1, s, i;
+        if (!g || !g.a) return 0;
+        t = g.a.currentTime || 0;
+        if (t >= (g.even ? g.even + GL_END : g.ms)) return 0;
+        if (g.even) {
+            if (t < g.even) return 1 - t / (g.even + GL_END / 2);
+            t = 1 - (t - g.even) / GL_END;
+            return t * t * GL_END / 2 / (g.even + GL_END / 2);
+        }
+        t /= g.ms; // cubic-bezier(.2,.8,.2,1): find its point at this time
+        for (i = 0; i < 12; i++) { s = (lo + hi) / 2; if (0.6 * s * (1 - s) + s * s * s < t) lo = s; else hi = s; }
+        return 1 - (2.4 * s * (1 - s) * (1 - s) + 3 * s * s * (1 - s) + s * s * s);
+    }
+    // move: px this press adds; draw(px, k): the style for a place px before the end (k: part of the way left);
+    // els: the elements that move together; ms: a single press's time
+    function glide(own, move, draw, els, ms) {
+        var old = own.n_gl, now = Date.now(), gap = old ? now - old.t : 9999, rest = old ? old.from * glideLeft(old) : 0;
+        var g = own.n_gl = { t: now, from: move + rest, ms: ms, pace: 0, even: 0, a: null };
+        if (gap < GL_PACE) {
+            // the remote's own pace, evened out: a slow TV sees presses 90 and 180 ms apart that were 160 apart. What is
+            // left of the last slide is caught up with half as fast, not all at once
+            g.pace = old.pace ? (old.pace * 2 + gap) / 3 : gap;
+            g.even = Math.max(60, g.pace * 1.05 * Math.max(0.5, Math.min(2, 1 + (move ? rest / move : 0) / 2)));
+        }
+        if (Math.abs(g.from) < 0.5 || !els.length) return g;
+        var end = GL_END / 2 / (g.even + GL_END / 2);
+        var frames = g.even ? [
+            { transform: draw(g.from, 1), easing: 'linear' },
+            { transform: draw(g.from * end, end), offset: g.even / (g.even + GL_END), easing: 'cubic-bezier(.33,.67,.67,1)' },
+            { transform: draw(0, 0) }
+        ] : [{ transform: draw(g.from, 1) }, { transform: draw(0, 0) }];
+        var opt = g.even ? { duration: g.even + GL_END, easing: 'linear' } : { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)' };
+        // while a key is held the slide goes by the clock: left alone, the browser starts it only once the TV has drawn
+        // the page, the next press comes before that, and the posters stand still and then leap (TCL, 19 Dec)
+        var at = g.even && document.timeline ? document.timeline.currentTime : null;
+        for (var i = 0; i < els.length; i++) {
+            var a = els[i].animate(frames, opt);
+            if (at != null) try { a.startTime = at; } catch (e) {}
+            if (!g.a) g.a = a;
+        }
+        return g;
+    }
+
     function placeTrack(row, prev) {
         var track = row.querySelector('.n-row__track');
         if (!track) return;
@@ -221,7 +272,7 @@
             if (cur && cur.animate) {
                 // the same slide and fade, started by the browser's own animations: no second full layout of the
                 // page per press (the class way needed one to restart them)
-                if (Math.abs(shift) > 0.5) after.forEach(function (it) { it.animate([{ transform: 'translateX(' + shift + 'px)' }, { transform: 'translateX(0px)' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' }); });
+                glide(row, shift, function (px) { return 'translateX(' + px + 'px)'; }, after, 160);
                 var media = cur.querySelector('.n-rank__box .n-tile__media') || cur.querySelector('.n-tile__media');
                 if (media) media.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
                 if (info) info.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
@@ -277,7 +328,15 @@
         }
         var first = page.querySelector('.n-sec');
         var y2 = sec === first ? 0 : sec.offsetTop - (sec.classList.contains('n-row') ? 4 : 12);
-        page.style.transform = 'translateY(' + (-Math.max(0, y2)) + 'px)';
+        y2 = Math.max(0, y2);
+        var y1 = -parseFloat((page.style.transform.match(/-?[\d.]+/) || [0])[0]) || 0;
+        if (!page.animate || !page.style.transform) { page.style.transform = 'translateY(' + (-y2) + 'px)'; return; }
+        if (Math.abs(y2 - y1) < 0.5) return; // along a row: the page stays, or goes on with what it is doing
+        page.style.transition = 'none';
+        page.style.transform = 'translateY(' + (-y2) + 'px)';
+        var g = glide(page, y2 - y1, function (px) { return 'translateY(' + (px - y2) + 'px)'; }, [page], 270);
+        // the page's own slide comes back for other moves once this place has been drawn
+        requestAnimationFrame(function () { requestAnimationFrame(function () { if (page.n_gl === g) page.style.transition = ''; }); });
     }
 
     function nearest(list, from, dir) {
@@ -501,9 +560,17 @@
         if (!pill) return;
         var t = nav.querySelector('.n-nav__tab.is-f') || nav.querySelector('.n-nav__tab.is-cur');
         if (!t) { pill.style.opacity = '0'; return; }
+        var x = t.offsetLeft, w = t.offsetWidth, x0 = pill.n_x, w0 = pill.n_w, was = pill.style.opacity === '1';
         pill.style.opacity = '1';
-        pill.style.left = t.offsetLeft + 'px';
-        pill.style.width = t.offsetWidth + 'px';
+        pill.style.left = x + 'px';
+        pill.style.width = w + 'px';
+        pill.n_x = x; pill.n_w = w;
+        // it slides by transform (the graphics chip's work); left and width animated made the whole page lay out per frame
+        if (pill.animate && was && w0 && w && (x !== x0 || w !== w0)) {
+            var left = glideLeft(pill.n_gl), k0 = (w0 + (pill.n_dw || 0) * left) / w;
+            pill.n_dw = (k0 - 1) * w;
+            glide(pill, x0 - x, function (px, k) { return 'translateX(' + px + 'px) scaleX(' + (1 + (k0 - 1) * k) + ')'; }, [pill], 160);
+        }
         pill.classList.toggle('is-w', t.classList.contains('is-f'));
     }
 
