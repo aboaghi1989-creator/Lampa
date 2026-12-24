@@ -9,3 +9,6 @@ dev/test/evidence/**/*.mp4
 
 # test videos made by dev/test/mkvid.py (about 30 MB)
 dev/test/vid/
+
+# the channels' lists of videos, read again by dev/trailers.py
+dev/trailers/read/

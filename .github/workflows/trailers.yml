@@ -1,0 +1,27 @@
+# Every night: the channels' newest trailers go into the two lists that every TV with Lampa N looks for once a day (dev/trailers/nightly.py).
+name: Trailer lists
+on:
+  schedule: [{cron: '23 3 * * *'}]
+  workflow_dispatch:
+    inputs: {dry: {description: 'only try, publish nothing', type: boolean, default: false}}
+permissions: {contents: write, actions: write}
+concurrency: {group: trailers}
+jobs:
+  lists:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: dev}
+      # what was read on the nights before: only the new videos are asked for
+      - uses: actions/cache/restore@v4
+        with: {path: dev/trailers/read, key: 'read-${{ github.run_id }}', restore-keys: read-}
+      - run: python3 dev/trailers/nightly.py ${{ inputs.dry && '--dry' || '' }}
+        env: {GH_TOKEN: '${{ github.token }}'}
+      - uses: actions/cache/save@v4
+        if: always()
+        with: {path: dev/trailers/read, key: 'read-${{ github.run_id }}'}
+      # GitHub stops the timer of a repository that rests for 60 days; this starts it anew
+      - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/trailers.yml/enable"
+        if: always()
+        env: {GH_TOKEN: '${{ github.token }}'}

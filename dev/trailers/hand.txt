@@ -1,0 +1,3 @@
+# Trailers Tony chose himself. One a line: language, year, f (film) or s (series), the video's 11 signs, the names it goes by (| between them).
+# They win over everything found. Afterwards: python3 dev/trailers.py --offline && python3 dev/build.py
+ru 1990 f 3clNIppAApg Один дома | Home Alone
