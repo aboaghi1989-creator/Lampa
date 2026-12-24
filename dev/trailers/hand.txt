@@ -14,3 +14,5 @@ ru 1976 f DbvTfGO6FuI Рокки | Rocky
 en 2020 f J79D3hny-e8 365 дней | 365 dni | 365 Days
 # not from Tony: against a mix-up he saw (24 Dec: the American film of 2014 under the Korean series)
 ru 2016 s 4392pG8S0r8 Сигнал | 시그널
+# the series of 2027: the studio's Russian trailers are those of the film of 2017
+ru 2027 s BllSDRL9HyY Спасатели Малибу | Baywatch
