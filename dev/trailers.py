@@ -68,7 +68,10 @@ CH = '''100 UCKgFtx79Z1R61PQSB_XDUfA Sony Pictures Russia
 71 UCOyu4amOTvvOr-48j4-nhew Kinovolna *
 71 UCDWRseZca--q6y_v88-YnuQ Трейлеры *
 71 UCjeOs1uN4iReEwL1uMXAu8Q iTrailers *
-80 UCq6H6Gw_fTIkB7kcFlNS8ZQ ЩитКэнХэппен'''
+80 UCq6H6Gw_fTIkB7kcFlNS8ZQ ЩитКэнХэппен
+71 UCrhAMYQTnQRm8wyx6pw00pg Filmed **
+71 UCMX7HPVkeE5A6oyN5atwVZA СМОТРИ **
+71 UCZP2e8o_ITqFJO70QNQTtRw MATRIX **'''
 EN = '''100 UCU4SM3j_9TNWaSu8KdGV50g Focus Features
 100 UCuPivVjnfNo4mb3Oog_frZg A24
 100 UCq0OueAsdxH6b8nyAspwViw Universal Pictures
@@ -206,26 +209,41 @@ def worth(base, r, secs, day):
 RUS = re.compile(r'русск|дубл|на русском|\bru\b|\brus\b', re.I)  # a channel with a * shows foreign ones too: only those that say they are in Russian
 
 
-def hand(lang):
+def hand(lang, name='hand.txt'):
     """Tony's own choices (trailers/hand.txt: language, year, f film / s series, video, the names it goes by): before everything found."""
-    for l in open(os.path.join(HERE, 'trailers', 'hand.txt'), encoding='utf-8'):
+    for l in open(os.path.join(HERE, 'trailers', name), encoding='utf-8'):
         if l.startswith(lang + ' '): _, y, kind, v, names = l.strip().split(' ', 4); yield int(y), 2 if kind == 's' else 0, v, [x.strip() for x in names.split('|')]
+
+
+YEARS = json.load(open(os.path.join(HERE, 'trailers', 'years.json'), encoding='utf-8')) if os.path.exists(os.path.join(HERE, 'trailers', 'years.json')) else {}
+# TMDB has no Russian name for these: the app looks for them under the English one
+ALSO = {norm(a): norm(b) for a, b in (('Локи', 'Loki'), ('Андор', 'Andor'), ('Хало', 'Halo'), ('Женщина-Халк: Адвокат', 'She-Hulk: Attorney at Law'), ('Женщина-Халк', 'She-Hulk: Attorney at Law'),
+    ('Киберпанк: Бегущие по краю', 'Cyberpunk: Edgerunners'), ('Восьмое чувство', 'Sense8'), ('Провожающая в последний путь Фрирен', "Frieren: Beyond Journey's End"), ('Плохая обезьяна', 'Bad Monkey'))}
+
+
+NOT = {'R-7cBhVcePs'}  # calls itself Russian and is not ("The Wire", HBO's own English one)
 
 
 def build(lang, lists):
     best = {}; n = 0
     for y, kind, v, names in hand(lang):
         for nm in names: best.setdefault((key(norm(nm)), y, kind, 0), []).append((-103, -1, v))
-    own = {x[2] for x in hand(lang)}
+    for y, kind, v, names in hand(lang, 'found.txt'):
+        for nm in names: best.setdefault((key(norm(nm)), y, kind, 0), []).append((-71, -2, v))
+    own = {x[2] for x in hand(lang)} | {x[2] for x in hand(lang, 'found.txt')} | NOT
     for i, (base, cid, name) in enumerate(LISTS[lang]):
         for v, t, secs, day in lists[cid]:
             if v in own: continue
             if name[-1] == '*' and not RUS.search(t): continue
             r = read(t, secs, lang)
             if not r: continue
+            # ** : since the studios left Russia (2022) such a channel's trailers of new films are mostly somebody's own voice-over, and it does not say so
+            if name[-2:] == '**' and day[:4] > '2022' and r['said'] != 'd': continue
             up = int(day[:4]) if day else TODAY.year; y = r['year'] if 1920 <= r['year'] <= TODAY.year + 3 else 0
             kind = (2 if r['series'] else 0) + (0 if y else 1); n += 1; w = worth(base, r, secs, day)
-            for nm in r['names']: best.setdefault((key(nm), y or up, kind, r['season']), []).append((-w, i, v))
+            # put up again years later, and no year said: when that was says nothing about the series (years.json: years.py asked TMDB)
+            if name[-1] == '*' and not y and r['series']: y = next((YEARS[nm] + max(0, r['season'] - 1) for nm in r['names'] if YEARS.get(nm)), 0); kind = 2 if y else kind
+            for nm in r['names'] + [ALSO[x] for x in r['names'] if lang == 'ru' and x in ALSO]: best.setdefault((key(nm), y or up, kind, r['season']), []).append((-w, i, v))
     out = []
     for (k, y, kind, s), l in best.items():
         seen, c = set(), 0

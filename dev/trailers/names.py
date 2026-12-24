@@ -74,7 +74,7 @@ def read(name, secs, lang='ru'):
         n = OWN.sub('', re.sub(r'\s+[-–—]\s+(?=(?:season|series|part)\b)', ' ', n, flags=re.I))
     low = n.lower()
     low = re.sub(r'озвучка\s+щит\w*(?:\s+студио)?', '', low) # that studio signs its dubbed ones so (Tony named it)
-    said = 's' if 'субтит' in low else 'v' if re.search(r'озвуч|закадр|перевод', low) else 'd' if re.search(r'дубл', low) else ''
+    said = 's' if 'субтит' in low else 'v' if re.search(r'озвуч|закадр|перевод|кубик в кубе|кураж|lostfilm|newstudio|alexfilm|coldfilm', low) else 'd' if re.search(r'дубл', low) else ''
     s = SEAS.search(n); season = int(s.group(1) or s.group(2)) if s else 0
     m = END.search(n); q = QUOTED.search(n)
     cut = m.start() if m else 0
