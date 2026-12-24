@@ -220,6 +220,10 @@ YEARS = json.load(open(os.path.join(HERE, 'trailers', 'years.json'), encoding='u
 ALSO = {norm(a): norm(b) for a, b in (('Локи', 'Loki'), ('Андор', 'Andor'), ('Хало', 'Halo'), ('Женщина-Халк: Адвокат', 'She-Hulk: Attorney at Law'), ('Женщина-Халк', 'She-Hulk: Attorney at Law'),
     ('Киберпанк: Бегущие по краю', 'Cyberpunk: Edgerunners'), ('Восьмое чувство', 'Sense8'), ('Провожающая в последний путь Фрирен', "Frieren: Beyond Journey's End"), ('Плохая обезьяна', 'Bad Monkey'))}
 
+# ... and a title may have more than one Russian name ("Оно приходит за тобой" is "Оно. Следует за тобой" on its trailer). russian.py writes them down:
+# {the other name: [the names the app shows]}, both as norm writes them
+_OTHER = os.path.join(HERE, 'trailers', 'also.json'); OTHER = json.load(open(_OTHER, encoding='utf-8')) if os.path.exists(_OTHER) else {}
+
 
 NOT = {'R-7cBhVcePs'}  # calls itself Russian and is not ("The Wire", HBO's own English one)
 
@@ -243,7 +247,7 @@ def build(lang, lists):
             kind = (2 if r['series'] else 0) + (0 if y else 1); n += 1; w = worth(base, r, secs, day)
             # put up again years later, and no year said: when that was says nothing about the series (years.json: years.py asked TMDB)
             if name[-1] == '*' and not y and r['series']: y = next((YEARS[nm] + max(0, r['season'] - 1) for nm in r['names'] if YEARS.get(nm)), 0); kind = 2 if y else kind
-            for nm in r['names'] + [ALSO[x] for x in r['names'] if lang == 'ru' and x in ALSO]: best.setdefault((key(nm), y or up, kind, r['season']), []).append((-w, i, v))
+            for nm in dict.fromkeys(r['names'] + ([y for x in r['names'] for y in ([ALSO[x]] if x in ALSO else []) + OTHER.get(x, [])] if lang == 'ru' else [])): best.setdefault((key(nm), y or up, kind, r['season']), []).append((-w, i, v))
     out = []
     for (k, y, kind, s), l in best.items():
         seen, c = set(), 0
