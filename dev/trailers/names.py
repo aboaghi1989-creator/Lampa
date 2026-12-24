@@ -52,7 +52,8 @@ YEAR = re.compile(r'(?<!\d)(19[2-9]\d|20[0-3]\d)(?!\d)')
 NOTEN = re.compile(r"\b((?:hindi|tamil|telugu|malayalam|spanish|french|german|italian|portuguese|polish|turkish)\s+(?:dub\w*|version|trailer|teaser|audio)|tv spot|spot|clip|scene|bloopers?|reaction|reacts|recap|explained|interview|announce(ment|r)?|sneak peek|promo|first look|game trailer|video ?game|gameplay|launch trailer|dlc|now playing|sing[- ]?along|lyric|music video|podcast|"
                    r"german|french|spanish|italian|deutsch|breakdown|easter eggs?|compilation|on set|own it|available now|blu-?ray|digital release|re-?release date|date reveal|title reveal|trailer (day|drop|launch|tease)|tomorrow)\b", re.I)
 NEVER = re.compile(r"\b(tv spot|featurette|behind the scenes|asl|sign language|audio descri\w*|descriptive|hindi|tamil|telugu|malayalam|kannada|espa[nñ]ol|fran[cç]ais|italiano|portugu\w+|korean dub|legendado|doblado|subtitulado|vostfr|"
-                   r"parody|fan[- ]?(?:made|edit)|date announcement|honest trailer|all trailers|trailer compilation|video ?game|gameplay)\b", re.I)
+                   r"parody|fan[- ]?(?:made|edit)|date announcement|honest trailer|all trailers|trailer compilation|video ?game|gameplay|"
+                   r"first (?:\d+|two|three|five|seven|ten|few) min(?:ute)?s?|opening scene|первые (?:\d+|две|три|пять|семь|десять) минут)\b", re.I)
 OWN = re.compile(r"^\s*(?:(?:in|from|directed by|a)\s+)?(?:marvel (?:studios|television|animation)|marvel|disney(?:\s*(?:and|&|·|\+)?\s*(?:pixar|marvel|nature|channel)?)|pixar|dc(?: studios)?|dreamworks(?: animation)?|netflix|lucasfilm|national geographic|warner bros\.?(?: pictures)?|a24|tyler perry)['’]s?\s+", re.I)
 
 
