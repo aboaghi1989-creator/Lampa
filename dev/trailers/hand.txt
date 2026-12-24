@@ -1,3 +1,13 @@
 # Trailers Tony chose himself. One a line: language, year, f (film) or s (series), the video's 11 signs, the names it goes by (| between them).
 # They win over everything found. Afterwards: python3 dev/trailers.py --offline && python3 dev/build.py
 ru 1990 f 3clNIppAApg Один дома | Home Alone
+ru 2000 f jADWtjIgewg Американский психопат | American Psycho
+ru 2000 f 7hwCpqk-vGg Реквием по мечте | Requiem for a Dream
+ru 2019 f 8R4_iJzEtPI Кролик Джоджо | Jojo Rabbit
+ru 1957 f EZ-qN5qtqgM 12 разгневанных мужчин | 12 Angry Men
+ru 2005 f zMaEmo1YwNg Труп невесты | Corpse Bride
+ru 1984 f 6a0ioxH6nak Индиана Джонс и Храм Судьбы | Indiana Jones and the Temple of Doom
+ru 2007 f 2LvRipJFEKA В диких условиях | Into the Wild
+ru 1966 f bcB9hl_wU1A Хороший, плохой, злой | Il buono, il brutto, il cattivo | The Good, the Bad and the Ugly
+ru 1996 f fkq3M3eQ56U Фарго | Fargo
+ru 1976 f DbvTfGO6FuI Рокки | Rocky
