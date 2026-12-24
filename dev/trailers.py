@@ -6,6 +6,7 @@ found by the film's name and year without asking YouTube (Tony, 24 Dec 2026: "th
     python3 dev/trailers.py            the channels' newest videos (~1 minute; the first time all of them, ~10 minutes), then both lists
     python3 dev/trailers.py ru         only the Russian one
     python3 dev/trailers.py --offline  only the lists, from what is here
+    python3 dev/trailers.py --all      every channel to its last page again (~5 minutes): what was missed before comes in, nothing goes out
 
 Reads the public list of each channel's normal videos (UULF…: without the vertical ones, so no reels). No key, no sign-in. What was read stays in
 dev/trailers/read/ (not in git); the result is dev/trailers/ru.txt and en.txt, which go into the app (player/tv/build.gradle.kts).
@@ -171,11 +172,17 @@ def walk(o, vids, more):
 
 def channel(c):
     """All its videos: [number, name, seconds, day], the newest first. What is here already is not read again."""
-    f = os.path.join(READ, c[1] + '.json'); old = json.load(open(f, encoding='utf-8')) if os.path.exists(f) else []; have = {x[0] for x in old}; new, said = [], ''
+    f = os.path.join(READ, c[1] + '.json'); old = json.load(open(f, encoding='utf-8')) if os.path.exists(f) else []; have = {x[0] for x in old}; new, said = [], ''; every = '--all' in sys.argv
     try:
-        h = get('https://www.youtube.com/playlist?list=UULF' + c[1][2:] + '&hl=ru&persist_hl=1'); a = h.find('{', h.find('ytInitialData')); more = []; walk(json.loads(h[a:h.find(';</script>', a)]), new, more)
+        # now and then the page comes without its list (24 Dec: Marvel's, and its 9,500 videos were missing): asked again
+        for i in range(4):
+            new, more = [], []; h = get('https://www.youtube.com/playlist?list=UULF' + c[1][2:] + '&hl=ru&persist_hl=1'); m = re.search(r'ytInitialData\s*=\s*(?=\{")', h)
+            if m: walk(json.JSONDecoder().raw_decode(h, m.end())[0], new, more)
+            if new: break
+            time.sleep(2 + 3 * i)
+        else: raise Exception('no videos on its page')
         k = re.search(r'"INNERTUBE_API_KEY":"([^"]+)"', h).group(1); v = re.search(r'"INNERTUBE_CLIENT_VERSION":"([^"]+)"', h).group(1)
-        while more and not any(x[0] in have for x in new[-100:]):
+        while more and (every or not any(x[0] in have for x in new[-100:])):
             l, m2 = [], []; walk(json.loads(get('https://www.youtube.com/youtubei/v1/browse?key=' + k, dict(context=dict(client=dict(clientName='WEB', clientVersion=v, hl='ru', gl='IE')), continuation=more[-1]))), l, m2)
             seen = {x[0] for x in new}; l = [x for x in l if x[0] not in seen]; new += l; more = m2 if l else []
     except Exception as e:
@@ -184,7 +191,7 @@ def channel(c):
         elif not old: said += ' (not all)'; json.dump(new, open(f + '.part', 'w', encoding='utf-8'), ensure_ascii=False)
     fresh = [x for x in new if x[0] not in have]
     if fresh and not (said and not old): json.dump(fresh + old, open(f, 'w', encoding='utf-8'), ensure_ascii=False)
-    return fresh + old, len(fresh), said
+    return fresh + old, len(fresh), said or ('' if fresh + old else 'NOTHING')
 
 
 def worth(base, r, secs, day):

@@ -13,14 +13,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {sparse-checkout: dev}
-      # what was read on the nights before: only the new videos are asked for
-      - uses: actions/cache/restore@v4
-        with: {path: dev/trailers/read, key: 'read-${{ github.run_id }}', restore-keys: read-}
       - run: python3 dev/trailers/nightly.py ${{ inputs.dry && '--dry' || '' }}
         env: {GH_TOKEN: '${{ github.token }}'}
-      - uses: actions/cache/save@v4
-        if: always()
-        with: {path: dev/trailers/read, key: 'read-${{ github.run_id }}'}
       # GitHub stops the timer of a repository that rests for 60 days; this starts it anew
       - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/trailers.yml/enable"
         if: always()
