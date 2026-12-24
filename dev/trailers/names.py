@@ -56,13 +56,17 @@ NEVER = re.compile(r"\b(tv spot|featurette|behind the scenes|asl|sign language|a
 OWN = re.compile(r"^\s*(?:(?:in|from|directed by|a)\s+)?(?:marvel (?:studios|television|animation)|marvel|disney(?:\s*(?:and|&|·|\+)?\s*(?:pixar|marvel|nature|channel)?)|pixar|dc(?: studios)?|dreamworks(?: animation)?|netflix|lucasfilm|national geographic|warner bros\.?(?: pictures)?|a24|tyler perry)['’]s?\s+", re.I)
 
 
+# one episode's own ("The Son S02E04 Trailer", "Фишер 6 серия | Тизер"): not the series' trailer, and it gives the story away
+EPI = re.compile(r'\bs\d{1,2}\s?[ex:.-]?\s?e(?:p(?:isode)?)?\.?\s?\d+|\bepisode\s*\d+|\b\d{1,2}x\d{2}\b|\d\s*[-–]?\s*(?:я\s+)?серия\b|\bсерия\s*\d', re.I)
+
+
 def read(name, secs, lang='ru'):
     """None, or what the name says: titles (normed), year (0 = not said), season, series, teaser (0 none, 1 a word beside a trailer, 2 "teaser trailer", 3 a teaser), and how it speaks: 'd' dub, 's' subtitles, 'v' voice-over, '' not said."""
     n = re.sub(r'[\u200b-\u200f\u2060\ufeff]', '', name).replace('\u00a0', ' ').replace('\u0438\u0306', '\u0439').replace('\u0435\u0308', '\u0451')
     n = re.sub(r'[\U0001F000-\U0001FFFF\u2600-\u27bf\ufe0f]', ' ', n).replace('{', '(').replace('}', ')')
     # "Мизери - 1990 год - русский трейлер", "Один дома | 1990 | Комедия"
     n = re.sub(r'\s+[|–—-]\s+((?:19|20)\d\d)(?:\s+год\w?)?\s+(?=[|–—-]\s)', r' (\1) ', n)
-    if not TR.search(n) or NOT.search(n) or CAR.search(n) or not 25 <= secs <= 300: return None
+    if not TR.search(n) or NOT.search(n) or CAR.search(n) or EPI.search(n) or not 25 <= secs <= 300: return None
     n = re.sub(r'(?<=\S)\s*_\s*', ' — ', n); n = re.sub(r'\s+I\s+(?=(?:официал|дубл|русск|финал|нов|тизер|трейлер|в кино))', ' | ', n, flags=re.I)
     if lang == 'en':
         # "Marvel Studios' Thunderbolts*", "In Theaters Friday"; other languages' versions are not for this list

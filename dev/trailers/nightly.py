@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Renews the lists of trailers for all TVs: python3 dev/trailers/nightly.py [--dry] [--offline] [--all]
+"""Renews the lists of trailers for all TVs: python3 dev/trailers/nightly.py [--dry] [--offline] [--all] [--smaller]
 
 Runs every night on GitHub (.github/workflows/trailers.yml), or here by hand. Reads the channels (../trailers.py), looks whether the new lists are sound and puts them
 into the release `app` as trailers-ru.txt / trailers-en.txt. Every TV with Lampa N asks there once a day (Listed.kt); a new list counts from its next start on.
@@ -12,7 +12,7 @@ The names in it are written as the app
 versions out there write them (names.py = triNorm in seg_trail.js): if that ever changes, the first line must say #ru2, or old apps find nothing."""
 import gzip, json, os, re, shutil, subprocess, sys, tempfile, urllib.error, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = 'aboaghi1989-creator/Lampa'; LINE = 25
-OWN = {'ru': 45987, 'en': 41553}  # what app 2.8 brought along: never fewer than these
+OWN = {'ru': 45894, 'en': 39873}  # never fewer than these (24 Dec 2026, without the promos of single episodes)
 
 
 def sound(lang, b, least):
@@ -67,7 +67,7 @@ def main():
         put = []
         for lang in OWN:
             new = open(os.path.join(HERE, lang + '.txt'), 'rb').read(); was = online(lang); n = len(new) // LINE - 1; old = len(was) // LINE - 1 if was else 0
-            why = sound(lang, new, max(OWN[lang], old))
+            why = sound(lang, new, OWN[lang] if '--smaller' in sys.argv else max(OWN[lang], old))  # --smaller: by hand, after a rule that leaves more out
             if why: bad = 1; print('%s: NOT published, %s' % (lang, why)); continue
             if was[LINE:] == new[LINE:]: print('%s: nothing new, %d lines' % (lang, n)); continue
             print('%s: %d lines, %d new, %d gone' % (lang, n, len(set(new.split(b'\n')[1:]) - set(was.split(b'\n')[1:])), len(set(was.split(b'\n')[1:]) - set(new.split(b'\n')[1:]))))
