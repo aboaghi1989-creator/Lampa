@@ -1,7 +1,8 @@
 # Every night: the channels' newest trailers go into the two lists that every TV with Lampa N looks for once a day (dev/trailers/nightly.py).
 name: Trailer lists
 on:
-  schedule: [{cron: '23 3 * * *'}]
+  # twice: GitHub now and then leaves a start out (25 Dec 2026, the very first one); the second finds nothing new when the first ran
+  schedule: [{cron: '23 3 * * *'}, {cron: '47 7 * * *'}]
   workflow_dispatch:
     inputs: {dry: {description: 'only try, publish nothing', type: boolean, default: false}}
 permissions: {contents: write, actions: write}
